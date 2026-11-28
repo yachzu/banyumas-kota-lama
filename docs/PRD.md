@@ -134,7 +134,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-ROUTE-005 | Sistem HARUS menghitung rute multi-POI (berdasarkan kategori atau semua POI) dengan nearest neighbor dari POI terdekat ke pengguna | Must Have |
 | FR-ROUTE-006 | Sistem HARUS menampilkan rute multi-POI sebagai satu polyline beserta jarak total | Must Have |
 | FR-ROUTE-007 | Kalkulasi nearest neighbor HARUS dilakukan client-side. Backend hanya menyediakan geometry rute, bukan penentuan urutan POI | Must Have |
-| FR-ROUTE-008 | Jika penyedia rute gagal atau kuota habis, sistem HARUS menampilkan rute garis lurus sebagai fallback dengan penanda "rute perkiraan" | Must Have |
+| FR-ROUTE-008 | Jika ORS gagal/kuota habis, sistem HARUS mencoba OSRM (geometry mengikuti jalan, durasi dihitung ulang 4,5 km/jam); jika tetap gagal, menampilkan garis lurus. Setiap tingkat ditandai lewat `source` dan label "rute perkiraan" yang sesuai | Must Have |
 
 ### 5.7 Backend API
 

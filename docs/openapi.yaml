@@ -192,8 +192,9 @@ paths:
         Backend mencari koordinat POI dari database lalu memanggil
         OpenRouteService profil `foot-walking` dengan `ORS_API_KEY` (server-side).
         Urutan POI ditentukan client-side; endpoint ini hanya menghubungkan titik.
-        Jika ORS gagal atau kuota habis, dikembalikan rute garis lurus dengan
-        `fallback: true`. Cache in-memory TTL 24 jam.
+        Jika ORS gagal/kuota habis, dicoba OSRM public demo (geometry mengikuti
+        jalan, durasi dihitung ulang 4,5 km/jam). Jika tetap gagal, dikembalikan
+        garis lurus. `data.source` menunjukkan sumber akhir. Cache TTL 24 jam.
       parameters:
         - name: poi
           in: query
@@ -216,10 +217,7 @@ paths:
                     $ref: "#/components/schemas/Rute"
                   meta:
                     type: object
-                    properties:
-                      fallback:
-                        type: boolean
-                        description: true bila memakai rute garis lurus perkiraan.
+                    description: Metadata response (kosong pada endpoint ini).
         "400":
           description: Identifier tidak valid / jumlah POI di luar 2–10 / duplikat
           content:
@@ -233,7 +231,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "503":
-          description: Penyedia rute tidak tersedia dan fallback tidak dapat dibuat
+          description: Seluruh penyedia rute gagal dan fallback lokal tidak dapat dibuat
           content:
             application/json:
               schema:
@@ -303,7 +301,7 @@ components:
 
     Rute:
       type: object
-      required: [geometry, distance_m, duration_s, fallback]
+      required: [geometry, distance_m, duration_s, source, fallback]
       properties:
         geometry:
           $ref: "#/components/schemas/LineString"
@@ -314,10 +312,14 @@ components:
         duration_s:
           type: number
           format: double
-          description: Estimasi durasi jalan kaki dalam detik.
+          description: Estimasi durasi jalan kaki dalam detik (selalu 4,5 km/jam).
+        source:
+          type: string
+          enum: [ors, osrm, straight]
+          description: Sumber geometry akhir — ORS, OSRM cadangan, atau garis lurus.
         fallback:
           type: boolean
-          description: true bila geometry berupa garis lurus perkiraan.
+          description: true bila `source` bukan `ors` (rute perkiraan).
 
     LineString:
       type: object

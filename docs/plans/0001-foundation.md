@@ -17,7 +17,7 @@
 - [ ] 0.4 Dependensi frontend: `react-router`, `@tanstack/react-query`, `leaflet`,
       `html5-qrcode`, `tailwindcss@4`, `vite-plugin-pwa`, vitest + testing-library.
 - [ ] 0.5 Konfigurasi: `.env.example` backend (`PORT`, `ALLOWED_ORIGINS`, `ACTIVE_DB`,
-      `DATABASE_URL_LOCAL`, `DATABASE_URL_NEON`, `ORS_API_KEY`) dan frontend
+      `DATABASE_URL_LOCAL`, `DATABASE_URL_NEON`, `ORS_API_KEY`, `OSRM_BASE_URL`) dan frontend
       (`VITE_API_BASE_URL`). Pastikan keduanya ter-ignore git.
 - [ ] 0.6 Token desain: `src/styles/tokens.css` berisi 9 warna semantic (light/dark),
       radius 6/12/24, spacing 8/16/24/40, font Plus Jakarta Sans + Inter self-host.
@@ -42,10 +42,12 @@
 - [ ] 2.4 `GET /api/v1/kategori`.
 - [ ] 2.5 Middleware: CORS sesuai `ALLOWED_ORIGINS`, rate limit per IP,
       security headers, recovery panic → seluruh error berbentuk `{"message":"..."}`.
-- [ ] 2.6 `GET /api/v1/rute?poi=...`: resolusi identifier → koordinat, panggil ORS
-      `foot-walking` dengan `ORS_API_KEY`, cache in-memory TTL 24 jam, fallback
-      garis lurus saat gagal. Verifikasi dengan key dummy + response tersimpan.
-- [ ] 2.7 Unit test handler/service + test integrasi rute (mock HTTP ORS).
+- [ ] 2.6 `GET /api/v1/rute?poi=...`: resolusi identifier → koordinat, lalu rantai
+      ORS `foot-walking` (8 s) → OSRM public demo (5 s) → garis lurus. Untuk source
+      `osrm`, hitung ulang durasi dengan 4,5 km/jam. Sertakan `source` dan `fallback`
+      di `data`; cache in-memory TTL 24 jam. Verifikasi tiga skenario dengan mock HTTP.
+- [ ] 2.7 Unit test handler/service + test integrasi rute: ORS sukses, ORS gagal→OSRM
+      sukses (durasi dihitung ulang), keduanya gagal→garis lurus.
 - [ ] 2.8 `api/index.go`: handler Vercel tanpa adaptor, verifikasi bentuk fungsi.
 
 ## Fase 3 — Satu alur vertikal
@@ -66,7 +68,8 @@
 - [ ] 4.5 Spot (katalog + search + filter kategori).
 - [ ] 4.6 Tentang (panduan, cara kerja, kredit, ganti bahasa, ganti tema).
 - [ ] 4.7 Rute: nearest neighbor client-side, panggil `/api/v1/rute`, polyline +
-      jarak/sisa realtime, catatan fallback.
+      jarak/sisa realtime. Tampilkan label sesuai `source`: "rute jalan kaki" /
+      "rute perkiraan (mengikuti jalan)" / "rute perkiraan (garis lurus)".
 - [ ] 4.8 Playwright E2E untuk alur QR → onboarding → detail → rute.
 
 ## Fase 5 — Penutup

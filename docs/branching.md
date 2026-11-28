@@ -74,6 +74,8 @@ bukti commit mana yang jalan di production.
   (dipakai Vercel).
 - `ORS_API_KEY` hanya di lingkungan backend (Vercel env var / `.env` lokal),
   tidak pernah dikirim ke frontend.
+- `OSRM_BASE_URL` opsional untuk cadangan rute (default `https://router.project-osrm.org`);
+  bukan secret.
 - Secret hanya di dashboard Vercel/Cloudflare/Neon/HeiGIT.
 
 ## 8. Yang Tidak Dilakukan

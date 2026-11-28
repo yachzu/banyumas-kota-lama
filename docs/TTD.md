@@ -66,7 +66,7 @@
 | Internationalization | i18n custom ringan (JSON + helper `t()`) | Mendukung 4 bahasa: id, en, zh, ja |
 | Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang/gelap, tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
 
-> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama `api.openrouteservice.org` sudah dihapus). Jika ORS gagal/kuota habis, backend mengembalikan rute garis lurus dengan `fallback: true`; frontend menampilkan catatan "rute perkiraan".
+> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`.
 
 ## 3. Skema Data (Database)
 
@@ -111,7 +111,7 @@ narasi
 | API-002 | GET | `/api/v1/poi/:identifier` | Detail satu POI berdasarkan slug/identifier (dipakai dari QR) |
 | API-003 | GET | `/api/v1/poi/:identifier/narasi?lang=id\|en\|zh\|ja` | Narasi + audio_url sesuai bahasa. Fallback: bahasa diminta → `en` → `id`; `lang` default `id`; 404 hanya jika POI tidak ada |
 | API-004 | GET | `/api/v1/kategori` | Daftar kategori |
-| API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...` | Geometry rute walking. 2–10 identifier POI, tanpa duplikat. Backend memanggil ORS `foot-walking` dengan `ORS_API_KEY`, cache TTL 24 jam. Saat gagal/kuota habis: garis lurus + `fallback: true` |
+| API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...` | Geometry rute walking. 2–10 identifier POI, tanpa duplikat. Rantai: ORS `foot-walking` (8 s) → OSRM public demo (5 s, durasi dihitung ulang 4,5 km/jam) → garis lurus. `data.source` = `ors`/`osrm`/`straight`, `data.fallback` = `true` kecuali `ors`; cache TTL 24 jam |
 
 > **Envelope & error:** semua response list/detail/kategori/rute ber-envelope `{data, meta}`;
 > narasi mengembalikan objek langsung; SEMUA error mengikuti kontrak
@@ -153,7 +153,7 @@ narasi
 | SEC-004 | Validasi input pada seluruh parameter query (`kategori_id`, `lang`, `identifier`) untuk mencegah injection |
 | SEC-005 | Rate limiting diterapkan pada seluruh endpoint publik sesuai kebutuhan |
 | SEC-006 | Security headers standar (mis. `X-Content-Type-Options`, `X-Frame-Options`) diterapkan pada seluruh response HTTP |
-| SEC-007 | `ORS_API_KEY` hanya tersimpan di lingkungan backend dan tidak pernah dikirim ke frontend. Endpoint rute memakai rate limit yang sama dengan endpoint lain; kuota ORS dipantau lewat header `x-ratelimit-*` |
+| SEC-007 | `ORS_API_KEY` hanya tersimpan di lingkungan backend dan tidak pernah dikirim ke frontend. Endpoint rute memakai rate limit yang sama dengan endpoint lain; kuota ORS dipantau lewat header `x-ratelimit-*`. OSRM demo dipanggil hanya sebagai cadangan dan tidak boleh diandalkan sebagai layanan utama |
 
 ## 6. Deployment
 
@@ -184,7 +184,7 @@ narasi
 | ID | Jenis | Cakupan |
 |---|---|---|
 | TEST-001 | Functional Testing | Seluruh 5 endpoint API dan fitur frontend (peta, detail POI, bahasa, audio, scanner QR, rute) |
-| TEST-002 | Integration Testing | Alur frontend → backend → database; backend → ORS (dengan mock), termasuk fallback saat gagal |
+| TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus |
 | TEST-003 | Responsive Testing | Tampilan di berbagai ukuran layar mobile |
 | TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 5 endpoint aktif, ORS dapat dijangkau dari backend |
 

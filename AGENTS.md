@@ -34,7 +34,7 @@
 | K-STACK-008 | Hosting Backend | Vercel (fungsi Go serverless) — **hybrid**: jalur VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
 | K-STACK-009 | Autentikasi | Tidak ada di MVP |
 | K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, zh, ja |
-| K-STACK-011 | Routing | OpenRouteService (`foot-walking`) — dipanggil backend dengan `ORS_API_KEY`; nearest neighbor tetap client-side. OSRM public demo tidak dipakai (hanya profil driving) |
+| K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Nearest neighbor tetap client-side |
 | K-STACK-012 | Styling | Tailwind v4 dengan CSS custom properties sebagai token desain |
 | K-STACK-013 | Data fetching | TanStack Query (cache per bahasa, retry, refetch) |
 

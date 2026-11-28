@@ -61,8 +61,9 @@ GET /api/v1/rute?poi=<identifier1>,<identifier2>,...
 
 - Backend mencari koordinat POI dari database, lalu memanggil ORS sekali per
   permintaan (maksimal 50 waypoint sesuai batas ORS).
-- Response: `{data: {geometry, distance_m, duration_s, fallback}, meta: {...}}`
-  dengan kontrak envelope yang sama seperti endpoint lain.
+- Response: `{data: {geometry, distance_m, duration_s, source, fallback}, meta: {...}}`
+  dengan kontrak envelope yang sama seperti endpoint lain. `source` bernilai
+  `ors`, `osrm`, atau `straight`; `fallback` bernilai `true` bila `source != ors`.
 - Urutan POI (nearest neighbor) tetap dihitung client-side; backend hanya
   menghubungkan titik yang sudah diurutkan.
 - Validasi: identifier harus ada, jumlah POI 2–10, tidak ada duplikat.
@@ -70,14 +71,36 @@ GET /api/v1/rute?poi=<identifier1>,<identifier2>,...
   `ponytail: cache hilang saat cold start; pindah ke Redis hanya bila hit rate
   dan latency menuntut.`
 
-### 5.3 Fallback
+### 5.3 Fallback berjenjang
 
-Jika ORS menjawab 403/429/5xx atau timeout (10 detik):
-- kembalikan garis lurus dua titik dengan haversine dan kecepatan 4,5 km/jam;
-- sertakan `fallback: true` sehingga frontend menampilkan catatan "rute perkiraan".
+| Tingkat | Sumber | Timeout | Hasil | `source` |
+|---|---|---|---|---|
+| 1 | ORS `foot-walking` | 8 s | Rute jalan kaki sesuai jalan nyata | `ors` |
+| 2 | OSRM public demo `/route/v1/foot/...` | 5 s | Geometry mengikuti jalan, tapi profil aslinya driving | `osrm` |
+| 3 | Haversine lokal | — | Garis lurus dua titik | `straight` |
 
-Risiko diketahui: profil `foot-walking` sempat down total 18–21 Oktober 2026.
-Tidak ada SLA; fallback wajib ada, bukan opsional.
+Aturan untuk tingkat 2:
+
+- OSRM demo hanya menyajikan profil `driving` (nama `foot` di-alias). Ambil
+  **geometry dan distance**-nya, tetapi **hitung ulang durasi** dengan kecepatan
+  jalan kaki 4,5 km/jam (`distance / 1,25`). Jangan pakai durasi dari OSRM.
+- Base URL dapat di-set lewat `OSRM_BASE_URL` (default `https://router.project-osrm.org`).
+- Total tunggu terburuk sebelum tingkat 3 ≈ 13 detik.
+
+Aturan umum:
+
+- Setiap tingkat hanya dipakai bila tingkat sebelumnya gagal (403/429/5xx/timeout).
+- Hasil akhir di-cache 24 jam apa pun sumbernya.
+- `fallback: true` untuk `osrm` dan `straight`; UI menampilkan pesan berbeda:
+  `ors` = "rute jalan kaki", `osrm` = "rute perkiraan (mengikuti jalan)",
+  `straight` = "rute perkiraan (garis lurus)".
+
+Alasan memakai OSRM sebagai cadangan: polyline yang mengikuti jalan tetap lebih
+berguna daripada garis lurus, walaupun jalannya adalah jalur mobil.
+
+Risiko diketahui: ORS `foot-walking` sempat down total 18–21 Oktober 2026, dan
+OSRM public demo juga tanpa SLA. Keduanya adalah layanan gratis pihak ketiga;
+fallback lokal wajib ada, bukan opsional.
 
 ### 5.4 Stack lain
 
@@ -91,7 +114,8 @@ Tidak ada SLA; fallback wajib ada, bukan opsional.
 
 - Kontrak API berubah dari 4 menjadi 5 endpoint; `FR-API-007` ditulis ulang.
 - `AGENTS.md` §5, TTD §4, dan `openapi.yaml` harus diperbarui bersamaan.
-- Variabel lingkungan baru: `ORS_API_KEY` (backend) — masuk ke `docs/branching.md`.
+- Variabel lingkungan baru: `ORS_API_KEY` (backend) dan `OSRM_BASE_URL` (opsional,
+  default public demo) — masuk ke `docs/branching.md`.
 - Tidak ada perubahan pada skema database.
 
 ## 7. Yang belum diputuskan
