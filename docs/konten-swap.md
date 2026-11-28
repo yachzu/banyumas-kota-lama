@@ -8,7 +8,7 @@
 
 | Aset | Path | Sumber DB |
 |---|---|---|
-| Audio guide | `/assets/audio/<identifier>/<lang>.mp3` | `narasi.audio_url` |
+| Audio guide | `/assets/audio/<identifier>/<lang>.mp3` atau `.m4a` | `narasi.audio_url` |
 | Galeri | `/assets/poi/<identifier>/N.jpg` | `poi.galeri_urls` |
 
 File ditempatkan di `app/frontend/public/assets/` — deploy bersama frontend (K-STACK-006).
@@ -39,5 +39,5 @@ File ditempatkan di `app/frontend/public/assets/` — deploy bersama frontend (K
 - [ ] Semua `narasi.audio_url` menunjuk file yang ada (curl 200 dari domain frontend)
 - [ ] Semua path di `poi.galeri_urls` valid (curl 200)
 - [ ] Durasi/narasi audio cocok dengan teks per bahasa (validasi UNSOED, CONTENT-003)
-- [ ] Detail POI per bahasa (id/en/zh/ja) memutar audio yang benar
+- [ ] Detail POI per bahasa (id/en/cn/jp) memutar audio yang benar
 - [ ] Ukuran total aset masuk akal untuk static deploy (audio OGG/MP3 96–128 kbps cukup)
