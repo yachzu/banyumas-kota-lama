@@ -1,0 +1,1 @@
+Kata Mruyung merujuk pada nama kawasan bersejarah di Banyumas. Jalan Mruyung (masuk wilayah Kelurahan Sudagaran, Kecamatan Banyumas), terdapat situs makam kuno bernama Panembahan Mbah Mruyung. Masyarakat setempat mengabadikan nama tokoh yang dimakamkan di tempat itu sebagai nama jalan Banyumas pada tahun 2022.

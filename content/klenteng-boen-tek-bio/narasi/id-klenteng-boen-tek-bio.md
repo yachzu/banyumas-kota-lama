@@ -1,0 +1,5 @@
+Klenteng Boen Tek Bio
+
+Kelenteng Boen Tek Bio Banyumas merupakan salah satu tempat yang memiliki nilai budaya dan sejarah yang kuat, terutama karena adanya perpaduan antara budaya Tionghoa dan budaya Jawa. Perpaduan tersebut dapat dilihat dari bangunan, ritual, altar, sajian, hingga berbagai tradisi yang masih dijaga hingga saat ini. Selain sebagai tempat ibadah, kelenteng ini juga menjadi ruang budaya yang terbuka bagi masyarakat dari berbagai agama dan latar belakang.
+
+Keberadaan Boen Tek Bio menunjukkan bahwa keberagaman dapat hidup berdampingan melalui sikap toleransi, saling menghargai, dan menjaga warisan budaya. Berbagai kegiatan sosial dan budaya yang melibatkan masyarakat serta generasi muda juga menjadi upaya untuk mempertahankan budaya agar tetap dikenal. Karena itu, Boen Tek Bio bukan hanya menarik untuk dipahami dari sisi sejarah dan keagamaannya, tetapi juga menjadi tempat yang menarik untuk dikunjungi dan mengenal lebih dekat perpaduan budaya Tionghoa dan Jawa di Banyumas.
