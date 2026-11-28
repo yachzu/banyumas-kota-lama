@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/xos/banyumas-kota-tua/internal/db"
 	"github.com/xos/banyumas-kota-tua/internal/server"
 )
 
@@ -19,9 +20,17 @@ func main() {
 		port = "8080"
 	}
 
+	conn, _, err := db.Open()
+	if err != nil {
+		log.Printf("database tidak tersedia, mode health-only: %v", err)
+	}
+	if conn != nil {
+		defer conn.Close()
+	}
+
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           server.New(),
+		Handler:           server.New(conn),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

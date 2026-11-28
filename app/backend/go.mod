@@ -5,6 +5,7 @@ go 1.26.10
 require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/joho/godotenv v1.5.1
+	github.com/lib/pq v1.12.3
 	github.com/pressly/goose/v3 v3.30.2
 )
 
