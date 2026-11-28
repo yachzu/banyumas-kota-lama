@@ -1,0 +1,35 @@
+export interface Kategori {
+  id: number
+  nama: string
+}
+
+export interface POI {
+  id: string
+  identifier: string
+  nama: string
+  kategori: Kategori
+  latitude: number
+  longitude: number
+  galeri_urls: string[]
+  metadata: Record<string, unknown>
+}
+
+export interface Narasi {
+  poi_identifier: string
+  bahasa: string
+  teks_narasi: string
+  audio_url: string
+}
+
+export interface Rute {
+  geometry: { type: string; coordinates: number[][] }
+  distance_m: number
+  duration_s: number
+  source: string
+  fallback: boolean
+}
+
+export interface Envelope<T> {
+  data: T
+  meta: { total: number }
+}
