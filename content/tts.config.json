@@ -1,0 +1,15 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "fallback_model": "gemini-3.8-flash-lite-tts",
+  "format": "mp3",
+  "sample_rate": 24000,
+  "bitrate": 64,
+  "voices": {
+    "en": { "id": "voice_98q56ffwpdoi", "style": "cheerful and informative" },
+    "id": { "id": "voice_rv14eawkbz32", "style": "ceria dan hangat" },
+    "jp": { "id": "voice_qfv79hclq0r4", "style": "明るく丁寧に" }
+  },
+  "scope": "id = 12 POI, en = 12 POI, jp = 3 POI UMKM (9 audio jp asli dipertahankan)",
+  "catatan": "Voice ID dibuat dari satu persona yang sama dalam 3 bahasa. API key tidak disimpan di repo.",
+  "tooling": "Jalankan: GEMINI_API_KEY=... NODE_PATH=/path/node_modules node scripts/generate-tts.mjs (butuh paket @breezystack/lamejs untuk konversi WAV ke MP3)."
+}
