@@ -1,0 +1,252 @@
+openapi: 3.0.3
+info:
+  title: Digital Toponymy Heritage Trail API — MVP
+  description: >
+    API read-only untuk Public Web Application Digital Toponymy Heritage Trail
+    Kota Lama Banyumas. Tidak ada autentikasi maupun endpoint tulis pada MVP ini
+    (FR-API-005, FR-API-006). Response daftar dan detail POI serta daftar
+    kategori mengikuti envelope `{data, meta}`; response narasi mengembalikan
+    objek Narasi langsung. Selain endpoint `/health`, tersedia 4 endpoint API (FR-API-001
+    s.d. FR-API-004) tanpa path tambahan; kalkulasi jarak antar POI dilakukan
+     sepenuhnya client-side oleh frontend. Menyesuaikan domain institusi
+    jika tersedia (DEPLOY-005).
+  version: "1.0.0-mvp"
+
+servers:
+  - url: https://api.domain.id
+    description: Production API (placeholder — ganti sesuai domain institusi)
+
+tags:
+  - name: poi
+    description: Titik menarik (point of interest) Kota Lama Banyumas
+  - name: kategori
+    description: Kategori pengelompokan POI
+  - name: health
+    description: Pemeriksaan kesehatan backend
+
+security: []
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Health check
+      description: Memeriksa apakah backend aktif.
+      responses:
+        "200":
+          description: Backend aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /api/v1/poi:
+    get:
+      tags: [poi]
+      summary: Daftar seluruh POI
+      description: >
+        Mengembalikan seluruh POI, opsional difilter berdasarkan kategori.
+      parameters:
+        - name: kategori_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+          description: Filter POI berdasarkan id kategori.
+      responses:
+        "200":
+          description: Daftar POI dalam envelope {data, meta}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/POI"
+                  meta:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        description: Jumlah POI pada response (0 bila filter tak cocok — bukan 404).
+
+  /api/v1/poi/{identifier}:
+    get:
+      tags: [poi]
+      summary: Detail sebuah POI berdasarkan identifier (slug)
+      description: >
+        Mengembalikan detail satu POI berdasarkan slug/identifier. Endpoint ini
+        dipakai saat pengguna membuka URL dari QR fisik.
+      parameters:
+        - name: identifier
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Slug unik POI, misal "pendopo-si-panji".
+      responses:
+        "200":
+          description: Detail POI dalam envelope {data, meta}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/POI"
+                  meta:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        example: 1
+        "404":
+          description: POI dengan identifier tersebut tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/poi/{identifier}/narasi:
+    get:
+      tags: [poi]
+      summary: Narasi dan audio POI sesuai bahasa
+      description: >
+        Mengembalikan narasi beserta URL audio guide untuk satu POI pada bahasa
+        yang diminta. Fallback: bila bahasa diminta belum tersedia, kembali ke
+        `en`, lalu `id`; `lang` default `id`. 404 hanya jika POI tidak ada.
+      parameters:
+        - name: identifier
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Slug unik POI, misal "pendopo-si-panji".
+        - name: lang
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [id, en, zh, ja]
+            default: id
+          description: >
+            Kode bahasa — id = Indonesia, en = Inggris, zh = Mandarin,
+            ja = Jepang.
+      responses:
+        "200":
+          description: Narasi POI
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Narasi"
+        "404":
+          description: POI dengan identifier tersebut tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/kategori:
+    get:
+      tags: [kategori]
+      summary: Daftar kategori POI
+      description: Mengembalikan daftar kategori yang tersedia.
+      responses:
+        "200":
+          description: Daftar kategori dalam envelope {data, meta}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Kategori"
+                  meta:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        description: Jumlah kategori pada response.
+
+components:
+  schemas:
+    Kategori:
+      type: object
+      required: [id, nama]
+      properties:
+        id:
+          type: integer
+        nama:
+          type: string
+          example: Bangunan Bersejarah
+
+    POI:
+      type: object
+      required: [id, identifier, nama, kategori, latitude, longitude, galeri_urls]
+      properties:
+        id:
+          type: string
+          description: ID POI (UUID atau integer sesuai kolom database).
+        identifier:
+          type: string
+          description: Slug unik yang dipakai pada URL/QR, misal "pendopo-si-panji".
+        nama:
+          type: string
+          example: Pendopo Si Panji
+        kategori:
+          $ref: "#/components/schemas/Kategori"
+        latitude:
+          type: number
+          format: double
+          example: -7.4372
+        longitude:
+          type: number
+          format: double
+          example: 109.2891
+        galeri_urls:
+          type: array
+          items:
+            type: string
+          description: Path/URL gambar galeri, bagian dari static assets.
+        metadata:
+          type: object
+          description: Data pendukung tambahan (opsional).
+
+    Narasi:
+      type: object
+      required: [poi_identifier, bahasa, teks_narasi, audio_url]
+      properties:
+        poi_identifier:
+          type: string
+          example: pendopo-si-panji
+        bahasa:
+          type: string
+          enum: [id, en, zh, ja]
+          example: en
+        teks_narasi:
+          type: string
+          example: Pendopo Si Panji was built in 1866...
+        audio_url:
+          type: string
+          example: /assets/audio/pendopo-si-panji/en.mp3
+
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: Penjelasan singkat penyebab error.
