@@ -140,11 +140,11 @@ paths:
           required: false
           schema:
             type: string
-            enum: [id, en, zh, ja]
+            enum: [id, en, cn, jp]
             default: id
           description: >
-            Kode bahasa — id = Indonesia, en = Inggris, zh = Mandarin,
-            ja = Jepang.
+            Kode bahasa — id = Indonesia, en = Inggris, cn = Mandarin (China),
+            jp = Jepang.
       responses:
         "200":
           description: Narasi POI
@@ -290,7 +290,7 @@ components:
           example: pendopo-si-panji
         bahasa:
           type: string
-          enum: [id, en, zh, ja]
+          enum: [id, en, cn, jp]
           example: en
         teks_narasi:
           type: string

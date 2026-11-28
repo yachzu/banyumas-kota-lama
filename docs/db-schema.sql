@@ -14,7 +14,7 @@
 -- bawah hanya ilustrasi — data aktual masuk lewat migration terpisah.
 -- ============================================================
 
-CREATE TYPE bahasa_code AS ENUM ('id', 'en', 'zh', 'ja');
+CREATE TYPE bahasa_code AS ENUM ('id', 'en', 'cn', 'jp');
 
 -- ============================================================
 -- TABEL: kategori
@@ -55,7 +55,7 @@ COMMENT ON COLUMN poi.metadata IS 'JSON fleksibel untuk data pendukung tambahan 
 CREATE INDEX idx_poi_kategori ON poi (kategori_id);
 
 -- ============================================================
--- TABEL: narasi (konten multibahasa: id, en, zh, ja)
+-- TABEL: narasi (konten multibahasa: id, en, cn, jp)
 -- ============================================================
 CREATE TABLE narasi (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -67,7 +67,7 @@ CREATE TABLE narasi (
     CONSTRAINT uq_narasi_poi_bahasa UNIQUE (poi_id, bahasa)
 );
 
-COMMENT ON TABLE narasi IS 'Narasi multibahasa per POI; satu baris per bahasa (id/en/zh/ja)';
+COMMENT ON TABLE narasi IS 'Narasi multibahasa per POI; satu baris per bahasa (id/en/cn/jp)';
 
 CREATE INDEX idx_narasi_poi_id ON narasi (poi_id);
 

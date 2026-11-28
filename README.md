@@ -28,7 +28,7 @@ app/
     │   │   └── poi/            # PoiCard, AudioPlayer, Gallery, Narration
     │   ├── pages/              # satu file per layar
     │   ├── hooks/              # useGeolocation, useVisits, useTheme
-    │   ├── i18n/               # id, en, zh, ja
+    │   ├── i18n/               # id, en, cn, jp
     │   ├── utils/              # pure: haversine, storage, format
     │   ├── styles/             # tokens.css (dari variable FigCraft), global.css
     │   └── test/               # setup vitest

@@ -54,7 +54,7 @@
 
 - [ ] 3.1 `src/api/client.ts` + hooks TanStack Query untuk 5 endpoint.
 - [ ] 3.2 `AppShell` + `BottomNav` (5 tab) + TopBar; transisi antar halaman.
-- [ ] 3.3 `i18n/index.ts` + JSON `id`, `en`, `zh`, `ja` (parity test 4 bahasa).
+- [ ] 3.3 `i18n/index.ts` + JSON `id`, `en`, `cn`, `jp` (parity test 4 bahasa).
 - [ ] 3.4 Halaman **Detail Situs** end-to-end: data POI asli, narasi per bahasa,
       audio player, galeri, tab Narasi/Galeri/Lainnya, back button.
 - [ ] 3.5 Verifikasi visual terhadap frame FigCraft `Detail Situs` (402×874).

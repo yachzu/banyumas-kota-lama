@@ -63,7 +63,7 @@
 | Reverse Proxy | **Nginx** | Hanya jalur alternatif (migrasi ke VPS); HTTPS ditangani Vercel/Cloudflare untuk jalur utama |
 | Hosting Frontend | Cloudflare (wrangler/static assets) | Free tier selama dalam batas kuota |
 | Hosting Backend | **Vercel** (fungsi Go serverless) | Jalur alternatif VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
-| Internationalization | i18n custom ringan (JSON + helper `t()`) | Mendukung 4 bahasa: id, en, zh, ja |
+| Internationalization | i18n custom ringan (JSON + helper `t()`) | Mendukung 4 bahasa: id, en, cn, jp |
 | Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang/gelap, tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
 
 > **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`.
@@ -91,7 +91,7 @@ poi
 narasi
 ├── id (UUID/SERIAL, PK)
 ├── poi_id (FK -> poi.id)
-├── bahasa (ENUM: id / en / zh / ja)
+├── bahasa (ENUM: id / en / cn / jp)
 ├── teks_narasi (TEXT)
 ├── audio_url (TEXT — path/URL ke file audio, bagian dari static assets)
 ```
@@ -99,7 +99,7 @@ narasi
 | ID | Aturan |
 |---|---|
 | K-DATA-001 | `identifier` pada tabel `poi` HARUS unik dan human-readable (slug), karena inilah yang dipakai kode QR fisik sebagai URL tujuan (mis. `https://domain.id/poi/pendopo-si-panji`) |
-| K-DATA-002 | Satu `poi` punya banyak baris `narasi` (satu per bahasa: id/en/zh/ja) |
+| K-DATA-002 | Satu `poi` punya banyak baris `narasi` (satu per bahasa: id/en/cn/jp) |
 | K-DATA-003 | Gambar dan audio **tidak disimpan sebagai file di database** — hanya path/URL yang disimpan; file fisik ada di static hosting bersama frontend |
 | K-DATA-004 | **Tidak ada tabel rute** — urutan POI dihitung client-side (nearest neighbor), geometry walking diambil backend dari OpenRouteService |
 
@@ -109,7 +109,7 @@ narasi
 |---|---|---|---|
 | API-001 | GET | `/api/v1/poi` | List seluruh POI (bisa difilter `?kategori_id=`) |
 | API-002 | GET | `/api/v1/poi/:identifier` | Detail satu POI berdasarkan slug/identifier (dipakai dari QR) |
-| API-003 | GET | `/api/v1/poi/:identifier/narasi?lang=id\|en\|zh\|ja` | Narasi + audio_url sesuai bahasa. Fallback: bahasa diminta → `en` → `id`; `lang` default `id`; 404 hanya jika POI tidak ada |
+| API-003 | GET | `/api/v1/poi/:identifier/narasi?lang=id\|en\|cn\|jp` | Narasi + audio_url sesuai bahasa. Fallback: bahasa diminta → `en` → `id`; `lang` default `id`; 404 hanya jika POI tidak ada |
 | API-004 | GET | `/api/v1/kategori` | Daftar kategori |
 | API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...` | Geometry rute walking. 2–10 identifier POI, tanpa duplikat. Rantai: ORS `foot-walking` (8 s) → OSRM public demo (5 s, durasi dihitung ulang 4,5 km/jam) → garis lurus. `data.source` = `ors`/`osrm`/`straight`, `data.fallback` = `true` kecuali `ors`; cache TTL 24 jam |
 

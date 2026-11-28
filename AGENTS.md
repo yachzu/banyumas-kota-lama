@@ -33,7 +33,7 @@
 | K-STACK-007 | Hosting Frontend | Cloudflare (wrangler/static assets), free tier |
 | K-STACK-008 | Hosting Backend | Vercel (fungsi Go serverless) — **hybrid**: jalur VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
 | K-STACK-009 | Autentikasi | Tidak ada di MVP |
-| K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, zh, ja |
+| K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, cn, jp |
 | K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Nearest neighbor tetap client-side |
 | K-STACK-012 | Styling | Tailwind v4 dengan CSS custom properties sebagai token desain |
 | K-STACK-013 | Data fetching | TanStack Query (cache per bahasa, retry, refetch) |
@@ -47,7 +47,7 @@
 | K-DEC-003 | TIDAK ADA QR Code Generator dalam sistem |
 | K-DEC-004 | TIDAK ADA Dashboard Analytics |
 | K-DEC-005 | TIDAK ADA sistem akun/login |
-| K-DEC-006 | 4 bahasa: id, en, zh, ja |
+| K-DEC-006 | 4 bahasa: id, en, cn, jp (kode negara untuk China/Jepang, sesuai pill di desain) |
 | K-DEC-007 | Backend read-only — tidak ada endpoint POST/PUT/DELETE publik |
 | K-DEC-008 | Docker opsional, bukan wajib |
 | K-DEC-009 | Fitur Rute Wisata (polyline + jarak realtime) adalah bagian scope MVP — urutan POI (nearest neighbor) dihitung client-side, geometry rute walking diambil backend dari OpenRouteService |
@@ -61,7 +61,7 @@
 ```
 kategori(id, nama)
 poi(id, identifier[unique slug], nama, kategori_id, latitude, longitude, galeri_urls[], metadata, created_at, updated_at)
-narasi(id, poi_id, bahasa[id/en/zh/ja], teks_narasi, audio_url)
+narasi(id, poi_id, bahasa[id/en/cn/jp], teks_narasi, audio_url)
 ```
 
 Tidak ada tabel: `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, `rute`
