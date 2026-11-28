@@ -1,11 +1,27 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+}
 
 html {
-  font-family: "Inter Variable", system-ui, sans-serif;
+  font-family: var(--font-body);
+  background: var(--surface);
+  color: var(--text);
 }
 
 h1, h2, h3 {
-  font-family: "Plus Jakarta Sans Variable", "Inter Variable", sans-serif;
+  font-family: var(--font-display);
 }
 
 body {
