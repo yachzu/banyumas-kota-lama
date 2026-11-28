@@ -72,7 +72,9 @@ bukti commit mana yang jalan di production.
   saat startup server.
 - Profil DB lewat `ACTIVE_DB` (`local` / `neon`); `DATABASE_URL` eksplisit menang
   (dipakai Vercel).
-- Secret hanya di dashboard Vercel/Cloudflare/Neon.
+- `ORS_API_KEY` hanya di lingkungan backend (Vercel env var / `.env` lokal),
+  tidak pernah dikirim ke frontend.
+- Secret hanya di dashboard Vercel/Cloudflare/Neon/HeiGIT.
 
 ## 8. Yang Tidak Dilakukan
 

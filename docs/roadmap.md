@@ -18,11 +18,11 @@
 - Halaman detail POI: narasi toponimi, galeri gambar, audio guide
 - 4 bahasa: Indonesia, Inggris, Mandarin, Jepang
 - Akses via QR code fisik: deep link + scanner QR built-in
-- Rute wisata: polyline + jarak realtime, walking routes via OSRM (client-side), rute single POI & multi-POI (nearest neighbor)
+- Rute wisata: polyline + jarak realtime, walking routes via OpenRouteService (geometry dari backend), rute single POI & multi-POI (nearest neighbor client-side)
 - Katalog POI (pencarian + filter kategori) dan progress kunjungan (lokal per perangkat)
 - Halaman Tentang: info aplikasi, panduan pengguna, cara kerja, kredit
 - Pilihan tema terang/gelap, tersimpan per perangkat
-- Backend REST API read-only (Go + Gin) — 4 endpoint, tanpa autentikasi
+- Backend REST API read-only (Go `net/http`) — 5 endpoint, tanpa autentikasi
 - Database PostgreSQL (3 tabel: kategori, poi, narasi)
 - Deployment: frontend ke Cloudflare, backend ke Vercel (jalur VPS + Nginx + Docker sebagai opsi migrasi/scale-up)
 
@@ -32,7 +32,7 @@
 | Dokumentasi (PRD, TTD, db-schema, openapi) | ✅ Selesai |
 | Desain acuan (FigCraft: 13 layar + komponen + variable tema) | ✅ Selesai |
 | Database schema & seed data | ⏳ Belum |
-| Backend API (4 endpoint) | ⏳ Belum |
+| Backend API (5 endpoint) | ⏳ Belum |
 | Frontend: Onboarding (bahasa + izin GPS) | ⏳ Belum |
 | Frontend: Beranda (terdekat, progress kunjungan, kategori, rekomendasi) | ⏳ Belum |
 | Frontend: Peta (idle, search, bottom drawer) | ⏳ Belum |
@@ -40,7 +40,7 @@
 | Frontend: Spot (katalog + pencarian + filter kategori) | ⏳ Belum |
 | Frontend: Detail Situs (narasi, galeri, audio guide) | ⏳ Belum |
 | Frontend: Tentang (panduan, cara kerja, bahasa, tema) | ⏳ Belum |
-| Frontend: Rute Wisata (polyline + jarak realtime, OSRM) | ⏳ Belum |
+| Frontend: Rute Wisata (polyline + jarak realtime, ORS) | ⏳ Belum |
 | Frontend: i18n (4 bahasa) | ⏳ Belum |
 | Frontend: PWA manifest & service worker | ⏳ Belum |
 | Integrasi konten dari UNSOED (POI, narasi 4 bahasa, gambar, audio) | ⏳ Menunggu data klien |
@@ -73,8 +73,8 @@ Fitur yang sengaja tidak masuk MVP dan akan dipertimbangkan berdasarkan kebutuha
 |-----------|--------|
 | Frontend | React + TypeScript + Vite, PWA |
 | Peta | Leaflet + OpenStreetMap (gratis, ringan) |
-| Routing | OSRM — public demo untuk MVP, self-host VPS untuk production; walking routes client-side |
-| Backend | Go + Gin, REST API read-only |
+| Routing | OpenRouteService `foot-walking` via backend (`ORS_API_KEY`); nearest neighbor client-side |
+| Backend | Go `net/http` standar, REST API read-only (5 endpoint) |
 | Database | PostgreSQL (3 tabel: kategori, poi, narasi) |
 | Static assets | Deploy bersama frontend (no object storage) |
 | Auth | Tidak ada (MVP read-only) |

@@ -2,7 +2,7 @@
 
 Public Web App (PWA) menampilkan informasi toponimi/sejarah Kota Lama Banyumas,
 diakses via QR fisik. Read-only MVP: peta Leaflet, narasi 4 bahasa, audio guide,
-rute OSRM client-side, scanner QR.
+rute walking via OpenRouteService, scanner QR.
 
 > **Status: MVP — implementasi belum dimulai.** Acuan UI: desain FigCraft
 > `banyumas-kota-lama.figcraft` (13 layar + komponen + variable tema).
@@ -11,7 +11,7 @@ rute OSRM client-side, scanner QR.
 
 ```
 app/
-├── backend/                    # Go + Gin REST API (read-only, deploy Vercel/VPS)
+├── backend/                    # Go net/http REST API (read-only, deploy Vercel/VPS)
 │   ├── api/                    # Entry Vercel serverless
 │   ├── cmd/server/             # Entry Docker/standalone (graceful shutdown)
 │   ├── cmd/migrate/            # Migrasi goose sadar-env: up | down | status
@@ -29,7 +29,7 @@ app/
     │   ├── pages/              # satu file per layar
     │   ├── hooks/              # useGeolocation, useVisits, useTheme
     │   ├── i18n/               # id, en, zh, ja
-    │   ├── utils/              # pure: haversine, osrm, storage, format
+    │   ├── utils/              # pure: haversine, storage, format
     │   ├── styles/             # tokens.css (dari variable FigCraft), global.css
     │   └── test/               # setup vitest
     ├── e2e/                    # Playwright
@@ -52,5 +52,7 @@ Belum ada kode. Rencana implementasi ditulis di `docs/plans/` saat development d
 ## Dokumentasi
 
 - `docs/PRD.md` · `docs/TTD.md` · `docs/openapi.yaml` · `docs/db-schema.sql` · `docs/roadmap.md`
+- `docs/branching.md` — branch, environment, dan alur rilis
 - `docs/konten-swap.md` — prosedur integrasi konten final UNSOED
+- `docs/specs/` · `docs/plans/` — desain dan rencana implementasi
 - `AGENTS.md` — konteks wajib untuk AI agent (stack, scope, kontrak API)

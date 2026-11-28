@@ -26,7 +26,7 @@
 |---|---|---|
 | K-STACK-001 | Frontend | React + Vite + TypeScript, PWA |
 | K-STACK-002 | Peta | Leaflet + OpenStreetMap (bukan Mapbox/Google Maps) |
-| K-STACK-003 | Backend | Go + Gin, REST API (net/http native — langsung jadi handler Vercel tanpa adaptor) |
+| K-STACK-003 | Backend | Go `net/http` standar (`ServeMux`), REST API read-only — langsung jadi handler Vercel tanpa adaptor |
 | K-STACK-004 | Database | PostgreSQL (managed atau self-hosted, provider fleksibel) |
 | K-STACK-005 | Reverse Proxy | Nginx — hanya untuk jalur VPS (opsi migrasi) |
 | K-STACK-006 | Static Assets | Dideploy bersama frontend — BUKAN object storage terpisah |
@@ -34,7 +34,9 @@
 | K-STACK-008 | Hosting Backend | Vercel (fungsi Go serverless) — **hybrid**: jalur VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
 | K-STACK-009 | Autentikasi | Tidak ada di MVP |
 | K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, zh, ja |
-| K-STACK-011 | Routing | OSRM — public demo untuk MVP, self-host di VPS untuk production. Walking routes dihitung client-side |
+| K-STACK-011 | Routing | OpenRouteService (`foot-walking`) — dipanggil backend dengan `ORS_API_KEY`; nearest neighbor tetap client-side. OSRM public demo tidak dipakai (hanya profil driving) |
+| K-STACK-012 | Styling | Tailwind v4 dengan CSS custom properties sebagai token desain |
+| K-STACK-013 | Data fetching | TanStack Query (cache per bahasa, retry, refetch) |
 
 ## 3. Keputusan Scope MVP
 
@@ -48,7 +50,7 @@
 | K-DEC-006 | 4 bahasa: id, en, zh, ja |
 | K-DEC-007 | Backend read-only — tidak ada endpoint POST/PUT/DELETE publik |
 | K-DEC-008 | Docker opsional, bukan wajib |
-| K-DEC-009 | Fitur Rute Wisata (polyline + jarak realtime) adalah bagian scope MVP — rute dihitung dinamis dari data POI + nearest neighbor, walking routes pakai OSRM client-side |
+| K-DEC-009 | Fitur Rute Wisata (polyline + jarak realtime) adalah bagian scope MVP — urutan POI (nearest neighbor) dihitung client-side, geometry rute walking diambil backend dari OpenRouteService |
 
 > **Ekspansi masa depan (belum dibangun):** CMS, auth, dan admin dashboard adalah
 > kemungkinan pengembangan setelah MVP — TIDAK ditolak permanen. Butuh Change
@@ -73,9 +75,11 @@ Tidak ada tabel: `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, 
 | `/api/v1/poi/:identifier` | GET | Tidak perlu |
 | `/api/v1/poi/:identifier/narasi?lang=` | GET | Tidak perlu |
 | `/api/v1/kategori` | GET | Tidak perlu |
+| `/api/v1/rute?poi=...` | GET | Tidak perlu |
 
-Tidak ada endpoint lain. Tidak ada header Authorization di MVP ini. Rute walking
-dihitung client-side via OSRM — tidak ada endpoint `/api/v1/rute`.
+Tidak ada endpoint lain. Tidak ada header Authorization di MVP ini. Endpoint rute
+hanya menerima identifier POI; geometry diambil backend dari OpenRouteService
+dengan `ORS_API_KEY`. Urutan POI tetap dihitung client-side.
 
 ## 6. Pembagian Tanggung Jawab
 

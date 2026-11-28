@@ -44,11 +44,11 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 - Halaman detail POI: narasi, galeri gambar, audio guide
 - Dukungan 4 bahasa: Indonesia, Inggris, Mandarin, Jepang (i18n custom ringan — JSON + helper `t()`)
 - Akses melalui kode QR (deep link ke halaman POI) + scanner QR built-in di frontend
-- Rute wisata single POI maupun multi POI dengan polyline dan jarak realtime, dihitung client-side via OSRM (public demo untuk MVP)
+- Rute wisata single POI maupun multi POI dengan polyline dan jarak realtime; urutan titik dihitung client-side, geometry walking diambil backend dari OpenRouteService
 - Katalog POI (pencarian + filter kategori) dan progress kunjungan (lokal per perangkat)
 - Halaman Tentang: info aplikasi, panduan pengguna, cara kerja, kredit
 - Pilihan tema terang/gelap (tersimpan per perangkat)
-- Backend REST API (Go + Gin) — read-only untuk konsumsi frontend
+- Backend REST API (Go `net/http` standar) — read-only untuk konsumsi frontend
 - Database PostgreSQL (POI, kategori, narasi multibahasa)
 - Deployment: frontend ke Cloudflare, backend ke Vercel (jalur VPS + Nginx + Docker sebagai opsi migrasi/scale-up)
 
@@ -129,11 +129,12 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 |---|---|---|
 | FR-ROUTE-001 | Sistem HARUS menghitung rute walking dari posisi pengguna (geolocation) menuju satu POI terpilih | Must Have |
 | FR-ROUTE-002 | Sistem HARUS menyediakan fallback start POI bila izin lokasi tidak diberikan | Should Have |
-| FR-ROUTE-003 | Rute HARUS mengikuti jalan nyata via OSRM, bukan garis lurus antar titik | Must Have |
+| FR-ROUTE-003 | Rute HARUS mengikuti jalur pejalan kaki nyata via OpenRouteService profil `foot-walking`, bukan garis lurus antar titik | Must Have |
 | FR-ROUTE-004 | Sistem HARUS menampilkan polyline rute, jarak, dan estimasi waktu tempuh | Must Have |
 | FR-ROUTE-005 | Sistem HARUS menghitung rute multi-POI (berdasarkan kategori atau semua POI) dengan nearest neighbor dari POI terdekat ke pengguna | Must Have |
 | FR-ROUTE-006 | Sistem HARUS menampilkan rute multi-POI sebagai satu polyline beserta jarak total | Must Have |
-| FR-ROUTE-007 | Kalkulasi nearest neighbor HARUS dilakukan client-side, tanpa bergantung pada endpoint backend untuk rute maupun pencarian POI terdekat | Must Have |
+| FR-ROUTE-007 | Kalkulasi nearest neighbor HARUS dilakukan client-side. Backend hanya menyediakan geometry rute, bukan penentuan urutan POI | Must Have |
+| FR-ROUTE-008 | Jika penyedia rute gagal atau kuota habis, sistem HARUS menampilkan rute garis lurus sebagai fallback dengan penanda "rute perkiraan" | Must Have |
 
 ### 5.7 Backend API
 
@@ -145,7 +146,8 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-API-004 | Backend HARUS menyediakan endpoint read-only untuk daftar kategori | Should Have |
 | FR-API-005 | Backend TIDAK memerlukan endpoint tulis (create/update/delete) publik — data dikelola langsung di database oleh developer | Must Have |
 | FR-API-006 | Backend TIDAK memerlukan sistem autentikasi/login pada MVP ini | - |
-| FR-API-007 | Backend TIDAK PERLU menyediakan endpoint khusus rute wisata maupun pencarian POI terdekat — seluruh kalkulasi rute dan nearest neighbor dilakukan client-side via OSRM | - |
+| FR-API-007 | Backend HARUS menyediakan endpoint read-only `GET /api/v1/rute?poi=...` untuk mengambil geometry rute walking dari OpenRouteService; API key tidak boleh dikirim ke frontend | Must Have |
+| FR-API-008 | Backend TIDAK menyediakan endpoint pencarian POI terdekat — nearest neighbor dihitung client-side | - |
 
 ### 5.8 Katalog POI & Progress Kunjungan
 
@@ -194,13 +196,13 @@ Karena tidak ada CMS pada MVP ini, pengelolaan konten dilakukan dengan cara beri
 
 | Tim Pengembang | Pihak UNSOED |
 |---|---|
-| Analisis teknis, UI/UX, frontend, backend, database, integrasi konten & multibahasa, integrasi audio, integrasi kode QR (URL saja), integrasi rute (OSRM), deployment, testing, dokumentasi | Data POI, koordinat, narasi, konten multibahasa, gambar, audio, validasi konten, kode QR fisik (cetak+pasang), domain institusi, akses yang diperlukan untuk deployment |
+| Analisis teknis, UI/UX, frontend, backend, database, integrasi konten & multibahasa, integrasi audio, integrasi kode QR (URL saja), integrasi rute (OpenRouteService), deployment, testing, dokumentasi | Data POI, koordinat, narasi, konten multibahasa, gambar, audio, validasi konten, kode QR fisik (cetak+pasang), domain institusi, akses yang diperlukan untuk deployment |
 
 ## 10. Glosarium
 
 - **POI**: Point of Interest, titik lokasi bersejarah di peta.
 - **PWA**: Progressive Web App — web app yang bisa diinstal seperti aplikasi native tanpa app store.
 - **i18n**: Internationalization, mekanisme mendukung banyak bahasa dalam satu aplikasi.
-- **OSRM**: Open Source Routing Machine — mesin routing open source yang menghitung rute walking mengikuti jalan nyata, dipanggil client-side (public demo untuk MVP, self-host di VPS untuk production).
+- **OpenRouteService (ORS)**: layanan routing berbasis OpenStreetMap dari HeiGIT dengan profil `foot-walking`. Geometry diambil backend memakai `ORS_API_KEY`; urutan POI tetap dihitung client-side.
 - **Nearest neighbor**: Pendekatan penyusunan urutan POI pada rute multi-POI dengan selalu memilih POI terdekat yang belum dikunjungi.
 - **MVP**: Minimum Viable Product — versi awal sistem dengan fitur inti saja.

@@ -5,10 +5,11 @@ info:
     API read-only untuk Public Web Application Digital Toponymy Heritage Trail
     Kota Lama Banyumas. Tidak ada autentikasi maupun endpoint tulis pada MVP ini
     (FR-API-005, FR-API-006). Response daftar dan detail POI serta daftar
-    kategori mengikuti envelope `{data, meta}`; response narasi mengembalikan
-    objek Narasi langsung. Selain endpoint `/health`, tersedia 4 endpoint API (FR-API-001
-    s.d. FR-API-004) tanpa path tambahan; kalkulasi jarak antar POI dilakukan
-     sepenuhnya client-side oleh frontend. Menyesuaikan domain institusi
+    kategori dan rute mengikuti envelope `{data, meta}`; response narasi
+    mengembalikan objek Narasi langsung. Selain endpoint `/health`, tersedia
+    5 endpoint API (FR-API-001 s.d. FR-API-004, FR-API-007) tanpa path tambahan.
+    Urutan POI (nearest neighbor) dihitung client-side; backend hanya mengambil
+    geometry rute walking dari OpenRouteService. Menyesuaikan domain institusi
     jika tersedia (DEPLOY-005).
   version: "1.0.0-mvp"
 
@@ -23,6 +24,8 @@ tags:
     description: Kategori pengelompokan POI
   - name: health
     description: Pemeriksaan kesehatan backend
+  - name: rute
+    description: Geometry rute walking antar POI
 
 security: []
 
@@ -181,6 +184,61 @@ paths:
                         type: integer
                         description: Jumlah kategori pada response.
 
+  /api/v1/rute:
+    get:
+      tags: [rute]
+      summary: Geometry rute walking antar POI
+      description: >
+        Backend mencari koordinat POI dari database lalu memanggil
+        OpenRouteService profil `foot-walking` dengan `ORS_API_KEY` (server-side).
+        Urutan POI ditentukan client-side; endpoint ini hanya menghubungkan titik.
+        Jika ORS gagal atau kuota habis, dikembalikan rute garis lurus dengan
+        `fallback: true`. Cache in-memory TTL 24 jam.
+      parameters:
+        - name: poi
+          in: query
+          required: true
+          schema:
+            type: string
+          description: >
+            Daftar identifier POI dipisah koma, 2–10 item, tanpa duplikat.
+            Contoh: `pendopo-si-panji,museum-wayang-banyumas`.
+      responses:
+        "200":
+          description: Rute dalam envelope {data, meta}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Rute"
+                  meta:
+                    type: object
+                    properties:
+                      fallback:
+                        type: boolean
+                        description: true bila memakai rute garis lurus perkiraan.
+        "400":
+          description: Identifier tidak valid / jumlah POI di luar 2–10 / duplikat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Salah satu identifier POI tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Penyedia rute tidak tersedia dan fallback tidak dapat dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
 components:
   schemas:
     Kategori:
@@ -242,6 +300,42 @@ components:
         audio_url:
           type: string
           example: /assets/audio/pendopo-si-panji/en.mp3
+
+    Rute:
+      type: object
+      required: [geometry, distance_m, duration_s, fallback]
+      properties:
+        geometry:
+          $ref: "#/components/schemas/LineString"
+        distance_m:
+          type: number
+          format: double
+          description: Jarak total rute dalam meter.
+        duration_s:
+          type: number
+          format: double
+          description: Estimasi durasi jalan kaki dalam detik.
+        fallback:
+          type: boolean
+          description: true bila geometry berupa garis lurus perkiraan.
+
+    LineString:
+      type: object
+      required: [type, coordinates]
+      properties:
+        type:
+          type: string
+          enum: [LineString]
+        coordinates:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              format: double
+            minItems: 2
+            maxItems: 2
+          description: Pasangan [longitude, latitude] sesuai GeoJSON.
 
     Error:
       type: object
