@@ -1,0 +1,21 @@
+{
+  "nav": {
+    "beranda": "Home",
+    "peta": "Map",
+    "scan": "Scan",
+    "spot": "Spot",
+    "tentang": "About"
+  },
+  "detail": {
+    "back": "Back",
+    "narration": "Narration",
+    "gallery": "Gallery",
+    "other": "Other",
+    "audio": "Audio guide",
+    "route": "Walking route",
+    "estimated": "estimated route",
+    "noGallery": "No photos yet. Content from UNSOED is pending.",
+    "distance": "Distance",
+    "duration": "Duration"
+  }
+}

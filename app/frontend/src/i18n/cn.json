@@ -1,0 +1,21 @@
+{
+  "nav": {
+    "beranda": "首页",
+    "peta": "地图",
+    "scan": "扫描",
+    "spot": "景点",
+    "tentang": "关于"
+  },
+  "detail": {
+    "back": "返回",
+    "narration": "讲述",
+    "gallery": "图库",
+    "other": "其他",
+    "audio": "语音导览",
+    "route": "步行路线",
+    "estimated": "估算路线",
+    "noGallery": "暂无照片，等待 UNSOED 提供内容。",
+    "distance": "距离",
+    "duration": "时长"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "nav": {
+    "beranda": "Beranda",
+    "peta": "Peta",
+    "scan": "Scan",
+    "spot": "Spot",
+    "tentang": "Tentang"
+  },
+  "detail": {
+    "back": "Kembali",
+    "narration": "Narasi",
+    "gallery": "Galeri",
+    "other": "Lainnya",
+    "audio": "Audio guide",
+    "route": "Rute wisata",
+    "estimated": "rute perkiraan",
+    "noGallery": "Belum ada foto. Konten menyusul dari UNSOED.",
+    "distance": "Jarak",
+    "duration": "Durasi"
+  }
+}

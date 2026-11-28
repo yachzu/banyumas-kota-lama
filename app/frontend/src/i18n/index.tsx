@@ -1,0 +1,54 @@
+/* oxlint-disable react/only-export-components */
+import { createContext, useContext, useState, type ReactNode } from 'react'
+import id from './id.json'
+import en from './en.json'
+import cn from './cn.json'
+import jp from './jp.json'
+
+const dictionaries = { id, en, cn, jp }
+export type Lang = keyof typeof dictionaries
+
+export const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
+  { code: 'id', label: 'Bahasa Indonesia', flag: '/assets/flags/id.svg' },
+  { code: 'en', label: 'English', flag: '/assets/flags/en.svg' },
+  { code: 'cn', label: 'China (中文)', flag: '/assets/flags/cn.svg' },
+  { code: 'jp', label: 'Japan (日本語)', flag: '/assets/flags/jp.svg' },
+]
+
+type I18nContextValue = {
+  lang: Lang
+  setLang: (lang: Lang) => void
+  t: (key: string) => string
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null)
+
+function initialLang(): Lang {
+  const saved = localStorage.getItem('langPreference')
+  return saved === 'en' || saved === 'cn' || saved === 'jp' ? saved : 'id'
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(initialLang)
+
+  const setLang = (next: Lang) => {
+    localStorage.setItem('langPreference', next)
+    setLangState(next)
+  }
+
+  const t = (key: string) => {
+    const value = key.split('.').reduce<unknown>(
+      (node, part) => (node as Record<string, unknown>)?.[part],
+      dictionaries[lang],
+    )
+    return typeof value === 'string' ? value : key
+  }
+
+  return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>
+}
+
+export function useI18n() {
+  const context = useContext(I18nContext)
+  if (!context) throw new Error('useI18n harus dipakai di dalam I18nProvider')
+  return context
+}

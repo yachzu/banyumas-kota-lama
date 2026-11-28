@@ -6,6 +6,7 @@ import '@fontsource-variable/inter/wght.css'
 import '@fontsource-variable/plus-jakarta-sans/wght.css'
 import './index.css'
 import App from './App'
+import { I18nProvider } from './i18n'
 
 // ponytail: tema awal mengikuti sistem, ditimpa pilihan yang tersimpan.
 const saved = localStorage.getItem('themePreference')
@@ -22,7 +23,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <App />
+        <I18nProvider>
+          <App />
+        </I18nProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

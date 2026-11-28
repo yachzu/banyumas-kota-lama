@@ -1,0 +1,21 @@
+{
+  "nav": {
+    "beranda": "ホーム",
+    "peta": "地図",
+    "scan": "スキャン",
+    "spot": "スポット",
+    "tentang": "について"
+  },
+  "detail": {
+    "back": "戻る",
+    "narration": "解説",
+    "gallery": "ギャラリー",
+    "other": "その他",
+    "audio": "音声ガイド",
+    "route": "歩行ルート",
+    "estimated": "推定ルート",
+    "noGallery": "写真はまだありません。UNSOEDのコンテンツを待っています。",
+    "distance": "距離",
+    "duration": "所要時間"
+  }
+}
