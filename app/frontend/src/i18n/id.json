@@ -6,6 +6,67 @@
     "spot": "Spot",
     "tentang": "Tentang"
   },
+  "common": {
+    "back": "Kembali",
+    "retry": "Coba lagi",
+    "loading": "Memuat…",
+    "error": "Terjadi kesalahan."
+  },
+  "onboarding": {
+    "welcome": "Selamat datang di Jalur Warisan Digital",
+    "title": "Kota Lama Banyumas",
+    "description": "Jelajah dan telusuri tempat bersejarah di Kota Lama Banyumas.",
+    "gps": "Aplikasi ini menggunakan GPS untuk menampilkan situs terdekat. Izinkan akses lokasi saat diminta.",
+    "start": "Mulai jelajah"
+  },
+  "home": {
+    "morning": "Selamat pagi",
+    "afternoon": "Selamat siang",
+    "evening": "Selamat malam",
+    "locationDenied": "Izin lokasi ditolak",
+    "locationHint": "Beberapa fitur mungkin tidak tersedia. Aktifkan izin lokasi di pengaturan browser.",
+    "visited": "situs dikunjungi",
+    "categories": "Kategori",
+    "nearby": "Situs terdekat",
+    "recommended": "Rekomendasi untukmu",
+    "empty": "Belum ada POI."
+  },
+  "map": {
+    "title": "Peta",
+    "search": "Cari situs…",
+    "route": "Rute",
+    "distance": "Jarak",
+    "noRoute": "Pilih dua titik untuk melihat rute.",
+    "searchTitle": "Hasil pencarian"
+  },
+  "scan": {
+    "title": "Scan QR",
+    "ask": "Izinkan kamera untuk memindai kode QR fisik di setiap situs.",
+    "denied": "Akses kamera ditolak",
+    "start": "Nyalakan kamera",
+    "stop": "Matikan kamera",
+    "manual": "Atau masukkan kode situs",
+    "manualPlaceholder": "mis. pendopo-si-panji",
+    "invalid": "Kode QR tidak dikenal."
+  },
+  "spot": {
+    "title": "Spot",
+    "search": "Cari situs…",
+    "all": "Semua",
+    "count": "situs"
+  },
+  "about": {
+    "title": "Tentang",
+    "appInfo": "Tentang aplikasi",
+    "appText": "Digital Toponymy Heritage Trail — hasil riset toponimi Kota Lama Banyumas, Universitas Jenderal Soedirman.",
+    "guide": "Panduan pengguna",
+    "how": "Cara kerja",
+    "language": "Bahasa",
+    "theme": "Tema",
+    "light": "Terang",
+    "dark": "Gelap",
+    "credits": "Konten: UNSOED · Peta: OpenStreetMap · Rute: OpenRouteService"
+  },
   "detail": {
     "back": "Kembali",
     "narration": "Narasi",

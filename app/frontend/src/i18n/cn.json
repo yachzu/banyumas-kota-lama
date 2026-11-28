@@ -6,6 +6,67 @@
     "spot": "景点",
     "tentang": "关于"
   },
+  "common": {
+    "back": "返回",
+    "retry": "重试",
+    "loading": "加载中…",
+    "error": "发生错误。"
+  },
+  "onboarding": {
+    "welcome": "欢迎来到数字遗产步道",
+    "title": "万由马士县老城",
+    "description": "探索老城的历史景点。",
+    "gps": "本应用使用 GPS 显示附近景点。系统提示时请允许位置访问。",
+    "start": "开始探索"
+  },
+  "home": {
+    "morning": "早上好",
+    "afternoon": "下午好",
+    "evening": "晚上好",
+    "locationDenied": "位置权限被拒绝",
+    "locationHint": "部分功能可能不可用。请在浏览器设置中启用位置权限。",
+    "visited": "个景点已访问",
+    "categories": "分类",
+    "nearby": "附近景点",
+    "recommended": "为您推荐",
+    "empty": "暂无景点。"
+  },
+  "map": {
+    "title": "地图",
+    "search": "搜索景点…",
+    "route": "路线",
+    "distance": "距离",
+    "noRoute": "选择两个点查看路线。",
+    "searchTitle": "搜索结果"
+  },
+  "scan": {
+    "title": "扫描二维码",
+    "ask": "允许使用相机扫描各景点的实体二维码。",
+    "denied": "相机权限被拒绝",
+    "start": "打开相机",
+    "stop": "关闭相机",
+    "manual": "或输入景点代码",
+    "manualPlaceholder": "例如 pendopo-si-panji",
+    "invalid": "无法识别的二维码。"
+  },
+  "spot": {
+    "title": "景点",
+    "search": "搜索景点…",
+    "all": "全部",
+    "count": "个景点"
+  },
+  "about": {
+    "title": "关于",
+    "appInfo": "关于应用",
+    "appText": "数字地名遗产步道 —— 万由马士县老城地名研究成果，由孙德尔曼大学完成。",
+    "guide": "使用指南",
+    "how": "使用方法",
+    "language": "语言",
+    "theme": "主题",
+    "light": "浅色",
+    "dark": "深色",
+    "credits": "内容：UNSOED · 地图：OpenStreetMap · 路线：OpenRouteService"
+  },
   "detail": {
     "back": "返回",
     "narration": "讲述",

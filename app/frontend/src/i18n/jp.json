@@ -6,6 +6,67 @@
     "spot": "スポット",
     "tentang": "について"
   },
+  "common": {
+    "back": "戻る",
+    "retry": "再試行",
+    "loading": "読み込み中…",
+    "error": "エラーが発生しました。"
+  },
+  "onboarding": {
+    "welcome": "デジタル遺産トレイルへようこそ",
+    "title": "バニュマス旧市街",
+    "description": "旧市街の史跡を探索しましょう。",
+    "gps": "このアプリはGPSで近くのスポットを表示します。促されたら位置情報アクセスを許可してください。",
+    "start": "探索を始める"
+  },
+  "home": {
+    "morning": "おはようございます",
+    "afternoon": "こんにちは",
+    "evening": "こんばんは",
+    "locationDenied": "位置情報が拒否されました",
+    "locationHint": "一部の機能が利用できない場合があります。ブラウザ設定で位置情報を許可してください。",
+    "visited": "か所訪問済み",
+    "categories": "カテゴリ",
+    "nearby": "近くのスポット",
+    "recommended": "おすすめ",
+    "empty": "スポットがありません。"
+  },
+  "map": {
+    "title": "地図",
+    "search": "スポットを検索…",
+    "route": "ルート",
+    "distance": "距離",
+    "noRoute": "2点を選ぶとルートが表示されます。",
+    "searchTitle": "検索結果"
+  },
+  "scan": {
+    "title": "QRスキャン",
+    "ask": "各スポットのQRコードを読み取るためカメラを許可してください。",
+    "denied": "カメラアクセスが拒否されました",
+    "start": "カメラを起動",
+    "stop": "カメラを停止",
+    "manual": "またはスポットコードを入力",
+    "manualPlaceholder": "例: pendopo-si-panji",
+    "invalid": "不明なQRコードです。"
+  },
+  "spot": {
+    "title": "スポット",
+    "search": "スポットを検索…",
+    "all": "すべて",
+    "count": "件"
+  },
+  "about": {
+    "title": "について",
+    "appInfo": "アプリについて",
+    "appText": "デジタル地名遺産トレイル —— バニュマス旧市街の地名研究。ジャンデラル・スーディルマン大学。",
+    "guide": "使い方",
+    "how": "仕組み",
+    "language": "言語",
+    "theme": "テーマ",
+    "light": "ライト",
+    "dark": "ダーク",
+    "credits": "コンテンツ：UNSOED · 地図：OpenStreetMap · ルート：OpenRouteService"
+  },
   "detail": {
     "back": "戻る",
     "narration": "解説",

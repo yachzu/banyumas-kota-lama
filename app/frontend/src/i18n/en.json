@@ -6,6 +6,67 @@
     "spot": "Spot",
     "tentang": "About"
   },
+  "common": {
+    "back": "Back",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "error": "Something went wrong."
+  },
+  "onboarding": {
+    "welcome": "Welcome to the Digital Heritage Trail",
+    "title": "Banyumas Old Town",
+    "description": "Explore the historic sites of Banyumas Old Town.",
+    "gps": "This app uses GPS to show nearby sites. Allow location access when prompted.",
+    "start": "Start exploring"
+  },
+  "home": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening",
+    "locationDenied": "Location denied",
+    "locationHint": "Some features may be unavailable. Enable location in your browser settings.",
+    "visited": "sites visited",
+    "categories": "Categories",
+    "nearby": "Nearby sites",
+    "recommended": "Recommended for you",
+    "empty": "No sites yet."
+  },
+  "map": {
+    "title": "Map",
+    "search": "Search sites…",
+    "route": "Route",
+    "distance": "Distance",
+    "noRoute": "Pick two points to see a route.",
+    "searchTitle": "Search results"
+  },
+  "scan": {
+    "title": "Scan QR",
+    "ask": "Allow the camera to scan the physical QR codes at each site.",
+    "denied": "Camera access denied",
+    "start": "Turn on camera",
+    "stop": "Turn off camera",
+    "manual": "Or enter a site code",
+    "manualPlaceholder": "e.g. pendopo-si-panji",
+    "invalid": "Unknown QR code."
+  },
+  "spot": {
+    "title": "Spot",
+    "search": "Search sites…",
+    "all": "All",
+    "count": "sites"
+  },
+  "about": {
+    "title": "About",
+    "appInfo": "About the app",
+    "appText": "Digital Toponymy Heritage Trail — a toponymy research output on Banyumas Old Town, Jenderal Soedirman University.",
+    "guide": "User guide",
+    "how": "How it works",
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "credits": "Content: UNSOED · Map: OpenStreetMap · Routing: OpenRouteService"
+  },
   "detail": {
     "back": "Back",
     "narration": "Narration",
