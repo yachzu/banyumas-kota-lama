@@ -1,5 +1,5 @@
 -- +goose Up
-CREATE TYPE bahasa_code AS ENUM ('id', 'en', 'zh', 'ja');
+CREATE TYPE bahasa_code AS ENUM ('id', 'en', 'cn', 'jp');
 
 CREATE TABLE kategori (
     id    SERIAL PRIMARY KEY,
