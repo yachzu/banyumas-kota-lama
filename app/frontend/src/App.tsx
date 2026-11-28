@@ -1,39 +1,35 @@
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
-import { BottomNav } from './components/BottomNav'
-import { useI18n } from './i18n'
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AboutPage } from './pages/AboutPage'
+import { HomePage } from './pages/HomePage'
+import { OnboardingPage } from './pages/OnboardingPage'
 import { PoiDetailPage } from './pages/PoiDetailPage'
+import { SpotPage } from './pages/SpotPage'
 
-function Placeholder() {
-  const { pathname } = useLocation()
-  const { t } = useI18n()
-  const key =
-    pathname === '/peta' ? 'nav.peta'
-      : pathname === '/scan' ? 'nav.scan'
-        : pathname === '/spot' ? 'nav.spot'
-          : pathname === '/tentang' ? 'nav.tentang'
-            : 'nav.beranda'
-
-  return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <div className="flex-1 p-6">
-        <h1 className="font-heading text-2xl font-semibold">{t(key)}</h1>
-        <p className="mt-2 text-sm text-muted">Halaman ini menyusul.</p>
-        <Link to="/poi/kota-lama-banyumas" className="mt-4 inline-block text-sm text-accent underline">
-          Buka contoh Detail Situs
-        </Link>
-      </div>
-      <BottomNav />
-    </div>
-  )
-}
+const MapPage = lazy(() => import('./pages/MapPage').then((m) => ({ default: m.MapPage })))
+const ScanPage = lazy(() => import('./pages/ScanPage').then((m) => ({ default: m.ScanPage })))
 
 export default function App() {
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[402px] bg-surface">
-      <Routes>
-        <Route path="/poi/:identifier" element={<PoiDetailPage />} />
-        <Route path="*" element={<Placeholder />} />
-      </Routes>
+      <Suspense fallback={<div className="p-6 text-sm text-muted">Memuat…</div>}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              localStorage.getItem('onboarded') === 'true'
+                ? <HomePage />
+                : <Navigate to="/onboarding" replace />
+            }
+          />
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          <Route path="/peta" element={<MapPage />} />
+          <Route path="/scan" element={<ScanPage />} />
+          <Route path="/spot" element={<SpotPage />} />
+          <Route path="/tentang" element={<AboutPage />} />
+          <Route path="/poi/:identifier" element={<PoiDetailPage />} />
+        </Routes>
+      </Suspense>
     </div>
   )
 }

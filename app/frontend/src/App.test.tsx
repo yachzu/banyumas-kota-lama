@@ -6,7 +6,8 @@ import App from './App'
 import { I18nProvider } from './i18n'
 
 describe('App', () => {
-  it('renders the home placeholder', () => {
+  it('renders the home navigation', () => {
+    localStorage.setItem('onboarded', 'true')
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
@@ -16,6 +17,6 @@ describe('App', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     )
-    expect(screen.getByRole('heading', { name: 'Beranda' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Beranda' })).toBeTruthy()
   })
 })

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useNarasi, usePOIDetail } from '../api/hooks'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
@@ -101,6 +101,19 @@ export function PoiDetailPage() {
   const { data: narasi } = useNarasi(identifier, lang)
 
   const poi = poiQuery?.data
+
+  useEffect(() => {
+    if (!poi) return
+    try {
+      const visited: string[] = JSON.parse(localStorage.getItem('visited') || '[]')
+      if (!visited.includes(poi.identifier)) {
+        visited.push(poi.identifier)
+        localStorage.setItem('visited', JSON.stringify(visited))
+      }
+    } catch {
+      localStorage.setItem('visited', JSON.stringify([poi.identifier]))
+    }
+  }, [poi])
 
   if (isLoading) return <div className="p-6 text-sm text-muted">Memuat…</div>
   if (isError || !poi) return <div className="p-6 text-sm text-danger">POI tidak ditemukan.</div>
