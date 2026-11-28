@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+html {
+  font-family: "Inter Variable", system-ui, sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: "Plus Jakarta Sans Variable", "Inter Variable", sans-serif;
+}
+
+body {
+  margin: 0;
+}
