@@ -8,7 +8,7 @@
 
 | Aset | Path | Sumber DB |
 |---|---|---|
-| Audio guide | `/assets/audio/<identifier>/<lang>.mp3` atau `.m4a` | `narasi.audio_url` |
+| Audio guide | `/assets/audio/<identifier>/<kode>-<identifier>.<mp3|m4a>` atau `.m4a` | `narasi.audio_url` |
 | Galeri | `/assets/poi/<identifier>/N.jpg` | `poi.galeri_urls` |
 
 File ditempatkan di `app/frontend/public/assets/` — deploy bersama frontend (K-STACK-006).
@@ -16,7 +16,7 @@ File ditempatkan di `app/frontend/public/assets/` — deploy bersama frontend (K
 ## 2. Swap audio final
 
 1. Terima file audio UNSOED (MP3/WAV — konversi ke MP3 bila perlu).
-2. Timpa file di `public/assets/audio/<identifier>/<lang>.mp3` (path sama) **atau**
+2. Timpa file di `public/assets/audio/<identifier>/<kode>-<identifier>.<mp3|m4a>` (path sama) **atau**
    gunakan penamaan baru (mis. `final/`) — bila path berubah, lanjut ke langkah migrasi.
 3. Bila isi teks narasi berubah (bukan hanya audio): buat migration `000X_final_narration.sql`
    dengan `UPDATE narasi SET teks_narasi = ... WHERE poi_id = (SELECT id FROM poi WHERE identifier = '...') AND bahasa = '...'`.

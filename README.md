@@ -33,7 +33,8 @@ app/
     │   ├── styles/             # tokens.css (dari variable FigCraft), global.css
     │   └── test/               # setup vitest
     ├── e2e/                    # Playwright
-    └── public/assets/          # poi/<identifier>/, audio/<identifier>/, flags/, logo/, icons/
+    └── public/assets/          # audio/<identifier>/, poi/<identifier>/, flags/, logo/, icons/
+content/                        # narasi markdown per POI — sumber seed, tidak di-deploy
 deploy/                         # jalur VPS: docker-compose, Dockerfile, nginx
 docs/                           # PRD, TTD, openapi, db-schema, roadmap, konten-swap
 ├── specs/                      # design & spec keputusan

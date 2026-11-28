@@ -30,8 +30,9 @@
 - [ ] 1.1 Migration `0001_initial_schema.sql`: enum `bahasa_code`, tabel `kategori`,
       `poi`, `narasi`, index + trigger `updated_at` (sumber: `docs/db-schema.sql`).
 - [ ] 1.2 `cmd/migrate` dengan perintah `up|down|status`, mendukung `ACTIVE_DB`.
-- [ ] 1.3 Migration `0002_seed_poi.sql`: 3 POI + 3 kategori + narasi 4 bahasa
-      sebagai contoh development. Verifikasi jumlah baris.
+- [ ] 1.3 Migration `0002_seed_poi.sql`: 12 POI + 4 kategori + 48 narasi dari
+      `content/<identifier>/narasi/`; `audio_url` mengacu ke
+      `public/assets/audio/<identifier>/`. Verifikasi jumlah baris.
 - [ ] 1.4 Uji fallback bahasa narasi langsung via SQL (`id` → `en` → `id`).
 
 ## Fase 2 — Backend API

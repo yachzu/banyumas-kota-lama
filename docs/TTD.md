@@ -54,6 +54,7 @@
 | Scanner QR | **html5-qrcode** | Scanner QR built-in (FR-QR-003) untuk membuka detail POI dari perangkat pengguna |
 | Routing | **OpenRouteService** `foot-walking` via backend | `ORS_API_KEY` hanya di server; kuota Standard 2.000 directions/hari. OSRM public demo tidak dipakai (hanya profil driving) |
 | Static Assets | Gambar, galeri, audio guide — dideploy **bersama** frontend | Bukan Object Storage terpisah; lazy loading & caching agar tidak membebani initial load |
+| Content Source | `content/<identifier>/narasi/*.md` | Sumber narasi untuk seed; tidak di-serve ke publik |
 | Backend | Go **`net/http`** standar (`ServeMux`) | Langsung jadi handler Vercel tanpa adaptor; read-only, tanpa dependency framework |
 | Styling | **Tailwind v4** + CSS custom properties | Token FigCraft tetap sumber kebenaran; tema light/dark lewat `data-theme` |
 | Data fetching | **TanStack Query** | Cache per bahasa, retry, refetch saat kembali ke halaman |
@@ -139,7 +140,7 @@ narasi
   "poi_identifier": "pendopo-si-panji",
   "bahasa": "en",
   "teks_narasi": "Pendopo Si Panji was built in 1866...",
-  "audio_url": "/assets/audio/pendopo-si-panji/en.mp3"
+  "audio_url": "/assets/audio/pendopo-si-panji/en-pendopo-si-panji.mp3"
 }
 ```
 
