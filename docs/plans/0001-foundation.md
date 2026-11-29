@@ -64,7 +64,8 @@
 
 - [ ] 4.1 Onboarding (bahasa + izin GPS, deep link QR → detail).
 - [ ] 4.2 Beranda (terdekat, kategori, rekomendasi, progress kunjungan).
-- [ ] 4.3 Peta (idle, search, bottom drawer) + marker + geofence 20/40 m.
+- [x] 4.3 Peta (idle, search, bottom drawer) + marker + polygon geofence
+      (`site-boundaries.geojson`, prioritas bangunan > sub-area > area induk).
 - [ ] 4.4 Scan QR (permission ask/deny/camera) + torch bila tersedia.
 - [ ] 4.5 Spot (katalog + search + filter kategori).
 - [ ] 4.6 Tentang (panduan, cara kerja, kredit, ganti bahasa, ganti tema).

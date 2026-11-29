@@ -95,7 +95,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-MAP-005 | Setiap marker HARUS dapat di-tap untuk membuka detail POI | Must Have |
 | FR-MAP-006 | Sistem HARUS menampilkan polyline rute wisata di peta sesuai rute aktif | Must Have |
 | FR-MAP-007 | Sistem HARUS menampilkan jarak total dan sisa jarak rute wisata | Must Have |
-| FR-MAP-008 | Sistem HARUS membuka drawer info POI otomatis saat pengguna berada dalam radius geofence POI (20 m) dan menampilkan notifikasi kunjungan pada radius lebih luas (40 m) | Should Have |
+| FR-MAP-008 | Sistem HARUS menandai kunjungan dan menampilkan toast "Anda memasuki …" saat pengguna berada di dalam polygon geofence POI (`content/boundaries/site-boundaries.geojson`). Tidak ada zona notifikasi terpisah; akurasi GPS harus ≤12 m dan posisi stabil ~2 detik | Should Have |
 
 ### 5.3 Detail POI, Galeri, dan Audio Guide
 
