@@ -13,17 +13,17 @@ ON CONFLICT (id) DO NOTHING;
 
 WITH poi_data(identifier, nama, kategori_id, latitude, longitude) AS (
     VALUES
-    ('kota-lama-banyumas', 'Kota Lama Banyumas', 1, -7.521, 109.2945),
-    ('museum-wayang-sendang-mas', 'Museum Wayang Sendang Mas Banyumas', 2, -7.5212, 109.2943),
-    ('masjid-agung-nur-sulaiman', 'Masjid Agung Nur Sulaiman', 3, -7.5218, 109.2929),
-    ('bale-adipati-mrapat', 'Bale Adipati Mrapat', 2, -7.5205, 109.2945),
-    ('sumur-mas', 'Sumur Mas', 1, -7.5201, 109.2938),
-    ('rumah-lengger', 'Rumah Lengger', 2, -7.5186, 109.2949),
-    ('taman-sari', 'Taman Sari (Banyumas Heritage City Garden)', 1, -7.5238, 109.2932),
-    ('klenteng-boen-tek-bio', 'Klenteng Boen Tek Bio', 3, -7.5235, 109.2961),
-    ('kawasan-mruyung-dan-pecinan', 'Kawasan Mruyung dan Pecinan', 1, -7.5215, 109.2958),
-    ('roti-mruyung-guesthouse-cafe', 'Roti Mruyung Guesthouse & Cafe', 4, -7.512696, 109.293785),
-    ('kumala-coffee-eatery-store', 'Kumala Coffee Eatery & Store', 4, -7.51252, 109.295054),
+    ('kota-lama-banyumas', 'Kota Lama Banyumas', 1, -7.5127968, 109.294025),
+    ('museum-wayang-sendang-mas', 'Museum Wayang Sendang Mas Banyumas', 2, -7.5147822, 109.2942198),
+    ('masjid-agung-nur-sulaiman', 'Masjid Agung Nur Sulaiman', 3, -7.5166007, 109.2927596),
+    ('bale-adipati-mrapat', 'Bale Adipati Mrapat', 2, -7.5146199, 109.2938390),
+    ('sumur-mas', 'Sumur Mas', 1, -7.5141785, 109.2938199),
+    ('rumah-lengger', 'Rumah Lengger', 2, -7.514348, 109.2944465),
+    ('taman-sari', 'Taman Sari (Banyumas Heritage City Garden)', 1, -7.5138947, 109.2938439),
+    ('klenteng-boen-tek-bio', 'Klenteng Boen Tek Bio', 3, -7.5104904, 109.2940282),
+    ('kawasan-mruyung-dan-pecinan', 'Kawasan Mruyung dan Pecinan', 1, -7.5118674, 109.2938909),
+    ('roti-mruyung-guesthouse-cafe', 'Roti Mruyung Guesthouse & Cafe', 4, -7.5126957, 109.2937846),
+    ('kumala-coffee-eatery-store', 'Kumala Coffee Eatery & Store', 4, -7.5125205, 109.2950543),
     ('foto-sewa-baju-adat-banyumas', 'Foto dan Sewa Baju Adat Banyumas', 4, -7.5141721, 109.293341)
 ),
 inserted AS (

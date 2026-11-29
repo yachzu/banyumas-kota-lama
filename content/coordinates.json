@@ -1,0 +1,74 @@
+{
+  "bale-adipati-mrapat": {
+    "latitude": -7.5146199,
+    "longitude": 109.293839,
+    "sumber": "osm",
+    "status": "perlu-validasi"
+  },
+  "foto-sewa-baju-adat-banyumas": {
+    "latitude": -7.5141721,
+    "longitude": 109.293341,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  },
+  "kawasan-mruyung-dan-pecinan": {
+    "latitude": -7.5118674,
+    "longitude": 109.2938909,
+    "sumber": "google-maps",
+    "status": "titik-wakil-area"
+  },
+  "klenteng-boen-tek-bio": {
+    "latitude": -7.5104904,
+    "longitude": 109.2940282,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  },
+  "kota-lama-banyumas": {
+    "latitude": -7.5127968,
+    "longitude": 109.294025,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  },
+  "kumala-coffee-eatery-store": {
+    "latitude": -7.5125205,
+    "longitude": 109.2950543,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  },
+  "masjid-agung-nur-sulaiman": {
+    "latitude": -7.5166007,
+    "longitude": 109.2927596,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  },
+  "museum-wayang-sendang-mas": {
+    "latitude": -7.5147822,
+    "longitude": 109.2942198,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  },
+  "roti-mruyung-guesthouse-cafe": {
+    "latitude": -7.5126957,
+    "longitude": 109.2937846,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  },
+  "rumah-lengger": {
+    "latitude": -7.514348,
+    "longitude": 109.2944465,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  },
+  "sumur-mas": {
+    "latitude": -7.5141785,
+    "longitude": 109.2938199,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  },
+  "taman-sari": {
+    "latitude": -7.5138947,
+    "longitude": 109.2938439,
+    "sumber": "google-maps",
+    "status": "perlu-validasi"
+  }
+}
