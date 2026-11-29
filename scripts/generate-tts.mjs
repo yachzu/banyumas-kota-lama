@@ -54,7 +54,7 @@ function audioFrom(json) {
   return walk(json)
 }
 
-let model = config.model
+let model = process.env.TTS_MODEL || config.model
 let switched = false
 let done = 0
 const pending = []
@@ -65,7 +65,8 @@ for (let i = 0; i < jobs.length; i++) {
   const target = path.join(root, 'app/frontend/public/assets/audio', slug, `${code}-${slug}.mp3`)
   if (fs.existsSync(target)) { done++; continue }
 
-  const body = {
+  let retries = 0
+  let body = {
     model,
     input: [{
       type: 'user_input',
@@ -94,11 +95,21 @@ for (let i = 0; i < jobs.length; i++) {
     console.log(`OK ${i + 1}/${jobs.length} ${code}/${slug}`)
   } catch (error) {
     const message = String(error)
-    if ((message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) && !switched) {
+    if (message.includes('requests per minute') && retries < 3) {
+      retries++
+      await new Promise((resolve) => setTimeout(resolve, 21000))
+      i--
+    } else if ((message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) && !switched) {
       model = config.fallback_model
+      body = { ...body, model }
       switched = true
       console.log(`kuota habis, pindah ke ${model}`)
       i--
+    } else if (message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) {
+      console.log('kuota kedua model habis, menghentikan generate')
+      pending.push(...jobs.slice(i).map((job) => `${job.code}/${job.slug}`))
+      i = jobs.length
+      break
     } else {
       pending.push(`${code}/${slug}: ${message.slice(0, 120)}`)
     }
