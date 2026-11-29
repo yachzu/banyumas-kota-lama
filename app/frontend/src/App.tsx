@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { GeofenceToast } from './components/GeofenceToast'
 import { AboutPage } from './pages/AboutPage'
 import { HomePage } from './pages/HomePage'
 import { OnboardingPage } from './pages/OnboardingPage'
@@ -12,6 +13,7 @@ const ScanPage = lazy(() => import('./pages/ScanPage').then((m) => ({ default: m
 export default function App() {
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[402px] bg-surface">
+      <GeofenceToast />
       <Suspense fallback={<div className="p-6 text-sm text-muted">Memuat…</div>}>
         <Routes>
           <Route

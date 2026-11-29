@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useNarasi, usePOIDetail } from '../api/hooks'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import { BottomNav } from '../components/BottomNav'
+import { markVisited } from '../utils/visits'
 
 type Tab = 'narration' | 'gallery' | 'other'
 
@@ -103,16 +104,7 @@ export function PoiDetailPage() {
   const poi = poiQuery?.data
 
   useEffect(() => {
-    if (!poi) return
-    try {
-      const visited: string[] = JSON.parse(localStorage.getItem('visited') || '[]')
-      if (!visited.includes(poi.identifier)) {
-        visited.push(poi.identifier)
-        localStorage.setItem('visited', JSON.stringify(visited))
-      }
-    } catch {
-      localStorage.setItem('visited', JSON.stringify([poi.identifier]))
-    }
+    if (poi) markVisited(poi.identifier)
   }, [poi])
 
   if (isLoading) return <div className="p-6 text-sm text-muted">Memuat…</div>

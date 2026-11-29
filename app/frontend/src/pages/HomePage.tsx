@@ -5,15 +5,7 @@ import { PoiCard } from '../components/PoiCard'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs } from '../utils/distance'
-
-function visitedCount() {
-  try {
-    const value = JSON.parse(localStorage.getItem('visited') || '[]')
-    return Array.isArray(value) ? value.length : 0
-  } catch {
-    return 0
-  }
-}
+import { getVisited } from '../utils/visits'
 
 export function HomePage() {
   const { t } = useI18n()
@@ -28,7 +20,7 @@ export function HomePage() {
   const ordered = geo.lat !== undefined && geo.lng !== undefined
     ? nearestPOIs(pois, geo.lat, geo.lng)
     : pois
-  const visited = visitedCount()
+  const visited = getVisited().length
 
   const [greeting] = useState(() => {
     const hour = new Date().getHours()
