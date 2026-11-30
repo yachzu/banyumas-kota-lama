@@ -10,7 +10,8 @@
     "back": "Back",
     "retry": "Retry",
     "loading": "Loading…",
-    "error": "Something went wrong."
+    "error": "Something went wrong.",
+    "like": "Like"
   },
   "onboarding": {
     "welcome": "WELCOME TO THE CULTURAL HERITAGE TRAIL",
@@ -28,8 +29,20 @@
     "visited": "sites visited",
     "categories": "Categories",
     "nearby": "Nearby sites",
-    "recommended": "Recommended for you",
-    "empty": "No sites yet."
+    "recommended": "Recommended sites",
+    "empty": "No sites yet.",
+    "heroSubtitle": "Start exploring and trace the history and fascinating stories, and complete your adventure!",
+    "from": "of",
+    "phase1": "Pioneer",
+    "phase2": "Explorer",
+    "phase3": "Master",
+    "nextPhase": "Visit {n} more sites you haven't visited to reach the {phase} stage.",
+    "routeCategory": "Category routes",
+    "startRoute": "Start route",
+    "seeAll": "See all",
+    "popular": "Popular sites",
+    "moreSites": "+{n} more sites",
+    "visitedCount": "{visited} / {total} visited"
   },
   "map": {
     "title": "Map",

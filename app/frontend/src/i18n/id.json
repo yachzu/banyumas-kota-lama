@@ -10,7 +10,8 @@
     "back": "Kembali",
     "retry": "Coba lagi",
     "loading": "Memuat…",
-    "error": "Terjadi kesalahan."
+    "error": "Terjadi kesalahan.",
+    "like": "Suka"
   },
   "onboarding": {
     "welcome": "SELAMAT DATANG DI JALUR WARISAN BUDAYA",
@@ -28,8 +29,20 @@
     "visited": "situs dikunjungi",
     "categories": "Kategori",
     "nearby": "Situs terdekat",
-    "recommended": "Rekomendasi untukmu",
-    "empty": "Belum ada POI."
+    "recommended": "Rekomendasi situs",
+    "empty": "Belum ada POI.",
+    "heroSubtitle": "Mulai jelajah dan telusuri sejarah serta cerita menarik dan lengkapi petualanganmu!",
+    "from": "dari",
+    "phase1": "Perintis",
+    "phase2": "Penjelajah",
+    "phase3": "Tuntas",
+    "nextPhase": "Kunjungi {n} situs yang belum pernah dikunjungi untuk mencapai tahap {phase}.",
+    "routeCategory": "Rute kategori",
+    "startRoute": "Mulai rute",
+    "seeAll": "Lihat semua",
+    "popular": "Situs populer",
+    "moreSites": "+{n} situs lainnya",
+    "visitedCount": "{visited} / {total} dikunjungi"
   },
   "map": {
     "title": "Peta",

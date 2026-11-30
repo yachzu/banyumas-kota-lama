@@ -10,7 +10,8 @@
     "back": "返回",
     "retry": "重试",
     "loading": "加载中…",
-    "error": "发生错误。"
+    "error": "发生错误。",
+    "like": "喜欢"
   },
   "onboarding": {
     "welcome": "欢迎来到文化遗产步道",
@@ -28,8 +29,20 @@
     "visited": "个景点已访问",
     "categories": "分类",
     "nearby": "附近景点",
-    "recommended": "为您推荐",
-    "empty": "暂无景点。"
+    "recommended": "推荐景点",
+    "empty": "暂无景点。",
+    "heroSubtitle": "开始探索，追溯历史与精彩故事，完成你的冒险之旅！",
+    "from": "共",
+    "phase1": "先行者",
+    "phase2": "探索者",
+    "phase3": "完成者",
+    "nextPhase": "再游览 {n} 个尚未到访的景点，即可达到{phase}阶段。",
+    "routeCategory": "分类路线",
+    "startRoute": "开始路线",
+    "seeAll": "查看全部",
+    "popular": "热门景点",
+    "moreSites": "还有 {n} 个景点",
+    "visitedCount": "已游览 {visited} / {total} 个"
   },
   "map": {
     "title": "地图",

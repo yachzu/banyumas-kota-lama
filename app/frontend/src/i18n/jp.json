@@ -10,7 +10,8 @@
     "back": "戻る",
     "retry": "再試行",
     "loading": "読み込み中…",
-    "error": "エラーが発生しました。"
+    "error": "エラーが発生しました。",
+    "like": "いいね"
   },
   "onboarding": {
     "welcome": "文化遺産トレイルへようこそ",
@@ -28,8 +29,20 @@
     "visited": "か所訪問済み",
     "categories": "カテゴリ",
     "nearby": "近くのスポット",
-    "recommended": "おすすめ",
-    "empty": "スポットがありません。"
+    "recommended": "おすすめスポット",
+    "empty": "スポットがありません。",
+    "heroSubtitle": "歴史や興味深い物語を巡り、冒険を完成させましょう！",
+    "from": "／",
+    "phase1": "先駆者",
+    "phase2": "探検者",
+    "phase3": "達成者",
+    "nextPhase": "未訪問のスポットをさらに {n} か所訪れると、{phase}の段階に進みます。",
+    "routeCategory": "カテゴリ別ルート",
+    "startRoute": "ルートを開始",
+    "seeAll": "すべて見る",
+    "popular": "人気スポット",
+    "moreSites": "他 {n} 件",
+    "visitedCount": "{visited} / {total} か所訪問済み"
   },
   "map": {
     "title": "地図",

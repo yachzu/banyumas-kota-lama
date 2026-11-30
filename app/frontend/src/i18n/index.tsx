@@ -18,7 +18,7 @@ export const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
 type I18nContextValue = {
   lang: Lang
   setLang: (lang: Lang) => void
-  t: (key: string) => string
+  t: (key: string, params?: Record<string, string | number>) => string
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null)
@@ -41,12 +41,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLangState(next)
   }
 
-  const t = (key: string) => {
+  const t = (key: string, params?: Record<string, string | number>) => {
     const value = key.split('.').reduce<unknown>(
       (node, part) => (node as Record<string, unknown>)?.[part],
       dictionaries[lang],
     )
-    return typeof value === 'string' ? value : key
+    if (typeof value !== 'string') return key
+    return value.replace(/\{(\w+)\}/g, (match, name: string) =>
+      params && name in params ? String(params[name]) : match,
+    )
   }
 
   return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>
