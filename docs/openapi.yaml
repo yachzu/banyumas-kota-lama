@@ -2,15 +2,16 @@ openapi: 3.0.3
 info:
   title: Digital Toponymy Heritage Trail API — MVP
   description: >
-    API read-only untuk Public Web Application Digital Toponymy Heritage Trail
-    Kota Lama Banyumas. Tidak ada autentikasi maupun endpoint tulis pada MVP ini
-    (FR-API-005, FR-API-006). Response daftar dan detail POI serta daftar
-    kategori dan rute mengikuti envelope `{data, meta}`; response narasi
-    mengembalikan objek Narasi langsung. Selain endpoint `/health`, tersedia
-    5 endpoint API (FR-API-001 s.d. FR-API-004, FR-API-007) tanpa path tambahan.
-    Urutan POI (nearest neighbor) dihitung client-side; backend hanya mengambil
-    geometry rute walking dari OpenRouteService. Menyesuaikan domain institusi
-    jika tersedia (DEPLOY-005).
+    API untuk Public Web Application Digital Toponymy Heritage Trail Kota Lama
+    Banyumas. Bersifat read-only KECUALI like anonim (CR-001):
+    `PUT`/`DELETE /api/v1/poi/{identifier}/like` memakai header `X-Visitor-Id`.
+    Tidak ada autentikasi/akun pengguna (FR-API-006). Response daftar dan detail
+    POI, kategori, dan rute mengikuti envelope `{data, meta}`; response narasi
+    mengembalikan objek Narasi langsung. Selain `/health`, tersedia 6 path API
+    (8 operasi: 5 GET + PUT/DELETE like) tanpa path tambahan. Urutan POI
+    (nearest neighbor) dihitung client-side; backend hanya mengambil geometry
+    rute walking dari OpenRouteService (fallback OSRM → garis lurus).
+    Menyesuaikan domain institusi jika tersedia (DEPLOY-005).
   version: "1.0.0-mvp"
 
 servers:
@@ -20,6 +21,8 @@ servers:
 tags:
   - name: poi
     description: Titik menarik (point of interest) Kota Lama Banyumas
+  - name: like
+    description: Like anonim per POI per visitor (CR-001, tanpa akun)
   - name: kategori
     description: Kategori pengelompokan POI
   - name: health
@@ -101,7 +104,7 @@ paths:
           required: true
           schema:
             type: string
-          description: Slug unik POI, misal "pendopo-si-panji".
+          description: Slug unik POI, misal "kota-lama-banyumas".
         - name: X-Visitor-Id
           in: header
           required: false
@@ -134,7 +137,7 @@ paths:
 
   /api/v1/poi/{identifier}/like:
     put:
-      tags: [poi]
+      tags: [like]
       summary: Menyukai sebuah POI (CR-001)
       parameters:
         - name: identifier
@@ -166,7 +169,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
     delete:
-      tags: [poi]
+      tags: [like]
       summary: Membatalkan like sebuah POI (CR-001)
       parameters:
         - name: identifier
@@ -203,7 +206,7 @@ paths:
           required: true
           schema:
             type: string
-          description: Slug unik POI, misal "pendopo-si-panji".
+          description: Slug unik POI, misal "kota-lama-banyumas".
         - name: lang
           in: query
           required: false
@@ -272,7 +275,7 @@ paths:
             type: string
           description: >
             Daftar identifier POI dipisah koma, 2–10 item, tanpa duplikat.
-            Contoh: `pendopo-si-panji,museum-wayang-banyumas`.
+            Contoh: `kota-lama-banyumas,klenteng-boen-tek-bio`.
       responses:
         "200":
           description: Rute dalam envelope {data, meta}
@@ -327,10 +330,10 @@ components:
           description: ID POI (UUID atau integer sesuai kolom database).
         identifier:
           type: string
-          description: Slug unik yang dipakai pada URL/QR, misal "pendopo-si-panji".
+          description: Slug unik yang dipakai pada URL/QR, misal "kota-lama-banyumas".
         nama:
           type: string
-          example: Pendopo Si Panji
+          example: Kota Lama Banyumas
         kategori:
           $ref: "#/components/schemas/Kategori"
         latitude:
@@ -362,17 +365,17 @@ components:
       properties:
         poi_identifier:
           type: string
-          example: pendopo-si-panji
+          example: kota-lama-banyumas
         bahasa:
           type: string
           enum: [id, en, cn, jp]
           example: en
         teks_narasi:
           type: string
-          example: Pendopo Si Panji was built in 1866...
+          example: Kota Lama Banyumas was the administrative center of Banyumas Regency...
         audio_url:
           type: string
-          example: /assets/audio/pendopo-si-panji/en.mp3
+          example: /assets/audio/kota-lama-banyumas/en-kota-lama-banyumas.mp3
 
     Rute:
       type: object

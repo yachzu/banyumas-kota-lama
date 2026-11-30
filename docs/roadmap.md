@@ -3,48 +3,58 @@
 
 | Field | Detail |
 |---|---|
-| Versi | 1.0 |
-| Tanggal | 16 Agustus 2026 |
-| Status | Planning — belum ada kode; acuan UI desain FigCraft |
+| Versi | 1.0 (MVP) |
+| Tanggal | 16 Agustus 2026 (status disinkronkan 30 November 2026) |
+| Status | MVP terimplementasi di branch `development` — menunggu deploy produksi & konten final UNSOED |
 | Referensi | `PRD.md`, `TTD.md`, `AGENTS.md` (semua di repo ini) |
 
 ---
 
-## Fase 1: MVP (sekarang)
+## Fase 1: MVP — status saat ini
 
-### Scope
+### Scope (terimplementasi)
+
 - Public web app (PWA) — akses via browser mobile, tanpa instalasi native
 - Peta interaktif Leaflet + OpenStreetMap dengan marker POI dan posisi pengguna
+- Geofence berbasis satu polygon `content/boundaries/site-boundaries.geojson` (prioritas: bangunan → sub-area → area induk)
 - Halaman detail POI: narasi toponimi, galeri gambar, audio guide
-- 4 bahasa: Indonesia, Inggris, Mandarin, Jepang
+- 4 bahasa: Indonesia, Inggris, Mandarin, Jepang (`id`, `en`, `cn`, `jp`)
 - Akses via QR code fisik: deep link + scanner QR built-in
-- Rute wisata: polyline + jarak realtime, walking routes via OpenRouteService (geometry dari backend), rute single POI & multi-POI (nearest neighbor client-side)
+- Rute wisata: polyline + jarak realtime, OpenRouteService `foot-walking` via backend, fallback OSRM → garis lurus; nearest neighbor client-side
 - Katalog POI (pencarian + filter kategori) dan progress kunjungan (lokal per perangkat)
 - Halaman Tentang: info aplikasi, panduan pengguna, cara kerja, kredit
 - Pilihan tema terang/gelap, tersimpan per perangkat
-- Backend REST API read-only (Go `net/http`) — 5 endpoint, tanpa autentikasi
-- Database PostgreSQL (3 tabel: kategori, poi, narasi)
-- Deployment: frontend ke Cloudflare, backend ke Vercel (jalur VPS + Nginx + Docker sebagai opsi migrasi/scale-up)
+- Backend REST API (Go `net/http`) — 7 path / 8 operasi (5 GET + `PUT`/`DELETE like` CR-001), tanpa autentikasi
+- Database PostgreSQL — 4 tabel: `kategori`, `poi`, `narasi`, `poi_like`
+- Ikon UI memakai `lucide-react`; logo UNSOED memakai `unsoed.svg`
 
 ### Deliverables
+
 | Item | Status |
 |------|--------|
-| Dokumentasi (PRD, TTD, db-schema, openapi) | ✅ Selesai |
-| Desain acuan (FigCraft: 13 layar + komponen + variable tema) | ✅ Selesai |
-| Database schema & seed data | ⏳ Belum |
-| Backend API (5 endpoint) | ⏳ Belum |
-| Frontend: Onboarding (bahasa + izin GPS) | ⏳ Belum |
-| Frontend: Beranda (terdekat, progress kunjungan, kategori, rekomendasi) | ⏳ Belum |
-| Frontend: Peta (idle, search, bottom drawer) | ⏳ Belum |
-| Frontend: Scan QR (izin, ditolak, kamera) | ⏳ Belum |
-| Frontend: Spot (katalog + pencarian + filter kategori) | ⏳ Belum |
-| Frontend: Detail Situs (narasi, galeri, audio guide) | ⏳ Belum |
-| Frontend: Tentang (panduan, cara kerja, bahasa, tema) | ⏳ Belum |
-| Frontend: Rute Wisata (polyline + jarak realtime, ORS) | ⏳ Belum |
-| Frontend: i18n (4 bahasa) | ⏳ Belum |
-| Frontend: PWA manifest & service worker | ⏳ Belum |
-| Integrasi konten dari UNSOED (POI, narasi 4 bahasa, gambar, audio) | ⏳ Menunggu data klien |
-| Deployment production | ⏳ Belum |
+| Dokumentasi (PRD, TTD, db-schema, openapi, roadmap) | ✅ Selesai & tersinkron |
+| Desain acuan FigCraft (13 layar + komponen + variable tema) | ✅ Selesai; UI final mengikuti penyesuaian, bukan frame 402×874 tetap |
+| Database schema & seed data (migrasi `0001`–`0003`) | ✅ Selesai |
+| Backend API (7 path / 8 operasi) | ✅ Selesai |
+| Backend: ORS `foot-walking` + fallback OSRM/garis lurus | ✅ Selesai |
+| Frontend: Onboarding (bahasa + izin GPS) | ✅ Selesai |
+| Frontend: Beranda (terdekat, progress kunjungan, kategori, rekomendasi, like) | ✅ Selesai |
+| Frontend: Peta (idle, search, bottom drawer) | ✅ Selesai |
+| Frontend: Scan QR (izin, ditolak, kamera) | ✅ Selesai |
+| Frontend: Spot (katalog + pencarian + filter kategori) | ✅ Selesai |
+| Frontend: Detail Situs (narasi, galeri, audio guide) | ✅ Selesai |
+| Frontend: Tentang (panduan, cara kerja, bahasa, tema) | ✅ Selesai |
+| Frontend: Rute Wisata (polyline + jarak realtime) | ✅ Selesai |
+| Frontend: i18n (4 bahasa) | ✅ Selesai |
+| Frontend: PWA manifest & service worker | ✅ Selesai |
+| Frontend: Lucide icons + Topography background | ✅ Selesai |
+| Konten: 12 POI + 48 narasi + koordinat + boundary final | ✅ Selesai (seed/development) |
+| Audio TTS sementara 48/48 narasi | ✅ Selesai |
+| Integrasi konten final UNSOED (narasi tervalidasi, audio narator, foto galeri) | ⏳ Menunggu data klien |
+| Deployment production (Cloudflare + Vercel) | ⏳ Menunggu kredensial & konfigurasi deploy |
+| E2E/Playwright | ⏳ Tidak ada di scope saat ini |
+
+Test saat ini: `go test ./...` (backend), `npm test`, `npm run lint`, `npm run build` (frontend) — hijau di `development`.
 
 ---
 
@@ -58,7 +68,7 @@ Fitur yang sengaja tidak masuk MVP dan akan dipertimbangkan berdasarkan kebutuha
 | Object Storage terpisah | Cloudinary/S3 untuk media assets |
 | QR Code Generator | Generate QR langsung dari sistem |
 | Dashboard Analytics | Tracking kunjungan, grafik, insight |
-| Sistem akun/login | Autentikasi wisatawan/admin |
+| Sistem akun/login | Autentikasi wisatawan/admin (juga akan menyelesaikan risiko like anonim) |
 | Offline mode penuh | Caching penuh dengan service worker |
 | Aplikasi native Android/iOS | React Native / Flutter |
 
@@ -71,16 +81,16 @@ Fitur yang sengaja tidak masuk MVP dan akan dipertimbangkan berdasarkan kebutuha
 
 | Keputusan | Detail |
 |-----------|--------|
-| Frontend | React + TypeScript + Vite, PWA |
+| Frontend | React 19 + TypeScript + Vite 8, PWA |
 | Peta | Leaflet + OpenStreetMap (gratis, ringan) |
-| Routing | OpenRouteService `foot-walking` via backend (`ORS_API_KEY`); nearest neighbor client-side |
-| Backend | Go `net/http` standar, REST API read-only (5 endpoint) |
-| Database | PostgreSQL (3 tabel: kategori, poi, narasi) |
-| Static assets | Deploy bersama frontend (no object storage) |
-| Auth | Tidak ada (MVP read-only) |
+| Routing | OpenRouteService `foot-walking` via backend (`ORS_API_KEY`); OSRM → garis lurus sebagai fallback; nearest neighbor client-side |
+| Backend | Go 1.26.10 `net/http` standar, REST API read-only + like (CR-001), 7 path / 8 operasi |
+| Database | PostgreSQL 4 tabel: `kategori`, `poi`, `narasi`, `poi_like` |
+| Static assets | Deploy bersama frontend (tanpa object storage) |
+| Auth | Tidak ada (identitas like = `X-Visitor-Id` anonim) |
 | Tema | CSS custom properties, terang/gelap, tersimpan per perangkat |
-| Hosting FE | Cloudflare (wrangler/static assets) |
-| Hosting BE | Vercel (fungsi Go serverless); jalur VPS + Nginx + Docker tersedia |
+| Hosting FE | Cloudflare (rencana; konfigurasi belum dibuat) |
+| Hosting BE | Vercel (rencana; jalur VPS + Nginx + Docker tersedia untuk migrasi) |
 
 ---
 
