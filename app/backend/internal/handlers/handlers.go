@@ -51,7 +51,7 @@ func ListPOI(db *sql.DB) http.HandlerFunc {
 				return
 			}
 		}
-		pois, err := repositories.ListPOI(r.Context(), db, kategoriID, "")
+		pois, err := repositories.ListPOI(r.Context(), db, kategoriID, r.Header.Get("X-Visitor-Id"))
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "gagal mengambil data POI")
 			return
@@ -71,7 +71,7 @@ func GetPOI(db *sql.DB) http.HandlerFunc {
 			writeError(w, http.StatusBadRequest, "identifier wajib diisi")
 			return
 		}
-		poi, err := repositories.GetPOI(r.Context(), db, identifier, "")
+		poi, err := repositories.GetPOI(r.Context(), db, identifier, r.Header.Get("X-Visitor-Id"))
 		if errors.Is(err, repositories.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "POI tidak ditemukan")
 			return
@@ -81,6 +81,39 @@ func GetPOI(db *sql.DB) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, envelope(poi, 1))
+	}
+}
+
+// SetLike handles PUT/DELETE /api/v1/poi/{identifier}/like.
+func SetLike(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		identifier := r.PathValue("identifier")
+		if identifier == "" {
+			writeError(w, http.StatusBadRequest, "identifier wajib diisi")
+			return
+		}
+		visitorID := r.Header.Get("X-Visitor-Id")
+		if !repositories.ValidateVisitorID(visitorID) {
+			writeError(w, http.StatusBadRequest, "X-Visitor-Id tidak valid")
+			return
+		}
+		if !guard(w, db) {
+			return
+		}
+		result, err := repositories.SetLike(r.Context(), db, identifier, visitorID, r.Method == http.MethodPut)
+		if errors.Is(err, repositories.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "POI tidak ditemukan")
+			return
+		}
+		if errors.Is(err, repositories.ErrInvalidVisitor) {
+			writeError(w, http.StatusBadRequest, "X-Visitor-Id tidak valid")
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "gagal menyimpan like")
+			return
+		}
+		writeJSON(w, http.StatusOK, envelope(result, 1))
 	}
 }
 

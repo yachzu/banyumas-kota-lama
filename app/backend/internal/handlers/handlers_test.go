@@ -26,6 +26,34 @@ func TestGetRuteValidasi(t *testing.T) {
 	}
 }
 
+func TestSetLikeValidasi(t *testing.T) {
+	cases := []struct {
+		name       string
+		identifier string
+		visitor    string
+		wantCode   int
+	}{
+		{"tanpa visitor", "x", "", http.StatusBadRequest},
+		{"visitor pendek", "x", "ab", http.StatusBadRequest},
+		{"identifier kosong", "", "test-0001", http.StatusBadRequest},
+		{"db nil", "x", "test-0001", http.StatusServiceUnavailable},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPut, "/api/v1/poi/x/like", nil)
+			req.SetPathValue("identifier", c.identifier)
+			if c.visitor != "" {
+				req.Header.Set("X-Visitor-Id", c.visitor)
+			}
+			rec := httptest.NewRecorder()
+			SetLike(nil)(rec, req)
+			if rec.Code != c.wantCode {
+				t.Fatalf("status = %d, want %d", rec.Code, c.wantCode)
+			}
+		})
+	}
+}
+
 func TestWriteErrorEnvelope(t *testing.T) {
 	rec := httptest.NewRecorder()
 	writeError(rec, http.StatusNotFound, "POI tidak ditemukan")

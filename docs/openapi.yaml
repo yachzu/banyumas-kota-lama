@@ -62,6 +62,12 @@ paths:
             type: integer
             minimum: 1
           description: Filter POI berdasarkan id kategori.
+        - name: X-Visitor-Id
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Identitas anonim untuk menghitung liked_by_me. Diabaikan bila tidak dikirim.
       responses:
         "200":
           description: Daftar POI dalam envelope {data, meta}
@@ -96,6 +102,12 @@ paths:
           schema:
             type: string
           description: Slug unik POI, misal "pendopo-si-panji".
+        - name: X-Visitor-Id
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Identitas anonim untuk menghitung liked_by_me.
       responses:
         "200":
           description: Detail POI dalam envelope {data, meta}
@@ -119,6 +131,63 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+
+  /api/v1/poi/{identifier}/like:
+    put:
+      tags: [poi]
+      summary: Menyukai sebuah POI (CR-001)
+      parameters:
+        - name: identifier
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-Visitor-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 64
+          description: UUID anonim dari perangkat; idempoten untuk visitor yang sama.
+      responses:
+        "200":
+          description: status like terbaru dalam envelope {data, meta}
+        "400":
+          description: X-Visitor-Id tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: POI tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [poi]
+      summary: Membatalkan like sebuah POI (CR-001)
+      parameters:
+        - name: identifier
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-Visitor-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 64
+      responses:
+        "200":
+          description: status like terbaru dalam envelope {data, meta}
+        "400":
+          description: X-Visitor-Id tidak valid
+        "404":
+          description: POI tidak ditemukan
 
   /api/v1/poi/{identifier}/narasi:
     get:
@@ -280,6 +349,12 @@ components:
         metadata:
           type: object
           description: Data pendukung tambahan (opsional).
+        like_count:
+          type: integer
+          description: Jumlah visitor yang menyukai POI ini (seed fiktif + like asli).
+        liked_by_me:
+          type: boolean
+          description: True bila X-Visitor-Id yang dikirim menyukai POI ini.
 
     Narasi:
       type: object

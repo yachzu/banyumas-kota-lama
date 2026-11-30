@@ -19,6 +19,8 @@ func New(db *sql.DB) http.Handler {
 	mux.HandleFunc("GET /api/v1/poi", handlers.ListPOI(db))
 	mux.HandleFunc("GET /api/v1/poi/{identifier}", handlers.GetPOI(db))
 	mux.HandleFunc("GET /api/v1/poi/{identifier}/narasi", handlers.GetNarasi(db))
+	mux.HandleFunc("PUT /api/v1/poi/{identifier}/like", handlers.SetLike(db))
+	mux.HandleFunc("DELETE /api/v1/poi/{identifier}/like", handlers.SetLike(db))
 	mux.HandleFunc("GET /api/v1/kategori", handlers.ListKategori(db))
 	mux.HandleFunc("GET /api/v1/rute", handlers.GetRute(db))
 	return middleware.Wrap(mux)

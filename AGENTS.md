@@ -48,7 +48,7 @@
 | K-DEC-004 | TIDAK ADA Dashboard Analytics |
 | K-DEC-005 | TIDAK ADA sistem akun/login |
 | K-DEC-006 | 4 bahasa: id, en, cn, jp (kode negara untuk China/Jepang, sesuai pill di desain) |
-| K-DEC-007 | Backend read-only — tidak ada endpoint POST/PUT/DELETE publik |
+| K-DEC-007 | Backend read-only — dikecualikan oleh **CR-001** (disetujui 2026-11-30): `PUT`/`DELETE /api/v1/poi/:identifier/like` + field `like_count`/`liked_by_me`. Endpoint lain tetap GET saja |
 | K-DEC-008 | Docker opsional, bukan wajib |
 | K-DEC-009 | Fitur Rute Wisata (polyline + jarak realtime) adalah bagian scope MVP — urutan POI (nearest neighbor) dihitung client-side, geometry rute walking diambil backend dari OpenRouteService |
 

@@ -104,7 +104,7 @@ narasi
 | K-DATA-003 | Gambar dan audio **tidak disimpan sebagai file di database** — hanya path/URL yang disimpan; file fisik ada di static hosting bersama frontend |
 | K-DATA-004 | **Tidak ada tabel rute** — urutan POI dihitung client-side (nearest neighbor), geometry walking diambil backend dari OpenRouteService |
 
-## 4. Kontrak API (Read-Only, Tanpa Autentikasi)
+## 4. Kontrak API (Tanpa Autentikasi; CR-001 menambah endpoint like)
 
 | ID | Method | Endpoint | Deskripsi |
 |---|---|---|---|
@@ -113,6 +113,12 @@ narasi
 | API-003 | GET | `/api/v1/poi/:identifier/narasi?lang=id\|en\|cn\|jp` | Narasi + audio_url sesuai bahasa. Fallback: bahasa diminta → `en` → `id`; `lang` default `id`; 404 hanya jika POI tidak ada |
 | API-004 | GET | `/api/v1/kategori` | Daftar kategori |
 | API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...` | Geometry rute walking. 2–10 identifier POI, tanpa duplikat. Rantai: ORS `foot-walking` (8 s) → OSRM public demo (5 s, durasi dihitung ulang 4,5 km/jam) → garis lurus. `data.source` = `ors`/`osrm`/`straight`, `data.fallback` = `true` kecuali `ors`; cache TTL 24 jam |
+| API-006 | PUT | `/api/v1/poi/:identifier/like` | Menyukai POI. Wajib header `X-Visitor-Id` (UUID anonim). Idempoten. Respons `{data:{liked, like_count}, meta}` |
+| API-007 | DELETE | `/api/v1/poi/:identifier/like` | Membatalkan like. Header `X-Visitor-Id` wajib. Respons sama dengan API-006 |
+
+> **CR-001:** kontrak read-only dimodifikasi hanya untuk API-006/007 dan field
+> `like_count`/`liked_by_me` pada API-001/002. `liked_by_me` dihitung dari header
+> `X-Visitor-Id` bila dikirim, jika tidak `false`. Tidak ada autentikasi.
 
 > **Envelope & error:** semua response list/detail/kategori/rute ber-envelope `{data, meta}`;
 > narasi mengembalikan objek langsung; SEMUA error mengikuti kontrak
