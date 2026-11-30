@@ -7,9 +7,11 @@
   "voices": {
     "en": { "id": "voice_98q56ffwpdoi", "style": "cheerful and informative" },
     "id": { "id": "voice_rv14eawkbz32", "style": "ceria dan hangat" },
-    "jp": { "id": "voice_qfv79hclq0r4", "style": "明るく丁寧に" }
+    "jp": { "id": "voice_qfv79hclq0r4", "style": "明るく丁寧に" },
+    "cn": { "id": "voice_sf4n8lyh0iow", "style": "明快、亲切" }
   },
-  "scope": "id = 12 POI, en = 12 POI, jp = 3 POI UMKM (9 audio jp asli dipertahankan)",
-  "catatan": "Voice ID dibuat dari satu persona yang sama dalam 3 bahasa. API key tidak disimpan di repo.",
+  "scope": "id = 12 POI, en = 12 POI, jp = 3 POI UMKM, cn = 2 POI (Kawasan Mruyung + Museum Wayang; sisanya audio asli UNSOED)",
+  "catatan_audio_asli": "Audio asli UNSOED yang tidak sesuai produksi disimpan dengan suffix .original.mp3 dan tidak dipakai runtime. Museum Wayang cn: cn-museum-wayang-sendang-mas.original.mp3 (7,9 MB) diganti TTS 275 KB pada 30 Nov 2026.",
+  "catatan": "Voice ID dibuat dari satu persona yang sama dalam 4 bahasa. API key tidak disimpan di repo.",
   "tooling": "Jalankan: GEMINI_API_KEY=... NODE_PATH=/path/node_modules node scripts/generate-tts.mjs (butuh paket @breezystack/lamejs untuk konversi WAV ke MP3)."
 }
