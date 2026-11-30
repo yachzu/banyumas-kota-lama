@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentType } from 'react'
 import { ArrowLeft, Heart, Image as ImageIcon, List, MapPin } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useNarasi, usePOIDetail } from '../api/hooks'
+import { useLike, useNarasi, usePOIDetail } from '../api/hooks'
 import { BottomNav } from '../components/BottomNav'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import { markVisited } from '../utils/visits'
@@ -124,6 +124,7 @@ export function PoiDetailPage() {
   const [tab, setTab] = useState<Tab>('narration')
   const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
   const { data: narasi } = useNarasi(identifier, lang)
+  const like = useLike()
 
   const poi = poiQuery?.data
 
@@ -154,11 +155,14 @@ export function PoiDetailPage() {
             </div>
             <button
               type="button"
+              onClick={() => like.mutate({ identifier: poi.identifier, liked: !poi.liked_by_me })}
               className="flex items-center justify-center rounded-full bg-white/50"
               style={{ width: 38, height: 38 }}
-              aria-label="Suka"
+              aria-pressed={poi.liked_by_me}
+              aria-label={t('common.like')}
+              disabled={like.isPending}
             >
-              <Heart size={24} aria-hidden="true" />
+              <Heart size={24} aria-hidden="true" fill={poi.liked_by_me ? '#14201C' : 'none'} />
             </button>
           </div>
 
