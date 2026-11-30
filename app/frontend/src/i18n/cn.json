@@ -21,11 +21,11 @@
     "start": "开始探索"
   },
   "home": {
-    "morning": "早上好",
-    "afternoon": "下午好",
-    "evening": "晚上好",
+    "morning": "早上好，",
+    "afternoon": "下午好，",
+    "evening": "晚上好，",
     "locationDenied": "位置权限被拒绝",
-    "locationHint": "部分功能可能不可用。请在浏览器设置中启用位置权限。",
+    "locationHint": "部分功能可能不可用。若要完整使用本应用，建议您在当前使用的浏览器标签页设置中允许位置访问权限。",
     "visited": "个景点已访问",
     "categories": "分类",
     "nearby": "附近景点",

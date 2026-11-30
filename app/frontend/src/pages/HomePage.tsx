@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Check, Clock3, Heart, MapPin, Route as RouteIcon, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, CircleCheckBig, Clock3, Footprints, Heart, MapPin, Route as RouteIcon, TriangleAlert, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useKategori, usePOI } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { PoiCard } from '../components/PoiCard'
 import { useGeolocation } from '../hooks/useGeolocation'
-import { useI18n } from '../i18n'
+import { LANGUAGES, useI18n } from '../i18n'
 import { distanceMeters, formatDistance, nearestPOIs } from '../utils/distance'
 import { progressPhases, routeEstimate, topPopular } from '../utils/home'
 import { getVisited } from '../utils/visits'
@@ -46,7 +46,7 @@ function SectionHeader({ title, action }: { title: string; action?: string }) {
 }
 
 export function HomePage() {
-  const { t } = useI18n()
+  const { t, lang, setLang } = useI18n()
   const geo = useGeolocation()
   const { data: poiData } = usePOI()
   const { data: kategoriData } = useKategori()
@@ -79,6 +79,8 @@ export function HomePage() {
   )
   const nextIndex = phases.findIndex((size, index) => size > 0 && visitedCount < boundaries[index + 1])
   const phaseLabels = [t('home.phase1'), t('home.phase2'), t('home.phase3')]
+  // ponytail: ikon sepatu diekspor dari FigCraft (lucide tidak menyediakannya).
+  const phaseIcons = [Footprints, '/assets/icons/sport-shoe.svg', Trophy]
 
   const routes = (kategoriData?.data || []).map((kategori) => {
     const inCategory = pois.filter((poi) => poi.kategori.id === kategori.id)
@@ -87,20 +89,60 @@ export function HomePage() {
   })
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-surface">
+    <div className="flex min-h-dvh w-full flex-col bg-surface-raised">
       <div className="mx-auto w-full max-w-[800px] flex-1 pb-6">
-        <div className="flex min-h-[178px] flex-col gap-[10px] rounded-b-[50px] bg-accent px-[30px] pb-[50px] pt-[50px]">
-          <h1 className="font-heading text-2xl font-semibold text-ink">
-            {t(`home.${greeting}`)}
-          </h1>
-          <p className="font-heading text-sm leading-[17px] text-ink">{t('home.heroSubtitle')}</p>
+        <div
+          className="flex flex-col rounded-b-[50px] bg-accent px-[30px] pb-[50px] pt-[15px]"
+          style={{ boxShadow: '0 4px 4px 0 rgba(0,0,0,0.25)' }}
+        >
+          {/* ponytail: <details> cukup untuk buka/tutup pilihan bahasa, tanpa state. */}
+          <details className="relative self-end">
+            <summary className="flex h-[30px] cursor-pointer list-none items-center gap-[5px] rounded-[100px] border border-line bg-accent-soft pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden">
+              <img
+                src={LANGUAGES.find((item) => item.code === lang)?.flag}
+                alt=""
+                className="h-[18px] w-6 rounded-[4px] border border-line object-cover"
+              />
+              <span className="font-heading text-[14px] font-medium leading-none text-ink">
+                {lang.toUpperCase()}
+              </span>
+              <ChevronDown size={16} strokeWidth={1.33} className="text-muted" aria-hidden="true" />
+            </summary>
+            <div className="absolute right-0 top-[34px] z-10 flex w-max max-w-[calc(100vw-60px)] flex-col rounded-card border border-line bg-surface p-[10px] shadow-lg">
+              {LANGUAGES.map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={(event) => {
+                    setLang(item.code)
+                    event.currentTarget.closest('details')?.removeAttribute('open')
+                  }}
+                  className={`flex h-[39px] items-center gap-[5px] rounded-[14px] p-[10px] text-left font-heading text-[14px] font-medium text-ink ${
+                    item.code === lang ? 'bg-[#D8DFDC]' : ''
+                  }`}
+                >
+                  <span className="flex items-center gap-[10px]">
+                    <img src={item.flag} alt="" className="h-[18px] w-6 rounded-[4px] border border-line object-cover" />
+                    <span className="whitespace-nowrap">{item.label}</span>
+                  </span>
+                  {item.code === lang && <Check size={16} className="ml-auto text-muted" aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+          </details>
+          <div className="flex flex-col gap-[15px]">
+            <h1 className="font-heading text-[24px] font-bold text-ink">{t(`home.${greeting}`)}</h1>
+            <p className="font-heading text-sm font-medium leading-[17px] text-ink">
+              {t('home.heroSubtitle')}
+            </p>
+          </div>
         </div>
 
         {geo.error && (
-          <div className="mx-[15px] mt-5 flex min-h-[131px] flex-col items-center justify-center gap-[5px] rounded-card border border-line bg-white p-[15px] text-center">
-            <TriangleAlert size={24} className="text-ink" aria-hidden="true" />
-            <p className="font-heading text-base text-ink">{t('home.locationDenied')}</p>
-            <p className="max-w-[340px] font-heading text-xs leading-[14px] text-muted">
+          <div className="mx-[15px] mt-5 flex flex-col items-center gap-[5px] rounded-card border border-line bg-surface p-[10px] text-center">
+            <TriangleAlert size={24} strokeWidth={2} className="text-ink" aria-hidden="true" />
+            <p className="font-heading text-base font-medium text-balance text-ink">{t('home.locationDenied')}</p>
+            <p className="max-w-[350px] font-heading text-xs font-medium leading-[14px] text-balance text-muted">
               {t('home.locationHint')}
             </p>
           </div>
@@ -109,40 +151,47 @@ export function HomePage() {
         <section className="mx-[15px] mt-5 rounded-card border border-line bg-white p-[15px]">
           <div className="flex items-center justify-between">
             <p className="font-heading text-base font-medium text-ink">{t('home.visited')}</p>
-            <span className="rounded-[50px] bg-[#E2E2DC] px-[7.5px] py-[2px] font-heading text-sm text-ink">
+            <span className="inline-flex h-[23px] items-center justify-center rounded-[50px] border border-line bg-[#E2E2DC] px-[7.5px] font-heading text-sm font-medium leading-[17px] text-ink">
               {total ? Math.round((visitedCount / total) * 100) : 0}%
             </span>
           </div>
-          <div className="mt-[15px] flex items-baseline gap-[2px]">
-            <span className="font-heading text-[32px] leading-none text-ink">{visitedCount}</span>
-            <span className="font-heading text-sm text-ink">{t('home.from')}</span>
-            <span className="font-heading text-xl text-ink">{total}</span>
-            <span className="font-heading text-sm text-ink">{t('spot.count')}</span>
+          <div className="mt-[15px] flex items-baseline gap-[5px]">
+            <span className="font-heading text-[40px] font-medium leading-none text-ink">{visitedCount}</span>
+            <span className="font-heading text-sm font-medium text-ink">{t('home.from')}</span>
+            <span className="font-heading text-[20px] font-medium text-ink">{total}</span>
+            <span className="font-heading text-sm font-medium text-ink">{t('spot.count')}</span>
           </div>
           <div className="mt-[15px] flex justify-between gap-[5px]">
-            {phases.map((size, index) => (
-              <div key={phaseLabels[index]} className="flex w-1/3 flex-col items-center gap-[5px]">
-                <div className="flex justify-center gap-[5px]">
-                  {Array.from({ length: size }, (_, dot) => (
-                    <span
-                      key={dot}
-                      className={`h-[14px] w-4 rounded-[100px] ${
-                        dot < phaseFilled[index] ? 'bg-accent' : 'bg-[#D8DFDC]'
-                      }`}
-                    />
-                  ))}
+            {phases.map((size, index) => {
+              const complete = size > 0 && visitedCount >= boundaries[index + 1]
+              const PhaseIcon = complete ? CircleCheckBig : phaseIcons[index]
+              return (
+                <div key={phaseLabels[index]} className="flex w-1/3 flex-col items-center gap-[5px]">
+                  <div className="flex justify-center gap-[5px]">
+                    {Array.from({ length: size }, (_, dot) => (
+                      <span
+                        key={dot}
+                        className={`h-[14px] w-4 rounded-[100px] ${
+                          dot < phaseFilled[index] ? 'bg-accent' : 'bg-[#D8DFDC]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="flex items-center gap-1 font-heading text-sm font-medium text-ink">
+                    {size > 0 &&
+                      (typeof PhaseIcon === 'string' ? (
+                        <img src={PhaseIcon} alt="" className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <PhaseIcon size={16} className="text-ink" aria-hidden="true" />
+                      ))}
+                    {phaseLabels[index]}
+                  </span>
                 </div>
-                <span className="flex items-center gap-1 font-heading text-xs text-ink">
-                  {visitedCount >= boundaries[index + 1] && size > 0 && (
-                    <Check size={14} className="text-accent" aria-hidden="true" />
-                  )}
-                  {phaseLabels[index]}
-                </span>
-              </div>
-            ))}
+              )
+            })}
           </div>
           {nextIndex >= 0 && (
-            <p className="mt-[15px] font-heading text-xs leading-[14px] text-muted">
+            <p className="mt-[15px] font-heading text-xs font-medium leading-[14px] text-muted">
               {t('home.nextPhase', {
                 n: boundaries[nextIndex + 1] - visitedCount,
                 phase: phaseLabels[nextIndex],

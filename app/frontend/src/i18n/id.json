@@ -21,12 +21,12 @@
     "start": "Mulai jelajah"
   },
   "home": {
-    "morning": "Selamat pagi",
-    "afternoon": "Selamat siang",
-    "evening": "Selamat malam",
+    "morning": "Selamat pagi,",
+    "afternoon": "Selamat siang,",
+    "evening": "Selamat malam,",
     "locationDenied": "Izin lokasi ditolak",
-    "locationHint": "Beberapa fitur mungkin tidak tersedia. Aktifkan izin lokasi di pengaturan browser.",
-    "visited": "situs dikunjungi",
+    "locationHint": "Beberapa fitur mungkin tidak tersedia. Untuk dapat menggunakan fitur aplikasi secara penuh, pengguna disarankan untuk memberikan izin akses lokasi di pengaturan tab browser yang sedang digunakan.",
+    "visited": "Situs dikunjungi",
     "categories": "Kategori",
     "nearby": "Situs terdekat",
     "recommended": "Rekomendasi situs",

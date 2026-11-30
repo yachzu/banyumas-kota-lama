@@ -24,10 +24,10 @@
   --text-xl: 24px;
   --text-2xl: 32px;
 
-  --radius-sm: 4px;
-  --radius-control: 14px;
-  --radius-card: 24px;
-  --radius-pill: 999px;
+  --radius-sm-value: 4px;
+  --radius-control-value: 14px;
+  --radius-card-value: 24px;
+  --radius-pill-value: 999px;
 
   --space-1: 5px;
   --space-2: 10px;

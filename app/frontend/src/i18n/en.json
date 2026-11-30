@@ -21,12 +21,12 @@
     "start": "Start exploring"
   },
   "home": {
-    "morning": "Good morning",
-    "afternoon": "Good afternoon",
-    "evening": "Good evening",
+    "morning": "Good morning,",
+    "afternoon": "Good afternoon,",
+    "evening": "Good evening,",
     "locationDenied": "Location denied",
-    "locationHint": "Some features may be unavailable. Enable location in your browser settings.",
-    "visited": "sites visited",
+    "locationHint": "Some features may be unavailable. To use the app fully, users are advised to grant location access in the settings of the browser tab being used.",
+    "visited": "Sites visited",
     "categories": "Categories",
     "nearby": "Nearby sites",
     "recommended": "Recommended sites",
