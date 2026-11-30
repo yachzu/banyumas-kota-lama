@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { DesignOverlay } from './components/DesignOverlay'
 import { GeofenceToast } from './components/GeofenceToast'
 import { AboutPage } from './pages/AboutPage'
 import { HomePage } from './pages/HomePage'
