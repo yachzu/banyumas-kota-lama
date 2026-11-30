@@ -8,16 +8,23 @@
 
 | Aset | Path | Sumber DB |
 |---|---|---|
-| Audio guide | `/assets/audio/<identifier>/<kode>-<identifier>.<mp3|m4a>` atau `.m4a` | `narasi.audio_url` |
+| Audio guide | `/assets/audio/<identifier>/<kode>-<identifier>.mp3` atau `.m4a` | `narasi.audio_url` |
 | Galeri | `/assets/poi/<identifier>/N.jpg` | `poi.galeri_urls` |
 
 File ditempatkan di `app/frontend/public/assets/` — deploy bersama frontend (K-STACK-006).
+Saat ini `public/assets/audio/` berisi 48 file TTS sementara (12 per bahasa:
+mp3 untuk `id`/`en` sebagian + m4a untuk `cn`/`jp` sebagian). Satu file asli UNSOED
+yang ditolak tetap disimpan sebagai `...original.mp3` dan tidak dipakai runtime:
+`museum-wayang-sendang-mas/cn-museum-wayang-sendang-mas.original.mp3`.
+Folder `public/assets/poi/` belum ada — foto galeri final UNSOED masih ditunggu
+dan `galeri_urls` di seed kosong.
 
 ## 2. Swap audio final
 
 1. Terima file audio UNSOED (MP3/WAV — konversi ke MP3 bila perlu).
-2. Timpa file di `public/assets/audio/<identifier>/<kode>-<identifier>.<mp3|m4a>` (path sama) **atau**
-   gunakan penamaan baru (mis. `final/`) — bila path berubah, lanjut ke langkah migrasi.
+2. Timpa file di `public/assets/audio/<identifier>/<kode>-<identifier>.mp3` (atau `.m4a`,
+   mengikuti ekstensi yang terdaftar di `narasi.audio_url`) — **atau** gunakan
+   penamaan baru (mis. `final/`) — bila path berubah, lanjut ke langkah migrasi.
 3. Bila isi teks narasi berubah (bukan hanya audio): buat migration `000X_final_narration.sql`
    dengan `UPDATE narasi SET teks_narasi = ... WHERE poi_id = (SELECT id FROM poi WHERE identifier = '...') AND bahasa = '...'`.
 

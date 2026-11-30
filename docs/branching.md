@@ -4,6 +4,7 @@
 |---|---|
 | Berlaku untuk | Repo `banyumas-kota-tua` |
 | Sumber kebenaran | Satu repo. Environment dipisah lewat branch + platform, bukan repo terpisah |
+| Status terkini (30 Nov 2026) | Branch kerja aktif: `development` (MVP terimplementasi). `main` = baseline rilis `v1.0.0`, belum di-merge. Deploy produksi tertunda |
 
 ## 1. Prinsip
 
@@ -19,8 +20,8 @@
 
 | Branch | Umur | Fungsi |
 |---|---|---|
-| `main` | permanen | Garis production. Hanya menerima merge dari PR. |
-| `development` | permanen | Integrasi & staging. Tempat fitur digabung sebelum rilis. |
+| `main` | permanen | Baseline rilis (`v1.0.0`). Saat ini tertinggal dari `development`; belum di-merge. |
+| `development` | permanen | **Branch kerja aktif** — integrasi & staging. Tempat fitur digabung sebelum rilis. |
 | `feat/<ringkas>` | pendek | Satu fitur. PR ke `development`. |
 | `fix/<ringkas>` | pendek | Satu perbaikan. PR ke `development`. |
 | `chore/<ringkas>` | pendek | Tooling, dependency, docs. PR ke `development`. |
@@ -38,6 +39,11 @@ Aturan penamaan: huruf kecil, `-` sebagai pemisah, maksimal 4 kata.
 
 Production **hanya** di-deploy dari tag, bukan dari push ke branch. Tag adalah
 bukti commit mana yang jalan di production.
+
+> Tabel environment di atas adalah target alur rilis. Saat ini belum ada
+> `vercel.json`, `wrangler.*`, atau folder `deploy/` di repo — konfigurasi deploy
+> dan kredensial platform masih tertunda. Cek lokal: `go test ./...` dari
+> `app/backend`; `npm test`, `npm run lint`, `npm run build` dari `app/frontend`.
 
 ## 4. Alur Kerja
 
