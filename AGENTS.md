@@ -4,9 +4,9 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 |
+| Tanggal | 30 November 2026 (terakhir disinkronkan dengan kode) |
 | Tujuan | Konteks wajib dibaca AI agent sebelum membantu development |
-| Status | MVP — implementasi belum dimulai |
+| Status | MVP terimplementasi di branch `development`; menunggu deploy produksi & konten final UNSOED |
 
 ---
 
@@ -26,7 +26,7 @@
 |---|---|---|
 | K-STACK-001 | Frontend | React + Vite + TypeScript, PWA |
 | K-STACK-002 | Peta | Leaflet + OpenStreetMap (bukan Mapbox/Google Maps) |
-| K-STACK-003 | Backend | Go `net/http` standar (`ServeMux`), REST API read-only — langsung jadi handler Vercel tanpa adaptor |
+| K-STACK-003 | Backend | Go `net/http` standar (`ServeMux`), langsung jadi handler Vercel tanpa adaptor. Read-only **kecuali** like (CR-001) |
 | K-STACK-004 | Database | PostgreSQL (managed atau self-hosted, provider fleksibel) |
 | K-STACK-005 | Reverse Proxy | Nginx — hanya untuk jalur VPS (opsi migrasi) |
 | K-STACK-006 | Static Assets | Dideploy bersama frontend — BUKAN object storage terpisah |
@@ -62,24 +62,37 @@
 kategori(id, nama)
 poi(id, identifier[unique slug], nama, kategori_id, latitude, longitude, galeri_urls[], metadata, created_at, updated_at)
 narasi(id, poi_id, bahasa[id/en/cn/jp], teks_narasi, audio_url)
+poi_like(poi_id FK, visitor_id TEXT, created_at, PRIMARY KEY(poi_id, visitor_id))
 ```
+
+`like_count` dan `liked_by_me` **bukan kolom** — keduanya turunan query dari `poi_like`
+(`like_count` = `count(*)`, `liked_by_me` = keberadaan baris untuk `X-Visitor-Id`).
+Seed `0003` berisi like fiktif untuk development, bukan data lapangan UNSOED.
 
 Tidak ada tabel: `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, `rute`
 (rute wisata dihitung dinamis dari data POI — tidak disimpan sebagai tabel terpisah).
+Sumber kebenaran DDL: `app/backend/migrations/0001`–`0003`, pendamping `docs/db-schema.sql`.
 
 ## 5. Kontrak API
 
-| Endpoint | Method | Auth |
+| Path | Method | Auth / identitas |
 |---|---|---|
-| `/api/v1/poi` | GET | Tidak perlu |
-| `/api/v1/poi/:identifier` | GET | Tidak perlu |
+| `/health` | GET | Tidak perlu |
+| `/api/v1/poi` | GET | `X-Visitor-Id` opsional (untuk `liked_by_me`) |
+| `/api/v1/poi/:identifier` | GET | `X-Visitor-Id` opsional |
 | `/api/v1/poi/:identifier/narasi?lang=` | GET | Tidak perlu |
 | `/api/v1/kategori` | GET | Tidak perlu |
 | `/api/v1/rute?poi=...` | GET | Tidak perlu |
+| `/api/v1/poi/:identifier/like` | PUT, DELETE | `X-Visitor-Id` wajib (CR-001) |
 
-Tidak ada endpoint lain. Tidak ada header Authorization di MVP ini. Endpoint rute
-hanya menerima identifier POI; geometry diambil backend dari OpenRouteService
-dengan `ORS_API_KEY`. Urutan POI tetap dihitung client-side.
+7 path / 8 operasi. Tidak ada endpoint lain. Tidak ada header Authorization di MVP.
+Endpoint rute menerima 2–10 identifier POI; geometry diambil backend dari
+OpenRouteService dengan `ORS_API_KEY` (fallback OSRM → garis lurus). Urutan POI
+(nearest neighbor) tetap dihitung client-side. Semua response memakai envelope
+`{data, meta}` kecuali narasi; error memakai `{"message":"..."}`.
+
+Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
+`/assets/audio/<identifier>/<kode>-<identifier>.mp3` atau `.m4a`.
 
 ## 6. Pembagian Tanggung Jawab
 
@@ -106,4 +119,11 @@ dengan `ORS_API_KEY`. Urutan POI tetap dihitung client-side.
 | `docs/openapi.yaml` | Spesifikasi API formal (Postman/Swagger) |
 | `docs/roadmap.md` | Status fase & deliverable project |
 | `docs/branching.md` | Branch, environment, versi, dan alur rilis |
-| `docs/plans/` | Rencana implementasi per fase (task atomic) |
+| `docs/plans/` | Rencana implementasi per fase (task atomic, sebagian snapshot) |
+| `docs/konten-swap.md` | Prosedur swap konten seed → final UNSOED |
+| `content/boundaries/site-boundaries.geojson` | Polygon geofence (satu-satunya layer batas) |
+
+Branch kerja aktif: `development`; `main` = baseline rilis `v1.0.0`, belum di-merge.
+Test: `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build`
+dari `app/frontend`. Tidak ada `deploy/`, `e2e/`, `vercel.json`, atau `wrangler.*`
+di repo saat ini — jangan diklaim sudah ada.
