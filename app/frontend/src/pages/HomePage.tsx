@@ -1,24 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, CircleCheckBig, Footprints, Heart, MapPin, MapPinCheck, Route as RouteIcon, Timer, TriangleAlert, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useKategori, usePOI } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
+import { SportShoeIcon } from '../components/icons/SportShoeIcon'
 import { PoiCard } from '../components/PoiCard'
 import { useGeolocation } from '../hooks/useGeolocation'
+import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
 import { distanceMeters, formatDistance, nearestPOIs } from '../utils/distance'
 import { progressPhases, routeEstimate, topPopular } from '../utils/home'
-import { getVisited } from '../utils/visits'
 
 function Meta({ poi, distanceM, showLikes = true }: { poi: POI; distanceM: number; showLikes?: boolean }) {
+  const { t } = useI18n()
   return (
     <div className="flex items-center gap-3 text-xs text-muted">
       <span className="flex items-center gap-1">
         <RouteIcon size={14} aria-hidden="true" />
         {formatDistance(distanceM)}
       </span>
-      <span className="flex items-center gap-1">
+      <span className="flex items-center gap-1" title={t('home.walkEstimate')}>
         <Timer size={14} aria-hidden="true" />
         {Math.max(1, Math.round(distanceM / 1.25 / 60))} m
       </span>
@@ -54,9 +56,26 @@ export function HomePage() {
     const hour = new Date().getHours()
     return hour < 11 ? 'morning' : hour < 15 ? 'afternoon' : 'evening'
   })
+  const langMenu = useRef<HTMLDetailsElement>(null)
+
+  useEffect(() => {
+    const onPointer = (event: PointerEvent) => {
+      const menu = langMenu.current
+      if (menu && !menu.contains(event.target as Node)) menu.open = false
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && langMenu.current) langMenu.current.open = false
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [])
 
   const pois = poiData?.data || []
-  const visited = getVisited()
+  const visited = useVisited()
   const visitedCount = Math.min(visited.length, pois.length)
   const total = pois.length
   const hasGeo = geo.lat !== undefined && geo.lng !== undefined
@@ -79,10 +98,11 @@ export function HomePage() {
   const phaseFilled = phases.map((size, index) =>
     Math.min(size, Math.max(0, visitedCount - boundaries[index])),
   )
-  const nextIndex = phases.findIndex((size, index) => size > 0 && visitedCount < boundaries[index + 1])
+  const nextIndex = total > 0
+    ? phases.findIndex((size, index) => size > 0 && visitedCount < boundaries[index + 1])
+    : -1
   const phaseLabels = [t('home.phase1'), t('home.phase2'), t('home.phase3')]
-  // ponytail: ikon sepatu diekspor dari FigCraft (lucide tidak menyediakannya).
-  const phaseIcons = [Footprints, '/assets/icons/sport-shoe.svg', Trophy]
+  const phaseIcons = [Footprints, SportShoeIcon, Trophy]
 
   const routes = (kategoriData?.data || []).map((kategori) => {
     const inCategory = pois.filter((poi) => poi.kategori.id === kategori.id)
@@ -103,8 +123,11 @@ export function HomePage() {
           style={{ boxShadow: '0 4px 4px 0 rgba(0,0,0,0.25)' }}
         >
           {/* ponytail: <details> cukup untuk buka/tutup pilihan bahasa, tanpa state. */}
-          <details className="relative self-end">
-            <summary className="flex h-[30px] cursor-pointer list-none items-center gap-[5px] rounded-[100px] border border-line bg-accent-soft pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden">
+          <details ref={langMenu} className="relative self-end">
+            <summary
+              aria-label={t('about.language')}
+              className="flex h-[30px] cursor-pointer list-none items-center gap-[5px] rounded-[100px] border border-line bg-accent-soft pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden"
+            >
               <img
                 src={LANGUAGES.find((item) => item.code === lang)?.flag}
                 alt=""
@@ -176,11 +199,7 @@ export function HomePage() {
                       ))}
                     </div>
                     <span className="flex items-center gap-1 font-heading text-sm font-medium text-ink">
-                      {typeof PhaseIcon === 'string' ? (
-                        <img src={PhaseIcon} alt="" className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <PhaseIcon size={16} className="text-ink" aria-hidden="true" />
-                      )}
+                      <PhaseIcon size={16} className="text-ink" aria-hidden="true" />
                       {phaseLabels[index]}
                     </span>
                   </div>
@@ -205,6 +224,13 @@ export function HomePage() {
             <p className="max-w-[350px] font-heading text-xs font-medium leading-[14px] text-balance text-muted">
               {t('home.locationHint')}
             </p>
+            <button
+              type="button"
+              onClick={geo.retry}
+              className="mt-[5px] font-heading text-xs font-medium text-accent underline"
+            >
+              {t('common.retry')}
+            </button>
           </div>
         )}
 
@@ -247,7 +273,7 @@ export function HomePage() {
                           <RouteIcon size={16} aria-hidden="true" />
                           {formatDistance(estimate.distanceM)}
                         </span>
-                        <span className="flex items-center gap-[5px]">
+                        <span className="flex items-center gap-[5px]" title={t('home.walkEstimate')}>
                           <Timer size={16} aria-hidden="true" />
                           {Math.max(1, Math.round(estimate.durationS / 60))} m
                         </span>

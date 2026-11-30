@@ -1,9 +1,11 @@
 import { RouteArrowRight, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { POI } from '../api/types'
+import { useI18n } from '../i18n'
 import { formatDistance } from '../utils/distance'
 
 export function PoiCard({ poi, distance }: { poi: POI; distance?: number }) {
+  const { t } = useI18n()
   return (
     <Link
       to={`/poi/${poi.identifier}`}
@@ -22,7 +24,7 @@ export function PoiCard({ poi, distance }: { poi: POI; distance?: number }) {
             <RouteArrowRight size={16} aria-hidden="true" />
             {distance !== undefined ? formatDistance(distance) : '- km'}
           </span>
-          <span className="flex items-center gap-[5px]">
+          <span className="flex items-center gap-[5px]" title={t('home.walkEstimate')}>
             <Timer size={16} aria-hidden="true" />
             {distance !== undefined ? `${Math.max(1, Math.round(distance / 1.25 / 60))} m` : '- m'}
           </span>

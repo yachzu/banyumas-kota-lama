@@ -1,4 +1,10 @@
 const KEY = 'visited'
+const listeners = new Set<() => void>()
+
+export function subscribeVisits(listener: () => void) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
 
 export function getVisited(): string[] {
   try {
@@ -13,5 +19,6 @@ export function markVisited(identifier: string): boolean {
   const visited = getVisited()
   if (visited.includes(identifier)) return false
   localStorage.setItem(KEY, JSON.stringify([...visited, identifier]))
+  listeners.forEach((listener) => listener())
   return true
 }
