@@ -1,20 +1,54 @@
-import { Fragment } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
+import Topography from '../components/backgrounds/Topography'
 import { LANGUAGES, useI18n } from '../i18n'
+
+const mediaMatches = (query: string): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(query).matches
 
 export function OnboardingPage() {
   const navigate = useNavigate()
   const { lang, setLang, t } = useI18n()
 
+  const reduceMotion = mediaMatches('(prefers-reduced-motion: reduce)')
+  const isTouch = mediaMatches('(pointer: coarse)')
+
   const start = () => {
     localStorage.setItem('onboarded', 'true')
-    navigate('/', { replace: true })
+    navigate('/home', { replace: true })
+  }
+
+  if (localStorage.getItem('onboarded') === 'true') {
+    return <Navigate to="/home" replace />
   }
 
   return (
-    <div className="min-h-dvh w-full bg-[#F5F7F6]">
+    <div className="relative min-h-dvh w-full overflow-hidden bg-[#F5F7F6]">
+      <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+        <Topography
+          lowColor="#E8DCB0"
+          midColor="#D8DFDC"
+          highColor="#F5F7F6"
+          speed={0.1}
+          bands={1}
+          glow={0.1}
+          opacity={0.6}
+          animated={!reduceMotion}
+          mouseInteraction={!isTouch}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: 'rgba(245,247,246,0.12)',
+            backdropFilter: 'blur(0.5px)',
+            WebkitBackdropFilter: 'blur(0.5px)',
+          }}
+        />
+      </div>
+
       {/* FigCraft: outer 402 frame (mobile example), blocks maxWidth 500. */}
-      <div className="mx-auto flex min-h-dvh w-full max-w-[540px] flex-col justify-between gap-[25px] px-5 py-5">
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[540px] flex-col justify-between gap-[25px] px-5 py-5">
         {/* Logo */}
         <div className="flex w-full flex-col items-center gap-[10px]">
           <img
@@ -41,29 +75,27 @@ export function OnboardingPage() {
         </div>
 
         {/* Language Selection */}
-        <div className="relative h-[216px] w-full overflow-hidden rounded-[24px] bg-white">
-          {LANGUAGES.map((item, index) => (
-            <Fragment key={item.code}>
-              <button
-                type="button"
-                onClick={() => setLang(item.code)}
-                aria-pressed={item.code === lang}
-                className={`flex h-[54px] w-full items-center gap-[10px] px-5 text-left ${
-                  index > 0 ? 'border-t border-[#D8DFDC]' : ''
-                } ${item.code === lang ? 'bg-[#D9D9D9]' : 'bg-white'}`}
-              >
-                <img
-                  src={item.flag}
-                  alt=""
-                  className="h-[18px] w-[24px] shrink-0 rounded-[4px] object-cover ring-1 ring-[#D8DFDC]"
-                />
-                <span className="font-heading text-[16px] font-medium leading-[19px] text-[#14201C]">
-                  {item.label}
-                </span>
-              </button>
-            </Fragment>
+        <div className="relative h-[216px] w-full overflow-hidden rounded-[24px] bg-white ring-1 ring-[#D8DFDC]">
+          {LANGUAGES.map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              onClick={() => setLang(item.code)}
+              aria-pressed={item.code === lang}
+              className={`flex h-[54px] w-full items-center gap-[10px] border-b border-[#D8DFDC] px-5 text-left last:border-b-0 ${
+                item.code === lang ? 'bg-[#D9D9D9]' : 'bg-white'
+              }`}
+            >
+              <img
+                src={item.flag}
+                alt=""
+                className="h-[18px] w-[24px] shrink-0 rounded-[4px] object-cover ring-1 ring-[#D8DFDC]"
+              />
+              <span className="font-heading text-[16px] font-medium leading-[19px] text-[#14201C]">
+                {item.label}
+              </span>
+            </button>
           ))}
-          {/* Border sits above the rows; an inset ring would be painted under them. */}
           <div className="pointer-events-none absolute inset-0 rounded-[24px] border border-[#D8DFDC]" />
         </div>
 
