@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ComponentType } from 'react'
+import { ArrowLeft, Heart, Image as ImageIcon, List, MapPin } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useNarasi, usePOIDetail } from '../api/hooks'
 import { BottomNav } from '../components/BottomNav'
@@ -7,10 +8,10 @@ import { markVisited } from '../utils/visits'
 
 type Tab = 'narration' | 'gallery' | 'other'
 
-const tabs: { key: Tab; icon: string; label: string }[] = [
-  { key: 'narration', icon: '/assets/icons/detail-narration.svg', label: 'Narasi' },
-  { key: 'gallery', icon: '/assets/icons/detail-gallery.svg', label: 'Galeri' },
-  { key: 'other', icon: '/assets/icons/detail-other.svg', label: 'Lainnya' },
+const tabs: { key: Tab; icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>; label: string }[] = [
+  { key: 'narration', icon: MapPin, label: 'Narasi' },
+  { key: 'gallery', icon: ImageIcon, label: 'Galeri' },
+  { key: 'other', icon: List, label: 'Lainnya' },
 ]
 
 function formatTime(seconds: number) {
@@ -128,8 +129,8 @@ export function PoiDetailPage() {
 
   if (poi) markVisited(poi.identifier)
 
-  if (isLoading) return <div className="p-6 text-sm text-muted">Memuat…</div>
-  if (isError || !poi) return <div className="p-6 text-sm text-danger">POI tidak ditemukan.</div>
+  if (isLoading) return <div className="p-6 text-sm text-muted">Loading…</div>
+  if (isError || !poi) return <div className="p-6 text-sm text-danger">POI not found.</div>
 
   return (
     <div className="flex min-h-dvh w-full flex-col bg-[#F5F7F6]">
@@ -144,7 +145,7 @@ export function PoiDetailPage() {
               style={{ width: 38, height: 38 }}
               aria-label={t('detail.back')}
             >
-              <img src="/assets/icons/detail-back.svg" alt="" className="h-6 w-6" />
+              <ArrowLeft size={24} aria-hidden="true" />
             </button>
             <div className="flex items-center gap-3">
               <span className="h-[7px] w-[7px] rounded-full bg-[#D8DFDC]/50" />
@@ -157,7 +158,7 @@ export function PoiDetailPage() {
               style={{ width: 38, height: 38 }}
               aria-label="Suka"
             >
-              <img src="/assets/icons/detail-love.svg" alt="" className="h-6 w-6" />
+              <Heart size={24} aria-hidden="true" />
             </button>
           </div>
 
@@ -197,7 +198,7 @@ export function PoiDetailPage() {
                 style={{ height: 44 }}
                 aria-label={item.label}
               >
-                <img src={item.icon} alt="" className="h-6 w-6" />
+                <item.icon size={24} aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -216,14 +217,14 @@ export function PoiDetailPage() {
         <div className="mx-auto flex shrink-0 flex-col items-center justify-center gap-[10px] p-[10px]" style={{ width: 250, height: 88 }}>
           <button
             type="button"
-            onClick={() => navigate('/peta')}
+            onClick={() => navigate('/map')}
             className="flex items-center justify-center rounded-xl bg-accent text-sm font-semibold text-surface"
             style={{ width: 230, height: 42 }}
           >
             {t('detail.route')}
           </button>
           <div className="flex items-center justify-center gap-1 text-xs text-muted">
-            <img src="/assets/icons/detail-narration.svg" alt="" className="h-4 w-4" />
+            <MapPin size={16} aria-hidden="true" />
             Google Maps
           </div>
         </div>
