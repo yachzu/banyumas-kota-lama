@@ -16,22 +16,17 @@ export default function App() {
     <div className="min-h-dvh w-full bg-surface">
       <DesignOverlay />
       <GeofenceToast />
-      <Suspense fallback={<div className="p-6 text-sm text-muted">Memuat…</div>}>
+      <Suspense fallback={<div className="p-6 text-sm text-muted">Loading…</div>}>
         <Routes>
-          <Route
-            path="/"
-            element={
-              localStorage.getItem('onboarded') === 'true'
-                ? <HomePage />
-                : <Navigate to="/onboarding" replace />
-            }
-          />
+          <Route path="/" element={<Navigate to="/onboarding" replace />} />
           <Route path="/onboarding" element={<OnboardingPage />} />
-          <Route path="/peta" element={<MapPage />} />
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/map" element={<MapPage />} />
           <Route path="/scan" element={<ScanPage />} />
           <Route path="/spot" element={<SpotPage />} />
-          <Route path="/tentang" element={<AboutPage />} />
+          <Route path="/about" element={<AboutPage />} />
           <Route path="/poi/:identifier" element={<PoiDetailPage />} />
+          <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </Suspense>
     </div>
