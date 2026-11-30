@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, CircleCheckBig, Footprints, Heart, MapPin, MapPinCheck, Route as RouteIcon, Timer, TriangleAlert, Trophy } from 'lucide-react'
+import { Check, ChevronDown, CircleCheckBig, Footprints, Heart, MapPin, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useKategori, usePOI } from '../api/hooks'
 import type { POI } from '../api/types'
@@ -47,15 +47,123 @@ function SectionHeader({ title, action }: { title: string; action?: string }) {
   )
 }
 
+function Sk({ className }: { className: string }) {
+  return <div aria-hidden="true" className={`rounded-[6px] bg-[#D8DFDC] ${className}`} />
+}
+
+function HomeSkeleton() {
+  return (
+    <div className="mt-5 flex flex-col gap-5" aria-hidden="true">
+      <div className="mx-[15px] h-[207px] rounded-card border border-line bg-white p-[15px]">
+        <div className="flex justify-between">
+          <Sk className="h-[19px] w-[120px]" />
+          <Sk className="h-[23px] w-[50px] rounded-[50px] bg-[#E2E2DC]" />
+        </div>
+        <div className="mt-[15px] flex gap-[5px]">
+          <Sk className="h-[38px] w-5" />
+          <Sk className="h-[17px] w-[26px]" />
+          <Sk className="h-[24px] w-5" />
+          <Sk className="h-[17px] w-8" />
+        </div>
+        <div className="mt-[15px] flex justify-between">
+          {[0, 1, 2].map((col) => (
+            <div key={col} className="flex gap-[5px]">
+              {[0, 1, 2, 3, 4].map((dot) => (
+                <Sk key={dot} className="h-[14px] w-4 rounded-[100px]" />
+              ))}
+            </div>
+          ))}
+        </div>
+        <Sk className="mt-[15px] h-[28px] w-full" />
+      </div>
+      <div className="flex flex-col gap-[12px] px-[15px]">
+        {[0, 1, 2].map((card) => (
+          <div key={card} className="flex h-[100px] gap-[14px] rounded-card border border-line bg-white p-[10px]">
+            <Sk className="h-[75px] w-[75px] rounded-[14px]" />
+            <div className="flex flex-1 flex-col gap-[10px] py-[5px]">
+              <Sk className="h-[19px] w-[261px] max-w-full" />
+              <Sk className="h-[17px] w-[100px]" />
+              <Sk className="h-[16px] w-[109px]" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mx-[15px] h-[354px] rounded-card border border-line bg-white">
+        <div className="flex h-[85px] items-center justify-between bg-accent p-5">
+          <Sk className="h-[45px] w-[174px] bg-[#E8DCB0]" />
+          <Sk className="h-[34px] w-[97px] rounded-[50px] bg-[#E8DCB0]" />
+        </div>
+        <div className="flex flex-col gap-[2px] bg-[#D8DFDC]/50 p-[10px]">
+          {[0, 1, 2, 3, 4].map((row) => (
+            <div key={row} className="flex h-[44px] items-center gap-[10px] bg-white px-[10px]">
+              <Sk className="h-6 w-6 rounded-[100px] bg-[#E8DCB0]" />
+              <Sk className="h-[24px] flex-1" />
+              <Sk className="h-[14px] w-[47px]" />
+            </div>
+          ))}
+          <div className="flex h-[37px] items-center justify-between bg-white px-[10px]">
+            <Sk className="h-[17px] w-[103px] bg-[#E8DCB0]" />
+            <Sk className="h-[16px] w-[107px]" />
+          </div>
+        </div>
+      </div>
+      <div className="mx-[15px] h-[409px] rounded-card border border-line bg-white p-[15px]">
+        <Sk className="h-[200px] w-full rounded-[14px]" />
+        <Sk className="mt-[10px] h-[19px] w-full" />
+        <Sk className="mt-[10px] h-[17px] w-[134px]" />
+        <Sk className="mt-[10px] h-[56px] w-full" />
+        <Sk className="mt-[10px] h-[35px] w-[133px] rounded-[14px] bg-[#E8DCB0]" />
+      </div>
+      <div className="mx-[15px] flex h-[248px] flex-col justify-end rounded-card bg-[#D8DFDC] p-5">
+        <Sk className="h-[17px] w-full" />
+        <Sk className="mt-[10px] h-[48px] w-full" />
+      </div>
+    </div>
+  )
+}
+
+function ErrorCard({ kind, onRetry }: { kind: 'network' | 'server' | 'generic'; onRetry: () => void }) {
+  const { t } = useI18n()
+  const Icon = kind === 'network' ? WifiOff : kind === 'server' ? ServerCrash : OctagonAlert
+  const bodyKey = kind === 'network'
+    ? 'home.loadErrorNetwork'
+    : kind === 'server'
+      ? 'home.loadErrorServer'
+      : 'home.loadErrorGeneric'
+  return (
+    <div
+      role="alert"
+      className="mx-[15px] mt-5 flex flex-col items-center gap-[15px] rounded-card border border-line bg-surface px-[25px] py-5 text-center"
+    >
+      <Icon size={80} strokeWidth={2} className="text-ink" aria-hidden="true" />
+      <h2 className="font-heading text-[20px] font-medium text-ink">{t('home.loadErrorTitle')}</h2>
+      <p className="font-heading text-xs font-medium leading-[14px] text-muted">{t(bodyKey)}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="flex h-[34px] items-center rounded-[50px] border border-line bg-accent-soft px-[15px] font-heading text-sm font-medium text-ink"
+      >
+        {t('common.retry')}
+      </button>
+    </div>
+  )
+}
+
 export function HomePage() {
   const { t, lang, setLang } = useI18n()
   const geo = useGeolocation()
-  const { data: poiData } = usePOI()
-  const { data: kategoriData } = useKategori()
-  const [greeting] = useState(() => {
-    const hour = new Date().getHours()
-    return hour < 11 ? 'morning' : hour < 15 ? 'afternoon' : 'evening'
-  })
+  const poiQuery = usePOI()
+  const kategoriQuery = useKategori()
+  const { data: poiData } = poiQuery
+  const { data: kategoriData } = kategoriQuery
+  const [hour, setHour] = useState(0)
+  useEffect(() => {
+    const update = () => setHour(new Date().getHours())
+    update()
+    const timer = setInterval(update, 60_000)
+    return () => clearInterval(timer)
+  }, [])
+  const greeting = hour < 11 ? 'morning' : hour < 15 ? 'afternoon' : 'evening'
   const langMenu = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {
@@ -73,6 +181,20 @@ export function HomePage() {
       document.removeEventListener('keydown', onKey)
     }
   }, [])
+
+  const loading = poiQuery.isPending || kategoriQuery.isPending
+  const queryError = poiQuery.error || kategoriQuery.error
+  const retryData = () => {
+    if (poiQuery.isError) void poiQuery.refetch()
+    if (kategoriQuery.isError) void kategoriQuery.refetch()
+  }
+  const errorKind: 'network' | 'server' | 'generic' = !queryError
+    ? 'generic'
+    : queryError instanceof TypeError
+      ? 'network'
+      : /^HTTP 5\d\d/.test(queryError.message)
+        ? 'server'
+        : 'generic'
 
   const pois = poiData?.data || []
   const visited = useVisited()
@@ -168,6 +290,12 @@ export function HomePage() {
           </div>
         </div>
 
+        {loading ? (
+          <HomeSkeleton />
+        ) : queryError ? (
+          <ErrorCard kind={errorKind} onRetry={retryData} />
+        ) : (
+          <>
         <section className="mx-[15px] mt-5 rounded-card border border-line bg-white p-[15px]">
           <div className="flex items-center justify-between">
             <p className="font-heading text-base font-medium text-ink">{t('home.visited')}</p>
@@ -404,6 +532,8 @@ export function HomePage() {
             ))}
           </div>
         </section>
+          </>
+        )}
       </div>
       <BottomNav />
     </div>

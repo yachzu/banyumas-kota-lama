@@ -17,13 +17,6 @@
   --font-body: "Inter Variable", "Noto Sans SC", "Noto Sans CJK SC", "Noto Sans JP", "Noto Sans CJK JP",
     "PingFang SC", "Hiragino Sans", "Yu Gothic", "Microsoft YaHei", system-ui, sans-serif;
 
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-base: 16px;
-  --text-lg: 20px;
-  --text-xl: 24px;
-  --text-2xl: 32px;
-
   --radius-sm-value: 4px;
   --radius-control-value: 14px;
   --radius-card-value: 24px;
