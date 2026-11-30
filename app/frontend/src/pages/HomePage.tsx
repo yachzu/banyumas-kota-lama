@@ -166,26 +166,28 @@ export function HomePage() {
               const complete = size > 0 && visitedCount >= boundaries[index + 1]
               const PhaseIcon = complete ? CircleCheckBig : phaseIcons[index]
               return (
-                <div key={phaseLabels[index]} className="flex w-1/3 flex-col items-center gap-[5px]">
-                  <div className="flex justify-center gap-[5px]">
-                    {Array.from({ length: size }, (_, dot) => (
-                      <span
-                        key={dot}
-                        className={`h-[14px] w-4 rounded-[100px] ${
-                          dot < phaseFilled[index] ? 'bg-accent' : 'bg-[#D8DFDC]'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <span className="flex items-center gap-1 font-heading text-sm font-medium text-ink">
-                    {size > 0 &&
-                      (typeof PhaseIcon === 'string' ? (
-                        <img src={PhaseIcon} alt="" className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <PhaseIcon size={16} className="text-ink" aria-hidden="true" />
+                <div key={phaseLabels[index]} className="flex w-1/3 flex-col items-start gap-[5px]">
+                  <div className={`flex w-[100px] flex-col gap-[5px] ${['mr-auto', 'mx-auto', 'ml-auto'][index]}`}>
+                    <div className="flex gap-[5px]">
+                      {Array.from({ length: size }, (_, dot) => (
+                        <span
+                          key={dot}
+                          className={`h-[14px] w-4 rounded-[100px] ${
+                            dot < phaseFilled[index] ? 'bg-accent' : 'bg-[#D8DFDC]'
+                          }`}
+                        />
                       ))}
-                    {phaseLabels[index]}
-                  </span>
+                    </div>
+                    <span className="flex items-center gap-1 font-heading text-sm font-medium text-ink">
+                      {size > 0 &&
+                        (typeof PhaseIcon === 'string' ? (
+                          <img src={PhaseIcon} alt="" className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <PhaseIcon size={16} className="text-ink" aria-hidden="true" />
+                        ))}
+                      {phaseLabels[index]}
+                    </span>
+                  </div>
                 </div>
               )
             })}
