@@ -23,7 +23,7 @@ let cached: GeoFeature[] | null = null
 export async function loadBoundaries(): Promise<GeoFeature[]> {
   if (cached) return cached
   const response = await fetch(BOUNDARIES_URL)
-  if (!response.ok) throw new Error(`Gagal memuat batas wilayah (${response.status})`)
+  if (!response.ok) throw new Error(`Failed to load boundaries (${response.status})`)
   const collection = (await response.json()) as GeoCollection
   cached = collection.features
   return cached
