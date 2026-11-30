@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useNarasi, usePOIDetail } from '../api/hooks'
-import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import { BottomNav } from '../components/BottomNav'
+import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import { markVisited } from '../utils/visits'
 
 type Tab = 'narration' | 'gallery' | 'other'
+
+const tabs: { key: Tab; icon: string; label: string }[] = [
+  { key: 'narration', icon: '/assets/icons/detail-narration.svg', label: 'Narasi' },
+  { key: 'gallery', icon: '/assets/icons/detail-gallery.svg', label: 'Galeri' },
+  { key: 'other', icon: '/assets/icons/detail-other.svg', label: 'Lainnya' },
+]
 
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds)) return '0:00'
@@ -14,73 +20,90 @@ function formatTime(seconds: number) {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onLangChange: (lang: Lang) => void }) {
+function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onLangChange?: (lang: Lang) => void }) {
   const audio = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
   const [duration, setDuration] = useState(0)
 
   if (!src) return null
+  const percent = duration ? (current / duration) * 100 : 0
 
-  const skip = (seconds: number) => {
+  const seek = (seconds: number) => {
     if (audio.current) audio.current.currentTime += seconds
   }
 
   return (
-    <div className="rounded-card border border-line bg-surface p-4">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => {
-            const element = audio.current
-            if (!element) return
-            if (element.paused) void element.play()
-            else element.pause()
+    <div
+      className="rounded-[32px] bg-white px-[10px] pb-[10px] pt-5"
+      style={{ width: 372, height: 100 }}
+    >
+      <div className="flex h-[14px] items-center gap-[10px] px-[10px]">
+        <span className="w-[29px] shrink-0 text-xs font-medium text-ink">{formatTime(current)}</span>
+        <input
+          type="range"
+          min={0}
+          max={duration || 0}
+          value={current}
+          onChange={(event) => {
+            const value = Number(event.target.value)
+            if (audio.current) audio.current.currentTime = value
+            setCurrent(value)
           }}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-sm font-bold text-surface"
-          aria-label={playing ? 'Pause' : 'Play'}
-        >
-          {playing ? '❚❚' : '▶'}
-        </button>
-        <div className="flex-1">
-          <input
-            type="range"
-            min={0}
-            max={duration || 0}
-            value={current}
-            onChange={(event) => {
-              const value = Number(event.target.value)
-              if (audio.current) audio.current.currentTime = value
-              setCurrent(value)
-            }}
-            className="w-full accent-accent"
-            aria-label="Audio progress"
-          />
-          <div className="flex justify-between text-xs text-muted">
-            <span>{formatTime(current)}</span>
-            <span>{formatTime(duration)}</span>
-          </div>
-        </div>
-        <div className="flex flex-col gap-1">
-          <button type="button" onClick={() => skip(5)} className="text-xs text-muted">+5s</button>
-          <button type="button" onClick={() => skip(-5)} className="text-xs text-muted">-5s</button>
-        </div>
+          className="h-[12px] flex-1 appearance-none bg-transparent accent-accent"
+          aria-label="Audio progress"
+          style={{
+            background: `linear-gradient(to right, #CDB26A ${percent}%, #D8DFDC ${percent}%)`,
+            height: 5,
+            borderRadius: 99,
+          }}
+        />
+        <span className="w-[35px] shrink-0 text-right text-xs font-medium text-ink">{formatTime(duration)}</span>
       </div>
-      <div className="mt-3 flex gap-2">
-        {LANGUAGES.map((item) => (
+
+      <div className="mt-[10px] flex h-11 items-center justify-between pl-[5px] pr-[10px]">
+        <div className="flex items-center gap-[7.5px] rounded-[100px] border border-line bg-white p-[3px]">
           <button
-            key={item.code}
             type="button"
-            onClick={() => onLangChange(item.code)}
-            className={`flex items-center gap-1 rounded-pill border px-2 py-1 text-xs ${
-              item.code === lang ? 'border-accent bg-accent-soft' : 'border-line'
-            }`}
+            onClick={() => {
+              const element = audio.current
+              if (!element) return
+              if (element.paused) void element.play()
+              else element.pause()
+            }}
+            className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-accent-soft text-ink"
+            aria-label={playing ? 'Pause' : 'Play'}
           >
-            <img src={item.flag} alt="" className="h-3 w-4" />
-            {item.code.toUpperCase()}
+            {playing ? '❚❚' : '▶'}
           </button>
-        ))}
+          <button type="button" onClick={() => seek(5)} className="w-[35px] text-center text-sm font-medium text-ink">
+            +5s
+          </button>
+          <button type="button" onClick={() => seek(-5)} className="w-[35px] text-center text-sm font-medium text-ink">
+            -5s
+          </button>
+        </div>
+
+        <div
+          className="flex items-center gap-[5px] rounded-full bg-surface-raised pl-[15px] pr-[10px]"
+          style={{ height: 30, paddingTop: 5, paddingBottom: 5 }}
+        >
+          {LANGUAGES.map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              onClick={() => onLangChange?.(item.code)}
+              className={`flex h-[20px] items-center rounded-full px-[3px] ${
+                item.code === lang ? 'bg-accent-soft' : ''
+              }`}
+              aria-label={item.label}
+            >
+              <img src={item.flag} alt="" className="h-3 w-4" />
+            </button>
+          ))}
+        </div>
       </div>
+
       <audio
         ref={audio}
         src={src}
@@ -103,64 +126,105 @@ export function PoiDetailPage() {
 
   const poi = poiQuery?.data
 
-  useEffect(() => {
-    if (poi) markVisited(poi.identifier)
-  }, [poi])
+  if (poi) markVisited(poi.identifier)
 
   if (isLoading) return <div className="p-6 text-sm text-muted">Memuat…</div>
   if (isError || !poi) return <div className="p-6 text-sm text-danger">POI tidak ditemukan.</div>
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <div className="flex-1">
-        <header className="relative h-60 bg-[#3F51B5] px-4 pt-4">
-          <button type="button" onClick={() => navigate(-1)} className="text-surface" aria-label={t('detail.back')}>
-            ‹ {t('detail.back')}
-          </button>
-        </header>
+    <div className="flex min-h-dvh w-full flex-col bg-[#F5F7F6]">
+      <div className="mx-auto flex w-full max-w-[800px] flex-1 flex-col gap-5" style={{ minHeight: 799 }}>
+        {/* Carousel 402x300 */}
+        <div className="relative shrink-0 overflow-hidden bg-[#3F51B5]" style={{ height: 300, borderRadius: '0 0 32px 32px' }}>
+          <div className="flex items-center justify-between px-[15px]" style={{ height: 68 }}>
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="flex items-center justify-center rounded-full bg-white/50"
+              style={{ width: 38, height: 38 }}
+              aria-label={t('detail.back')}
+            >
+              <img src="/assets/icons/detail-back.svg" alt="" className="h-6 w-6" />
+            </button>
+            <div className="flex items-center gap-3">
+              <span className="h-[7px] w-[7px] rounded-full bg-[#D8DFDC]/50" />
+              <span className="h-[7px] w-[7px] rounded-full bg-white/75" />
+              <span className="h-[7px] w-[7px] rounded-full bg-[#D8DFDC]/50" />
+            </div>
+            <button
+              type="button"
+              className="flex items-center justify-center rounded-full bg-white/50"
+              style={{ width: 38, height: 38 }}
+              aria-label="Suka"
+            >
+              <img src="/assets/icons/detail-love.svg" alt="" className="h-6 w-6" />
+            </button>
+          </div>
 
-        <div className="-mt-8 px-4">
-          <div className="rounded-card border border-line bg-surface p-4">
-            <p className="text-xs text-muted">{poi.kategori.nama}</p>
-            <h1 className="mt-1 font-heading text-lg font-semibold">{poi.nama}</h1>
-            <div className="mt-2 flex gap-3 text-xs text-muted">
-              <span>{poi.latitude.toFixed(4)}, {poi.longitude.toFixed(4)}</span>
+          <div className="absolute inset-x-0 bottom-0" style={{ height: 137, background: 'rgba(239,237,233,0.25)' }}>
+            <div className="px-5 pt-5">
+              <p className="text-sm font-medium text-ink">{poi.kategori.nama}</p>
+              <h1 className="mt-[3px] font-heading text-lg font-medium leading-[22px] text-ink">{poi.nama}</h1>
+              <div className="mt-1 flex gap-3 text-xs font-medium text-ink">
+                <span>5,2 km</span>
+                <span>11 m</span>
+              </div>
             </div>
           </div>
+        </div>
 
-          <div className="mt-3">
-            <AudioPlayer
-              key={narasi?.audio_url || ''}
-              src={narasi?.audio_url || ''}
-              lang={lang}
-              onLangChange={setLang}
-            />
-          </div>
+        {/* Audio 402x100 */}
+        <div className="flex shrink-0 justify-center px-[15px]" style={{ height: 100 }}>
+          <AudioPlayer
+            key={narasi?.audio_url || ''}
+            src={narasi?.audio_url || ''}
+            lang={lang}
+            onLangChange={setLang}
+          />
+        </div>
 
-          <div className="mt-4 grid grid-cols-3 border-b border-line text-center text-sm">
-            {(['narration', 'gallery', 'other'] as Tab[]).map((value) => (
+        {/* Data situs 402x359 */}
+        <div className="shrink-0 bg-white" style={{ height: 359, borderRadius: '32px 32px 0 0' }}>
+          <div className="flex items-stretch" style={{ height: 45 }}>
+            {tabs.map((item) => (
               <button
-                key={value}
+                key={item.key}
                 type="button"
-                onClick={() => setTab(value)}
-                className={`border-b-2 pb-2 ${
-                  tab === value ? 'border-accent text-ink' : 'border-transparent text-muted'
+                onClick={() => setTab(item.key)}
+                className={`flex flex-1 items-center justify-center ${
+                  tab === item.key ? 'bg-accent-soft' : 'bg-transparent'
                 }`}
+                style={{ height: 44 }}
+                aria-label={item.label}
               >
-                {t(`detail.${value}`)}
+                <img src={item.icon} alt="" className="h-6 w-6" />
               </button>
             ))}
           </div>
+          <div className="overflow-y-auto px-5 py-5" style={{ height: 295 }}>
+            <p className="whitespace-pre-line font-heading text-sm font-medium leading-6 text-ink">
+              {tab === 'narration'
+                ? narasi?.teks_narasi || '…'
+                : tab === 'gallery'
+                  ? t('detail.noGallery')
+                  : Object.values(poi.metadata || {}).map(String).join(' · ')}
+            </p>
+          </div>
+        </div>
 
-          <div className="py-4 text-sm leading-relaxed">
-            {tab === 'narration' && <p className="whitespace-pre-line">{narasi?.teks_narasi || '…'}</p>}
-            {tab === 'gallery' && <p className="text-muted">{t('detail.noGallery')}</p>}
-            {tab === 'other' && (
-              <div className="space-y-1 text-muted">
-                <p>{String(poi.metadata?.sumber ?? '')}</p>
-                <p>{String(poi.metadata?.validasi_koordinat ?? '')}</p>
-              </div>
-            )}
+        {/* CTA 250x88 */}
+        <div className="mx-auto flex shrink-0 flex-col items-center justify-center gap-[10px] p-[10px]" style={{ width: 250, height: 88 }}>
+          <button
+            type="button"
+            onClick={() => navigate('/peta')}
+            className="flex items-center justify-center rounded-xl bg-accent text-sm font-semibold text-surface"
+            style={{ width: 230, height: 42 }}
+          >
+            {t('detail.route')}
+          </button>
+          <div className="flex items-center justify-center gap-1 text-xs text-muted">
+            <img src="/assets/icons/detail-narration.svg" alt="" className="h-4 w-4" />
+            Google Maps
           </div>
         </div>
       </div>
