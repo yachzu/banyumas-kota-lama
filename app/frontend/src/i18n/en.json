@@ -13,10 +13,10 @@
     "error": "Something went wrong."
   },
   "onboarding": {
-    "welcome": "Welcome to the Digital Heritage Trail",
-    "title": "Banyumas Old Town",
-    "description": "Explore the historic sites of Banyumas Old Town.",
-    "gps": "This app uses GPS to show nearby sites. Allow location access when prompted.",
+    "welcome": "WELCOME TO THE DIGITAL HERITAGE TRAIL",
+    "title": "BANYUMAS OLD TOWN",
+    "description": "Explore and discover the historic places in the Banyumas old town area, and uncover the fascinating stories engraved behind them.",
+    "gps": "This app uses GPS to show your current location and the routes to historic sites around you. Users are advised to allow location access so the app can function fully and provide a better experience.",
     "start": "Start exploring"
   },
   "home": {

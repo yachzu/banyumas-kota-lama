@@ -13,10 +13,10 @@
     "error": "Terjadi kesalahan."
   },
   "onboarding": {
-    "welcome": "Selamat datang di Jalur Warisan Digital",
-    "title": "Kota Lama Banyumas",
-    "description": "Jelajah dan telusuri tempat bersejarah di Kota Lama Banyumas.",
-    "gps": "Aplikasi ini menggunakan GPS untuk menampilkan situs terdekat. Izinkan akses lokasi saat diminta.",
+    "welcome": "SELAMAT DATANG DI JALUR WARISAN DIGITAL",
+    "title": "KOTA LAMA BANYUMAS",
+    "description": "Jelajah dan telusuri tempat bersejarah yang ada di kawasan kota lama Banyumas serta temukan kisah-kisah menarik yang terukir dibaliknya.",
+    "gps": "Aplikasi ini menggunakan GPS untuk menampilkan lokasi terkini Anda serta rute lokasi situs sejarah di sekitar Anda. Pengguna disarankan memberikan izin akses lokasi agar aplikasi dapat berfungsi secara penuh dan memberikan pengalaman penggunaan yang lebih baik.",
     "start": "Mulai jelajah"
   },
   "home": {
