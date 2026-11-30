@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { useSearchParams } from 'react-router-dom'
 import { usePOI, useRute } from '../api/hooks'
 import { BottomNav } from '../components/BottomNav'
 import { useGeolocation } from '../hooks/useGeolocation'
@@ -9,6 +10,7 @@ import { formatDistance, nearestPOIs } from '../utils/distance'
 
 export function MapPage() {
   const { t } = useI18n()
+  const [searchParams, setSearchParams] = useSearchParams()
   const geo = useGeolocation()
   const { data: poiData } = usePOI()
   const [query, setQuery] = useState('')
@@ -30,7 +32,20 @@ export function MapPage() {
     return nearestPOIs(poiData.data, geo.lat, geo.lng)[0].identifier
   }, [geo.lat, geo.lng, poiData])
 
-  const { data: routeData } = useRute(origin && selected && origin !== selected ? [origin, selected] : [])
+  // ponytail: the route order comes from Home; backend preserves it via ordinality.
+  const queryIds = Array.from(
+    new Set((searchParams.get('poi') || '').split(',').filter(Boolean)),
+  )
+  const routeIds =
+    queryIds.length >= 2
+      ? queryIds
+      : origin && selected && origin !== selected
+        ? [origin, selected]
+        : []
+  const { data: routeData } = useRute(routeIds)
+  const routePOIs = queryIds
+    .map((id) => poiData?.data.find((poi) => poi.identifier === id))
+    .filter((poi): poi is NonNullable<typeof poi> => !!poi)
 
   useEffect(() => {
     if (!container.current || map.current) return
@@ -52,10 +67,13 @@ export function MapPage() {
     markers.current.clearLayers()
     for (const poi of pois) {
       const marker = L.marker([poi.latitude, poi.longitude]).bindPopup(poi.nama)
-      marker.on('click', () => setSelected(poi.identifier))
+      marker.on('click', () => {
+        setSelected(poi.identifier)
+        if (queryIds.length >= 2) setSearchParams({})
+      })
       markers.current.addLayer(marker)
     }
-  }, [pois])
+  }, [pois, queryIds.length, setSearchParams])
 
   useEffect(() => {
     if (!map.current || !routeData?.data) return
@@ -84,9 +102,11 @@ export function MapPage() {
       <div ref={container} className="mx-4 mt-3 min-h-80 flex-1 rounded-card" />
 
       <div className="mx-auto w-full max-w-[800px] px-4 py-3">
-        {selectedPOI ? (
+        {selectedPOI || routePOIs.length ? (
           <div className="rounded-card border border-line bg-surface-raised p-4">
-            <p className="font-heading text-sm font-semibold">{selectedPOI.nama}</p>
+            <p className="font-heading text-sm font-semibold">
+              {routePOIs.length ? routePOIs.map((poi) => poi.nama).join(' → ') : selectedPOI?.nama}
+            </p>
             {routeData?.data ? (
               <div className="mt-2 flex justify-between text-xs text-muted">
                 <span>{formatDistance(routeData.data.distance_m)}</span>

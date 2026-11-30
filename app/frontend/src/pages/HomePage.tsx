@@ -200,7 +200,7 @@ export function HomePage() {
                       </div>
                     </div>
                     <Link
-                      to={`/peta?poi=${estimate.identifiers.join(',')}`}
+                      to={`/map?poi=${estimate.identifiers.join(',')}`}
                       className="rounded-[50px] bg-[#E2E2DC] px-3 py-2 font-heading text-sm text-ink"
                     >
                       {t('home.startRoute')}
@@ -271,7 +271,7 @@ export function HomePage() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-[5px]">
                       <Link
-                        to={`/peta?poi=${nearby[0]?.identifier || poi.identifier},${poi.identifier}`}
+                        to={`/map?poi=${nearby[0]?.identifier || poi.identifier},${poi.identifier}`}
                         className="rounded-[50px] bg-accent-soft px-3 py-2 font-heading text-sm text-ink"
                       >
                         {t('home.seeOnMap')}
