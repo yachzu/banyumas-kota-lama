@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, ChevronDown, CircleCheckBig, Clock3, Footprints, Heart, MapPin, Route as RouteIcon, TriangleAlert, Trophy } from 'lucide-react'
+import { Check, ChevronDown, CircleCheckBig, Footprints, Heart, MapPin, MapPinCheck, Route as RouteIcon, Timer, TriangleAlert, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useKategori, usePOI } from '../api/hooks'
 import type { POI } from '../api/types'
@@ -19,7 +19,7 @@ function Meta({ poi, distanceM, showLikes = true }: { poi: POI; distanceM: numbe
         {formatDistance(distanceM)}
       </span>
       <span className="flex items-center gap-1">
-        <Clock3 size={14} aria-hidden="true" />
+        <Timer size={14} aria-hidden="true" />
         {Math.max(1, Math.round(distanceM / 1.25 / 60))} m
       </span>
       {showLikes && (
@@ -35,9 +35,9 @@ function Meta({ poi, distanceM, showLikes = true }: { poi: POI; distanceM: numbe
 function SectionHeader({ title, action }: { title: string; action?: string }) {
   return (
     <div className="flex items-center justify-between px-[15px]">
-      <h2 className="font-heading text-base font-semibold text-ink">{title}</h2>
+      <h2 className="font-heading text-base font-medium text-ink">{title}</h2>
       {action && (
-        <Link to="/spot" className="font-heading text-sm text-accent">
+        <Link to="/spot" className="font-heading text-sm font-medium text-accent">
           {action}
         </Link>
       )}
@@ -64,7 +64,8 @@ export function HomePage() {
     hasGeo
       ? distanceMeters(geo.lat!, geo.lng!, poi.latitude, poi.longitude)
       : distanceMeters(-7.521, 109.2945, poi.latitude, poi.longitude)
-  const ordered = hasGeo ? nearestPOIs(pois, geo.lat!, geo.lng!) : pois
+  const byName = (a: POI, b: POI) => a.nama.localeCompare(b.nama, 'id')
+  const ordered = hasGeo ? nearestPOIs(pois, geo.lat!, geo.lng!) : [...pois].sort(byName)
   const nearby = ordered.slice(0, 3)
   const nearbyIds = new Set(nearby.map((poi) => poi.identifier))
   const unvisited = ordered.filter(
@@ -72,7 +73,8 @@ export function HomePage() {
   )
   const recommended = unvisited.length ? unvisited.slice(0, 5) : ordered.slice(3, 8)
 
-  const phases = progressPhases(total)
+  // ponytail: tanpa data POI, pakai 5 dot per fase seperti referensi FigCraft.
+  const phases = total > 0 ? progressPhases(total) : [5, 5, 5]
   const boundaries = [0, phases[0], phases[0] + phases[1], total]
   const phaseFilled = phases.map((size, index) =>
     Math.min(size, Math.max(0, visitedCount - boundaries[index])),
@@ -84,8 +86,13 @@ export function HomePage() {
 
   const routes = (kategoriData?.data || []).map((kategori) => {
     const inCategory = pois.filter((poi) => poi.kategori.id === kategori.id)
-    const sorted = hasGeo ? nearestPOIs(inCategory, geo.lat!, geo.lng!) : inCategory
-    return { kategori, pois: sorted, estimate: routeEstimate(sorted.slice(0, 5)) }
+    const sorted = hasGeo ? nearestPOIs(inCategory, geo.lat!, geo.lng!) : [...inCategory].sort(byName)
+    return {
+      kategori,
+      pois: sorted,
+      // ponytail: total rute memakai urutan abjad tetap agar tidak berubah saat GPS ditolak.
+      estimate: routeEstimate([...inCategory].sort(byName)),
+    }
   })
 
   return (
@@ -138,16 +145,6 @@ export function HomePage() {
           </div>
         </div>
 
-        {geo.error && (
-          <div className="mx-[15px] mt-5 flex flex-col items-center gap-[5px] rounded-card border border-line bg-surface p-[10px] text-center">
-            <TriangleAlert size={24} strokeWidth={2} className="text-ink" aria-hidden="true" />
-            <p className="font-heading text-base font-medium text-balance text-ink">{t('home.locationDenied')}</p>
-            <p className="max-w-[350px] font-heading text-xs font-medium leading-[14px] text-balance text-muted">
-              {t('home.locationHint')}
-            </p>
-          </div>
-        )}
-
         <section className="mx-[15px] mt-5 rounded-card border border-line bg-white p-[15px]">
           <div className="flex items-center justify-between">
             <p className="font-heading text-base font-medium text-ink">{t('home.visited')}</p>
@@ -179,12 +176,11 @@ export function HomePage() {
                       ))}
                     </div>
                     <span className="flex items-center gap-1 font-heading text-sm font-medium text-ink">
-                      {size > 0 &&
-                        (typeof PhaseIcon === 'string' ? (
-                          <img src={PhaseIcon} alt="" className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <PhaseIcon size={16} className="text-ink" aria-hidden="true" />
-                        ))}
+                      {typeof PhaseIcon === 'string' ? (
+                        <img src={PhaseIcon} alt="" className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <PhaseIcon size={16} className="text-ink" aria-hidden="true" />
+                      )}
                       {phaseLabels[index]}
                     </span>
                   </div>
@@ -202,6 +198,16 @@ export function HomePage() {
           )}
         </section>
 
+        {geo.error && (
+          <div className="mx-[15px] mt-5 flex flex-col items-center gap-[5px] rounded-card border border-line bg-surface p-[10px] text-center">
+            <TriangleAlert size={24} strokeWidth={2} className="text-danger" aria-hidden="true" />
+            <p className="font-heading text-base font-medium text-balance text-ink">{t('home.locationDenied')}</p>
+            <p className="max-w-[350px] font-heading text-xs font-medium leading-[14px] text-balance text-muted">
+              {t('home.locationHint')}
+            </p>
+          </div>
+        )}
+
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.nearby')} action={t('home.seeAll')} />
           <div className="flex flex-col gap-[12px] px-[15px]">
@@ -209,7 +215,6 @@ export function HomePage() {
               <PoiCard
                 key={poi.identifier}
                 poi={poi}
-                likes={poi.like_count}
                 distance={
                   hasGeo
                     ? distanceMeters(geo.lat!, geo.lng!, poi.latitude, poi.longitude)
@@ -223,72 +228,75 @@ export function HomePage() {
 
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.routeCategory')} />
-          <div className="flex gap-[10px] overflow-x-auto px-[15px] pb-2">
-            {routes.map(({ kategori, pois: items, estimate }) => {
+          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2">
+            {routes.map(({ kategori, pois: items, estimate }, index) => {
               const shown = items.slice(0, 5)
               const done = shown.filter((poi) => visited.includes(poi.identifier)).length
               return (
                 <div
                   key={kategori.id}
-                  className="min-w-[355px] max-w-[355px] shrink-0 overflow-hidden rounded-card bg-white"
+                  className={`min-w-[355px] max-w-[355px] shrink-0 overflow-hidden rounded-card border border-line bg-white ${
+                    index === 0 ? 'snap-start' : index === routes.length - 1 ? 'snap-end' : 'snap-center'
+                  }`}
                 >
                   <div className="flex items-center justify-between bg-accent p-5">
                     <div>
-                      <p className="font-heading text-base text-ink">{kategori.nama}</p>
-                      <div className="mt-1 flex items-center gap-3 text-xs text-ink">
-                        <span className="flex items-center gap-1">
-                          <RouteIcon size={14} aria-hidden="true" />
+                      <p className="font-heading text-base font-medium text-ink">{kategori.nama}</p>
+                      <div className="mt-[10px] flex items-center gap-[5px] font-heading text-xs font-medium text-ink">
+                        <span className="flex items-center gap-[5px]">
+                          <RouteIcon size={16} aria-hidden="true" />
                           {formatDistance(estimate.distanceM)}
                         </span>
-                        <span className="flex items-center gap-1">
-                          <Clock3 size={14} aria-hidden="true" />
+                        <span className="flex items-center gap-[5px]">
+                          <Timer size={16} aria-hidden="true" />
                           {Math.max(1, Math.round(estimate.durationS / 60))} m
                         </span>
-                        <span className="flex items-center gap-1">
-                          <MapPin size={14} aria-hidden="true" />
+                        <span className="flex items-center gap-[5px]">
+                          <MapPin size={16} aria-hidden="true" />
                           {items.length} {t('spot.count')}
                         </span>
                       </div>
                     </div>
                     <Link
                       to={`/map?poi=${estimate.identifiers.join(',')}`}
-                      className="rounded-[50px] bg-[#E2E2DC] px-3 py-2 font-heading text-sm text-ink"
+                      className="flex h-[34px] items-center rounded-[50px] border border-line bg-accent-soft px-[15px] font-heading text-sm font-medium text-ink"
                     >
                       {t('home.startRoute')}
                     </Link>
                   </div>
-                  <div className="flex flex-col gap-[2px] bg-[#D8DFDC] p-[10px]">
+                  <div className="flex flex-col gap-[2px] bg-[#D8DFDC]/50">
                     {shown.map((poi, index) => (
                       <Link
                         key={poi.identifier}
                         to={`/poi/${poi.identifier}`}
-                        className="flex items-center gap-[5px] rounded-[10px] bg-white px-[5px] py-[2px] text-sm text-ink"
+                        className="flex h-[44px] items-center gap-[10px] bg-white px-[10px]"
                       >
-                        <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft font-heading text-base font-medium text-ink">
                           {index + 1}
                         </span>
-                        <span className="min-w-0 flex-1 truncate">{poi.nama}</span>
-                        <span className="shrink-0 text-xs text-muted">
-                          {formatDistance(
-                            index === 0
-                              ? hasGeo
-                                ? distanceFor(poi)
-                                : 0
-                              : distanceMeters(
-                                  shown[index - 1].latitude,
-                                  shown[index - 1].longitude,
-                                  poi.latitude,
-                                  poi.longitude,
-                                ),
-                          )}
+                        <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium text-ink">
+                          {poi.nama}
+                        </span>
+                        <span className="shrink-0 font-heading text-xs font-medium text-muted">
+                          {hasGeo
+                            ? formatDistance(
+                                distanceMeters(geo.lat!, geo.lng!, poi.latitude, poi.longitude),
+                              )
+                            : '- km'}
                         </span>
                       </Link>
                     ))}
-                    <div className="flex items-center justify-between px-[5px] pt-[5px] text-xs">
-                      <span className="text-accent">
-                        {t('home.moreSites', { n: Math.max(0, items.length - shown.length) })}
-                      </span>
-                      <span className="text-muted">
+                    <div className="flex min-h-[37px] items-center justify-between bg-white px-[10px] py-[10px]">
+                      {items.length > shown.length && (
+                        <Link
+                          to={`/spot?kategori=${kategori.id}`}
+                          className="font-heading text-sm font-medium text-accent"
+                        >
+                          {t('home.moreSites', { n: items.length - shown.length })}
+                        </Link>
+                      )}
+                      <span className="ml-auto flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
+                        <MapPinCheck size={16} aria-hidden="true" />
                         {t('home.visitedCount', { visited: done, total: shown.length })}
                       </span>
                     </div>

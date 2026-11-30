@@ -1,28 +1,31 @@
-import { Heart } from 'lucide-react'
+import { RouteArrowRight, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { POI } from '../api/types'
 import { formatDistance } from '../utils/distance'
 
-export function PoiCard({ poi, distance, likes }: { poi: POI; distance?: number; likes?: number }) {
+export function PoiCard({ poi, distance }: { poi: POI; distance?: number }) {
   return (
     <Link
       to={`/poi/${poi.identifier}`}
-      className="flex gap-3 rounded-card border border-line bg-surface p-3"
+      className="flex h-[100px] gap-[14px] rounded-card border border-line bg-surface p-[10px]"
     >
-      <div className="h-16 w-16 shrink-0 rounded-control bg-accent-soft" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <p className="text-xs text-muted">{poi.kategori.nama}</p>
-        <p className="truncate font-heading text-sm font-semibold">{poi.nama}</p>
-        <div className="flex items-center gap-3">
-          {distance !== undefined && (
-            <span className="text-xs text-muted">{formatDistance(distance)}</span>
-          )}
-          {likes !== undefined && (
-            <span className="flex items-center gap-1 text-xs text-muted" aria-label={`${likes} like`}>
-              <Heart size={12} aria-hidden="true" />
-              {likes}
-            </span>
-          )}
+      {poi.galeri_urls[0] ? (
+        <img src={poi.galeri_urls[0]} alt="" className="h-[75px] w-[75px] rounded-[14px] object-cover" />
+      ) : (
+        <div className="h-[75px] w-[75px] shrink-0 rounded-[14px] bg-[#BB2222]" aria-hidden="true" />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-[5px] py-[5px]">
+        <p className="truncate font-heading text-base font-medium text-ink">{poi.nama}</p>
+        <p className="font-heading text-sm font-medium text-muted">{poi.kategori.nama}</p>
+        <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
+          <span className="flex items-center gap-[5px]">
+            <RouteArrowRight size={16} aria-hidden="true" />
+            {distance !== undefined ? formatDistance(distance) : '- km'}
+          </span>
+          <span className="flex items-center gap-[5px]">
+            <Timer size={16} aria-hidden="true" />
+            {distance !== undefined ? `${Math.max(1, Math.round(distance / 1.25 / 60))} m` : '- m'}
+          </span>
         </div>
       </div>
     </Link>

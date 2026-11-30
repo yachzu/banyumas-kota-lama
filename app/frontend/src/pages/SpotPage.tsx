@@ -1,22 +1,33 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useKategori, usePOI } from '../api/hooks'
 import { BottomNav } from '../components/BottomNav'
 import { PoiCard } from '../components/PoiCard'
+import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
+import { nearestPOIs } from '../utils/distance'
 
 export function SpotPage() {
   const { t } = useI18n()
+  const geo = useGeolocation()
+  const hasGeo = geo.lat !== undefined && geo.lng !== undefined
   const [query, setQuery] = useState('')
-  const [kategoriId, setKategoriId] = useState<number | undefined>()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const param = Number(searchParams.get('kategori'))
+  const kategoriId = Number.isInteger(param) && param > 0 ? param : undefined
   const { data: poiData } = usePOI(kategoriId)
   const { data: kategoriData } = useKategori()
 
   const pois = useMemo(() => {
-    const list = poiData?.data || []
-    if (!query.trim()) return list
-    const needle = query.trim().toLowerCase()
-    return list.filter((poi) => poi.nama.toLowerCase().includes(needle))
-  }, [poiData, query])
+    let list = poiData?.data || []
+    if (query.trim()) {
+      const needle = query.trim().toLowerCase()
+      list = list.filter((poi) => poi.nama.toLowerCase().includes(needle))
+    }
+    return hasGeo
+      ? nearestPOIs(list, geo.lat!, geo.lng!)
+      : [...list].sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
+  }, [poiData, query, hasGeo, geo.lat, geo.lng])
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
@@ -34,7 +45,7 @@ export function SpotPage() {
         <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
           <button
             type="button"
-            onClick={() => setKategoriId(undefined)}
+            onClick={() => setSearchParams({})}
             className={`shrink-0 rounded-pill border px-3 py-1 text-xs ${
               !kategoriId ? 'border-accent bg-accent-soft' : 'border-line'
             }`}
@@ -45,7 +56,7 @@ export function SpotPage() {
             <button
               key={kategori.id}
               type="button"
-              onClick={() => setKategoriId(kategori.id)}
+              onClick={() => setSearchParams({ kategori: String(kategori.id) })}
               className={`shrink-0 rounded-pill border px-3 py-1 text-xs ${
                 kategoriId === kategori.id ? 'border-accent bg-accent-soft' : 'border-line'
               }`}

@@ -20,5 +20,5 @@ export function nearestPOIs(pois: POI[], lat: number, lng: number) {
 }
 
 export function formatDistance(meters: number) {
-  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`
+  return `${(meters / 1000).toFixed(2)} km`
 }
