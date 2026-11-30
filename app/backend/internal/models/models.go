@@ -16,6 +16,14 @@ type POI struct {
 	Longitude  float64  `json:"longitude"`
 	GaleriURLs []string `json:"galeri_urls"`
 	Metadata   any      `json:"metadata"`
+	LikeCount  int      `json:"like_count"`
+	LikedByMe  bool     `json:"liked_by_me"`
+}
+
+// LikeResult is the state returned after a like or unlike.
+type LikeResult struct {
+	Liked     bool `json:"liked"`
+	LikeCount int  `json:"like_count"`
 }
 
 // Narasi is one language version of a POI narration.

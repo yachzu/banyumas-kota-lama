@@ -5,24 +5,39 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"regexp"
 
 	"github.com/lib/pq"
 	"github.com/xos/banyumas-kota-tua/internal/models"
 )
 
-var ErrNotFound = errors.New("not found")
+var (
+	ErrNotFound       = errors.New("not found")
+	ErrInvalidVisitor = errors.New("visitor tidak valid")
+)
+
+var visitorPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{7,63}$`)
+
+// ValidateVisitorID accepts anonymous UUIDs and the seeded development ids.
+func ValidateVisitorID(visitorID string) bool {
+	return visitorPattern.MatchString(visitorID)
+}
 
 // ListPOI returns all POIs, optionally filtered by category id.
-func ListPOI(ctx context.Context, db *sql.DB, kategoriID int) ([]models.POI, error) {
+func ListPOI(ctx context.Context, db *sql.DB, kategoriID int, visitorID string) ([]models.POI, error) {
 	query := `SELECT p.id::text, p.identifier, p.nama, k.id, k.nama,
-	             p.latitude, p.longitude, p.galeri_urls, p.metadata
-	          FROM poi p LEFT JOIN kategori k ON k.id = p.kategori_id`
+	             p.latitude, p.longitude, p.galeri_urls, p.metadata,
+	             COALESCE(l.like_count, 0),
+	             EXISTS (SELECT 1 FROM poi_like pl WHERE pl.poi_id = p.id AND pl.visitor_id = $1)
+	          FROM poi p
+	          LEFT JOIN kategori k ON k.id = p.kategori_id
+	          LEFT JOIN (SELECT poi_id, count(*) AS like_count FROM poi_like GROUP BY poi_id) l ON l.poi_id = p.id`
 	var rows *sql.Rows
 	var err error
 	if kategoriID > 0 {
-		rows, err = db.QueryContext(ctx, query+` WHERE p.kategori_id = $1 ORDER BY p.nama`, kategoriID)
+		rows, err = db.QueryContext(ctx, query+` WHERE p.kategori_id = $2 ORDER BY p.nama`, visitorID, kategoriID)
 	} else {
-		rows, err = db.QueryContext(ctx, query+` ORDER BY p.nama`)
+		rows, err = db.QueryContext(ctx, query+` ORDER BY p.nama`, visitorID)
 	}
 	if err != nil {
 		return nil, err
@@ -34,7 +49,8 @@ func ListPOI(ctx context.Context, db *sql.DB, kategoriID int) ([]models.POI, err
 		var p models.POI
 		var metadata []byte
 		if err := rows.Scan(&p.ID, &p.Identifier, &p.Nama, &p.Kategori.ID, &p.Kategori.Nama,
-			&p.Latitude, &p.Longitude, pq.Array(&p.GaleriURLs), &metadata); err != nil {
+			&p.Latitude, &p.Longitude, pq.Array(&p.GaleriURLs), &metadata,
+			&p.LikeCount, &p.LikedByMe); err != nil {
 			return nil, err
 		}
 		if len(metadata) > 0 {
@@ -46,14 +62,17 @@ func ListPOI(ctx context.Context, db *sql.DB, kategoriID int) ([]models.POI, err
 }
 
 // GetPOI returns one POI by identifier.
-func GetPOI(ctx context.Context, db *sql.DB, identifier string) (models.POI, error) {
+func GetPOI(ctx context.Context, db *sql.DB, identifier, visitorID string) (models.POI, error) {
 	var p models.POI
 	var metadata []byte
 	err := db.QueryRowContext(ctx, `SELECT p.id::text, p.identifier, p.nama, k.id, k.nama,
-		p.latitude, p.longitude, p.galeri_urls, p.metadata
+		p.latitude, p.longitude, p.galeri_urls, p.metadata,
+		(SELECT count(*) FROM poi_like pl WHERE pl.poi_id = p.id),
+		EXISTS (SELECT 1 FROM poi_like pl WHERE pl.poi_id = p.id AND pl.visitor_id = $2)
 		FROM poi p LEFT JOIN kategori k ON k.id = p.kategori_id
-		WHERE p.identifier = $1`, identifier).Scan(&p.ID, &p.Identifier, &p.Nama, &p.Kategori.ID,
-		&p.Kategori.Nama, &p.Latitude, &p.Longitude, pq.Array(&p.GaleriURLs), &metadata)
+		WHERE p.identifier = $1`, identifier, visitorID).Scan(&p.ID, &p.Identifier, &p.Nama, &p.Kategori.ID,
+		&p.Kategori.Nama, &p.Latitude, &p.Longitude, pq.Array(&p.GaleriURLs), &metadata,
+		&p.LikeCount, &p.LikedByMe)
 	if errors.Is(err, sql.ErrNoRows) {
 		return models.POI{}, ErrNotFound
 	}
@@ -64,6 +83,37 @@ func GetPOI(ctx context.Context, db *sql.DB, identifier string) (models.POI, err
 		_ = json.Unmarshal(metadata, &p.Metadata)
 	}
 	return p, nil
+}
+
+// SetLike adds or removes a visitor's like and returns the refreshed count.
+func SetLike(ctx context.Context, db *sql.DB, identifier, visitorID string, liked bool) (models.LikeResult, error) {
+	if !ValidateVisitorID(visitorID) {
+		return models.LikeResult{}, ErrInvalidVisitor
+	}
+	var poiID string
+	err := db.QueryRowContext(ctx, `SELECT id::text FROM poi WHERE identifier = $1`, identifier).Scan(&poiID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return models.LikeResult{}, ErrNotFound
+	}
+	if err != nil {
+		return models.LikeResult{}, err
+	}
+
+	if liked {
+		_, err = db.ExecContext(ctx, `INSERT INTO poi_like (poi_id, visitor_id) VALUES ($1, $2)
+			ON CONFLICT (poi_id, visitor_id) DO NOTHING`, poiID, visitorID)
+	} else {
+		_, err = db.ExecContext(ctx, `DELETE FROM poi_like WHERE poi_id = $1 AND visitor_id = $2`, poiID, visitorID)
+	}
+	if err != nil {
+		return models.LikeResult{}, err
+	}
+
+	var count int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM poi_like WHERE poi_id = $1`, poiID).Scan(&count); err != nil {
+		return models.LikeResult{}, err
+	}
+	return models.LikeResult{Liked: liked, LikeCount: count}, nil
 }
 
 // GetNarasi returns the narration for the requested language, falling back to en then id.
@@ -100,8 +150,10 @@ func ListKategori(ctx context.Context, db *sql.DB) ([]models.Kategori, error) {
 
 // Positions resolves identifiers to coordinates for routing.
 func Positions(ctx context.Context, db *sql.DB, identifiers []string) ([]models.Position, error) {
-	rows, err := db.QueryContext(ctx, `SELECT identifier, latitude, longitude FROM poi
-		WHERE identifier = ANY($1)`, pq.Array(identifiers))
+	rows, err := db.QueryContext(ctx, `SELECT p.identifier, p.latitude, p.longitude
+		FROM unnest($1::text[]) WITH ORDINALITY AS ids(identifier, ord)
+		JOIN poi p ON p.identifier = ids.identifier
+		ORDER BY ids.ord`, pq.Array(identifiers))
 	if err != nil {
 		return nil, err
 	}

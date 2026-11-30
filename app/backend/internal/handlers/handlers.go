@@ -51,7 +51,7 @@ func ListPOI(db *sql.DB) http.HandlerFunc {
 				return
 			}
 		}
-		pois, err := repositories.ListPOI(r.Context(), db, kategoriID)
+		pois, err := repositories.ListPOI(r.Context(), db, kategoriID, "")
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "gagal mengambil data POI")
 			return
@@ -71,7 +71,7 @@ func GetPOI(db *sql.DB) http.HandlerFunc {
 			writeError(w, http.StatusBadRequest, "identifier wajib diisi")
 			return
 		}
-		poi, err := repositories.GetPOI(r.Context(), db, identifier)
+		poi, err := repositories.GetPOI(r.Context(), db, identifier, "")
 		if errors.Is(err, repositories.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "POI tidak ditemukan")
 			return
