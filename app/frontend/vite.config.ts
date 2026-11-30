@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   server: {
+    // ponytail: dev only — perlu untuk quick tunnel (host trycloudflare.com acak).
+    allowedHosts: true,
     proxy: {
       '/api': 'http://localhost:8080',
     },
