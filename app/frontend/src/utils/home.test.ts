@@ -20,6 +20,7 @@ function poi(identifier: string, likeCount: number, lat = 0, lng = 0): POI {
 
 describe('progressPhases', () => {
   it('membagi total POI menjadi tiga tahap', () => {
+    expect(progressPhases(1)).toEqual([1, 0, 0])
     expect(progressPhases(12)).toEqual([4, 4, 4])
     expect(progressPhases(15)).toEqual([5, 5, 5])
     expect(progressPhases(7)).toEqual([3, 3, 1])

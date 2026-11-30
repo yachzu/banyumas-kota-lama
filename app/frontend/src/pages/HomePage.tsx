@@ -83,7 +83,7 @@ export function HomePage() {
   const routes = (kategoriData?.data || []).map((kategori) => {
     const inCategory = pois.filter((poi) => poi.kategori.id === kategori.id)
     const sorted = hasGeo ? nearestPOIs(inCategory, geo.lat!, geo.lng!) : inCategory
-    return { kategori, pois: sorted, estimate: routeEstimate(sorted) }
+    return { kategori, pois: sorted, estimate: routeEstimate(sorted.slice(0, 5)) }
   })
 
   return (

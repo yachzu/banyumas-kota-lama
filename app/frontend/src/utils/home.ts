@@ -8,7 +8,8 @@ const WALKING_MPS = 1.25 // 4,5 km/jam, sama dengan fallback backend
 export function progressPhases(total: number): number[] {
   if (total <= 0) return [0, 0, 0]
   const perPhase = Math.ceil(total / 3)
-  return [perPhase, perPhase, Math.max(0, total - 2 * perPhase)]
+  const second = Math.min(perPhase, Math.max(0, total - perPhase))
+  return [perPhase, second, Math.max(0, total - perPhase - second)]
 }
 
 export function topPopular(pois: POI[], limit = 5): POI[] {
