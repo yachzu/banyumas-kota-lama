@@ -8,7 +8,7 @@ export function AboutPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
-      <div className="flex-1 px-4 pb-6">
+      <div className="mx-auto w-full max-w-[800px] flex-1 px-4 pb-6">
         <h1 className="mt-6 font-heading text-2xl font-semibold">{t('about.title')}</h1>
 
         <section className="mt-6">

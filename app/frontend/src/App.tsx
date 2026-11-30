@@ -13,7 +13,8 @@ const ScanPage = lazy(() => import('./pages/ScanPage').then((m) => ({ default: m
 
 export default function App() {
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[402px] bg-surface">
+    <div className="min-h-dvh w-full bg-surface">
+      <DesignOverlay />
       <GeofenceToast />
       <Suspense fallback={<div className="p-6 text-sm text-muted">Memuat…</div>}>
         <Routes>

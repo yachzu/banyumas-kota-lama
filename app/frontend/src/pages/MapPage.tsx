@@ -71,7 +71,7 @@ export function MapPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
-      <div className="px-4 pt-4">
+      <div className="mx-auto w-full max-w-[800px] px-4 pt-4">
         <input
           type="search"
           value={query}
@@ -83,7 +83,7 @@ export function MapPage() {
 
       <div ref={container} className="mx-4 mt-3 min-h-80 flex-1 rounded-card" />
 
-      <div className="px-4 py-3">
+      <div className="mx-auto w-full max-w-[800px] px-4 py-3">
         {selectedPOI ? (
           <div className="rounded-card border border-line bg-surface-raised p-4">
             <p className="font-heading text-sm font-semibold">{selectedPOI.nama}</p>
