@@ -1,9 +1,10 @@
-import type { Envelope, Kategori, Narasi, POI, Rute } from './types'
+import type { Envelope, Kategori, LikeResult, Narasi, POI, Rute } from './types'
+import { getVisitorId } from '../utils/visitor'
 
 const BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`${BASE}${path}`)
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${BASE}${path}`, init)
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     throw new Error(body.message || `HTTP ${response.status}`)
@@ -11,18 +12,30 @@ async function get<T>(path: string): Promise<T> {
   return response.json()
 }
 
+const visitorHeaders = () => ({ 'X-Visitor-Id': getVisitorId() })
+
 export const api = {
   poi: (kategoriId?: number) =>
-    get<Envelope<POI[]>>(`/poi${kategoriId ? `?kategori_id=${kategoriId}` : ''}`),
+    request<Envelope<POI[]>>(`/poi${kategoriId ? `?kategori_id=${kategoriId}` : ''}`, {
+      headers: visitorHeaders(),
+    }),
 
   poiDetail: (identifier: string) =>
-    get<Envelope<POI>>(`/poi/${encodeURIComponent(identifier)}`),
+    request<Envelope<POI>>(`/poi/${encodeURIComponent(identifier)}`, {
+      headers: visitorHeaders(),
+    }),
 
   narasi: (identifier: string, bahasa: string) =>
-    get<Narasi>(`/poi/${encodeURIComponent(identifier)}/narasi?lang=${bahasa}`),
+    request<Narasi>(`/poi/${encodeURIComponent(identifier)}/narasi?lang=${bahasa}`),
 
-  kategori: () => get<Envelope<Kategori[]>>('/kategori'),
+  kategori: () => request<Envelope<Kategori[]>>('/kategori'),
 
   rute: (identifiers: string[]) =>
-    get<Envelope<Rute>>(`/rute?poi=${identifiers.map(encodeURIComponent).join(',')}`),
+    request<Envelope<Rute>>(`/rute?poi=${identifiers.map(encodeURIComponent).join(',')}`),
+
+  like: (identifier: string, liked: boolean) =>
+    request<Envelope<LikeResult>>(`/poi/${encodeURIComponent(identifier)}/like`, {
+      method: liked ? 'PUT' : 'DELETE',
+      headers: visitorHeaders(),
+    }),
 }

@@ -12,6 +12,13 @@ export interface POI {
   longitude: number
   galeri_urls: string[]
   metadata: Record<string, unknown>
+  like_count: number
+  liked_by_me: boolean
+}
+
+export interface LikeResult {
+  liked: boolean
+  like_count: number
 }
 
 export interface Narasi {

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 
 export const usePOI = (kategoriId?: number) =>
@@ -23,3 +23,12 @@ export const useRute = (identifiers: string[]) =>
     queryFn: () => api.rute(identifiers),
     enabled: identifiers.length >= 2,
   })
+
+export const useLike = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ identifier, liked }: { identifier: string; liked: boolean }) =>
+      api.like(identifier, liked),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['poi'] }),
+  })
+}
