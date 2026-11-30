@@ -389,7 +389,7 @@ export function HomePage() {
               return (
                 <div
                   key={kategori.id}
-                  className={`min-w-[355px] max-w-[355px] shrink-0 overflow-hidden rounded-card border border-line bg-white ${
+                  className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 overflow-hidden rounded-card border border-line bg-white ${
                     index === 0 ? 'snap-start' : index === routes.length - 1 ? 'snap-end' : 'snap-center'
                   }`}
                 >
