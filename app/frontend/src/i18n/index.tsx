@@ -1,5 +1,5 @@
 /* oxlint-disable react/only-export-components */
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import id from './id.json'
 import en from './en.json'
 import cn from './cn.json'
@@ -9,7 +9,7 @@ const dictionaries = { id, en, cn, jp }
 export type Lang = keyof typeof dictionaries
 
 export const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
-  { code: 'id', label: 'Bahasa Indonesia', flag: '/assets/flags/id.svg' },
+  { code: 'id', label: 'Indonesia', flag: '/assets/flags/id.svg' },
   { code: 'en', label: 'English', flag: '/assets/flags/en.svg' },
   { code: 'cn', label: 'China (中文)', flag: '/assets/flags/cn.svg' },
   { code: 'jp', label: 'Japan (日本語)', flag: '/assets/flags/jp.svg' },
@@ -30,6 +30,11 @@ function initialLang(): Lang {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang)
+
+  // Native language tag: drives CJK glyph selection and typography fallbacks.
+  useEffect(() => {
+    document.documentElement.lang = lang === 'cn' ? 'zh-Hans' : lang === 'jp' ? 'ja' : lang
+  }, [lang])
 
   const setLang = (next: Lang) => {
     localStorage.setItem('langPreference', next)
