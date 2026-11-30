@@ -1,5 +1,12 @@
 # Desain: Routing & Finalisasi Stack
 
+> **Snapshot historis per 28 November 2026.** Keputusan routing di dokumen ini
+> masih berlaku (ORS `foot-walking` via backend, fallback OSRM/garis lurus,
+> nearest neighbor client-side). Bagian "Non-goal" dan "...tidak ada endpoint
+> tulis" sudah dimodifikasi oleh **CR-001** (disetujui 30 November 2026): kini
+> ada `PUT`/`DELETE /api/v1/poi/:identifier/like` + tabel `poi_like`.
+> Status terkini: `README.md`, `AGENTS.md`, `docs/TTD.md`, `docs/openapi.yaml`.
+
 | Field | Detail |
 |---|---|
 | Tanggal | 28 November 2026 |
@@ -106,13 +113,13 @@ fallback lokal wajib ada, bukan opsional.
 
 | Layer | Keputusan | Alasan |
 |---|---|---|
-| Backend | Go `net/http` + `ServeMux` standar (tanpa Gin) | 4+1 endpoint, middleware sederhana; satu dependensi lebih sedikit |
+| Backend | Go `net/http` + `ServeMux` standar (tanpa Gin) | 7 path / 8 operasi saat ini (term. like CR-001), middleware sederhana; satu dependensi lebih sedikit |
 | Styling | Tailwind v4 dengan CSS custom properties | 13 layar dengan token konsisten; token tetap sumber kebenaran |
 | Data fetching | TanStack Query | Cache per bahasa, retry, refetch saat kembali ke layar |
 
 ## 6. Konsekuensi
 
-- Kontrak API berubah dari 4 menjadi 5 endpoint; `FR-API-007` ditulis ulang.
+- Kontrak API saat itu berubah dari 4 menjadi 5 endpoint; `FR-API-007` ditulis ulang. Status terkini: 6 path API + `/health` (8 operasi) — lihat `docs/openapi.yaml`.
 - `AGENTS.md` §5, TTD §4, dan `openapi.yaml` harus diperbarui bersamaan.
 - Variabel lingkungan baru: `ORS_API_KEY` (backend) dan `OSRM_BASE_URL` (opsional,
   default public demo) — masuk ke `docs/branching.md`.
