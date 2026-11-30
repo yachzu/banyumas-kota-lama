@@ -42,7 +42,9 @@
     "seeAll": "Lihat semua",
     "popular": "Situs populer",
     "moreSites": "+{n} situs lainnya",
-    "visitedCount": "{visited} / {total} dikunjungi"
+    "visitedCount": "{visited} / {total} dikunjungi",
+    "seeOnMap": "Lihat dipeta",
+    "detail": "Detail"
   },
   "map": {
     "title": "Peta",

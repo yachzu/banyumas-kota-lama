@@ -42,7 +42,9 @@
     "seeAll": "See all",
     "popular": "Popular sites",
     "moreSites": "+{n} more sites",
-    "visitedCount": "{visited} / {total} visited"
+    "visitedCount": "{visited} / {total} visited",
+    "seeOnMap": "View on map",
+    "detail": "Details"
   },
   "map": {
     "title": "Map",

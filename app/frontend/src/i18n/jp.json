@@ -42,7 +42,9 @@
     "seeAll": "すべて見る",
     "popular": "人気スポット",
     "moreSites": "他 {n} 件",
-    "visitedCount": "{visited} / {total} か所訪問済み"
+    "visitedCount": "{visited} / {total} か所訪問済み",
+    "seeOnMap": "地図で見る",
+    "detail": "詳細"
   },
   "map": {
     "title": "地図",

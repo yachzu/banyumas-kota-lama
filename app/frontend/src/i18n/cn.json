@@ -42,7 +42,9 @@
     "seeAll": "查看全部",
     "popular": "热门景点",
     "moreSites": "还有 {n} 个景点",
-    "visitedCount": "已游览 {visited} / {total} 个"
+    "visitedCount": "已游览 {visited} / {total} 个",
+    "seeOnMap": "在地图查看",
+    "detail": "详情"
   },
   "map": {
     "title": "地图",
