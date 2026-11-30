@@ -4,7 +4,7 @@ Satu file GeoJSON dipakai aplikasi:
 
 | File | Fungsi |
 |---|---|
-| `site-boundaries.geojson` | satu-satunya geofence → `visited` + toast "Anda memasuki …" |
+| `site-boundaries.geojson` | satu-satunya geofence → `visited` + toast "Anda memasuki …" (final sementara) |
 
 Indikator "dekat" tidak memakai polygon tersendiri. Beranda sudah punya daftar
 terdekat dan Peta punya marker + pencarian; kalau tetap ingin notifikasi dekat,
@@ -24,12 +24,12 @@ Karena itu:
 
 | `kind` | Batas situs |
 |---|---|
-| `building` | jejak bangunan di-buffer 10 m → `visited` |
+| `building` | polygon batas situs → `visited` |
 | `area` | polygon area → `visited` |
 
-Jejak bangunan asli tetap tersimpan di `properties.footprint` pada tiap feature
-`building` sebagai referensi visual; yang dipakai geofence adalah geometry utama
-(yang sudah di-buffer).
+Status final sementara: geometry tiap feature adalah batas yang dipakai geofence.
+Properti `footprint` dan `visit_buffer_m` masih tersimpan sebagai catatan riwayat,
+tetapi **tidak dipakai runtime** — perubahan batas cukup mengedit geometry.
 
 ## Aturan prioritas (area bertingkat)
 
@@ -53,19 +53,17 @@ Syarat runtime: `coords.accuracy <= 12 m` dan diam ~2 detik sebelum menandai
   (`way 850964958`), Masjid Agung Nur Sulaiman (`way 358459954`).
 - POI lain memakai placeholder kotak kecil di koordinat Google Maps yang sudah
   dikoreksi di `content/coordinates.json`.
-- Semua POI `building` memakai `visit_buffer_m: 10`.
 - Kota Lama Banyumas: polygon bingkai jalan (utara Jl. Gadean, selatan Jl.
   Karangsawah, barat Jl. Kuli, timur Jl. Gatot Subroto).
 - Kawasan Mruyung: koridor `+` Jl. Pungkuran + Jl. Mruyung.
 
-## Mengisi dengan QGIS
+## Mengubah di QGIS (jika diperlukan nanti)
 
 1. Buka QGIS (`nix-shell -p qgis --run 'qgis'`).
 2. Tambah layer `site-boundaries.geojson` dan basemap OSM
    (XYZ: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`).
-3. Untuk mengubah jejak bangunan: edit vertex pada properti `footprint`, lalu
-   buffer 10 m di CRS **EPSG:32749 (UTM 49S)** dan ekspor balik ke EPSG:4326.
-4. Jangan buffer saat CRS masih EPSG:4326 — satuannya derajat, bukan meter.
+3. Toggle Editing → Edit → Vertex Tool, geser vertex, lalu **Save Layer Edits**.
+4. Salin file ke `app/frontend/public/assets/boundaries/site-boundaries.geojson`.
 
 ## Format
 
