@@ -4,14 +4,15 @@
 -- Versi: 1.0 (MVP)
 -- Database: PostgreSQL
 -- Referensi: TTD.md Section 3 (Skema Data)
--- Catatan: Skema ini SEDERHANA secara sengaja — hanya 3 tabel.
+-- Status: Implemented — 4 tabel (kategori, poi, narasi, poi_like; CR-001).
 -- Tidak ada tabel admin_user, activity_log, analytics_event,
--- poi_galeri, maupun rute (rute wisata dihitung dinamis
--- client-side dari data POI, tidak disimpan sebagai tabel).
+-- poi_galeri, rute, maupun poi_like_count (rute wisata dihitung dinamis
+-- client-side dari data POI; like_count/liked_by_me adalah turunan query).
 --
--- Catatan: DDL ini menjadi acuan migration pertama
--- `app/backend/migrations/0001_initial_schema.sql`. Seed data contoh di
--- bawah hanya ilustrasi — data aktual masuk lewat migration terpisah.
+-- Catatan: DDL ini adalah pendamping dokumentasi. SUMBER KEBENARAN skema
+-- adalah `app/backend/migrations/0001_initial_schema.sql`, `0002_seed_poi.sql`,
+-- dan `0003_poi_like.sql` (dijalankan lewat `go run ./cmd/migrate up`).
+-- Seed contoh di bawah hanya ilustrasi — data aktual: 12 POI, 48 narasi.
 -- ============================================================
 
 CREATE TYPE bahasa_code AS ENUM ('id', 'en', 'cn', 'jp');
@@ -72,6 +73,25 @@ COMMENT ON TABLE narasi IS 'Narasi multibahasa per POI; satu baris per bahasa (i
 CREATE INDEX idx_narasi_poi_id ON narasi (poi_id);
 
 -- ============================================================
+-- TABEL: poi_like (CR-001 — like anonim per visitor, tanpa akun)
+-- ============================================================
+CREATE TABLE poi_like (
+    poi_id      UUID        NOT NULL REFERENCES poi(id) ON DELETE CASCADE,
+    visitor_id  TEXT        NOT NULL, -- UUID anonim dari header X-Visitor-Id
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (poi_id, visitor_id)
+);
+
+COMMENT ON TABLE poi_like IS 'Like anonim per POI per perangkat; seed 0003 berisi data fiktif development, bukan data UNSOED';
+
+-- like_count dan liked_by_me TIDAK disimpan sebagai kolom. Keduanya dihitung
+-- dalam query repository:
+--   like_count  = COUNT(*) FROM poi_like WHERE poi_id = p.id
+--   liked_by_me = EXISTS(SELECT 1 FROM poi_like WHERE poi_id = p.id
+--                        AND visitor_id = $1)  -- $1 dari X-Visitor-Id
+-- Tanpa header X-Visitor-Id, liked_by_me bernilai false.
+
+-- ============================================================
 -- TRIGGER: auto-update updated_at pada tabel poi
 -- ============================================================
 CREATE OR REPLACE FUNCTION set_updated_at()
@@ -87,7 +107,7 @@ CREATE TRIGGER trg_poi_updated_at
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- ============================================================
--- SEED DATA CONTOH (untuk development — ganti dengan data final UNSOED)
+-- SEED DATA CONTOH (ilustrasi — bukan seed aktual; lihat migrasi 0002/0003)
 -- ============================================================
 INSERT INTO kategori (nama) VALUES
     ('Bangunan Bersejarah'),

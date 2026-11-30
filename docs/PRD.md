@@ -4,8 +4,8 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 |
-| Status | Draft |
+| Tanggal | 16 Agustus 2026 (disinkronkan 30 November 2026) |
+| Status | Implemented di branch `development` — menunggu deploy produksi & konten final UNSOED |
 
 ---
 
@@ -48,8 +48,9 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 - Katalog POI (pencarian + filter kategori) dan progress kunjungan (lokal per perangkat)
 - Halaman Tentang: info aplikasi, panduan pengguna, cara kerja, kredit
 - Pilihan tema terang/gelap (tersimpan per perangkat)
-- Backend REST API (Go `net/http` standar) — read-only untuk konsumsi frontend
-- Database PostgreSQL (POI, kategori, narasi multibahasa)
+- Backend REST API (Go `net/http` standar) — read-only, **kecuali** like anonim (`PUT`/`DELETE /api/v1/poi/:identifier/like`, CR-001)
+- Database PostgreSQL (POI, kategori, narasi multibahasa, `poi_like`)
+- Like per POI dengan identitas anonim per perangkat (`X-Visitor-Id`), tanpa akun/login
 - Deployment: frontend ke Cloudflare, backend ke Vercel (jalur VPS + Nginx + Docker sebagai opsi migrasi/scale-up)
 
 ### 4.2 Eksplisit DI LUAR Scope MVP (Jangan Diimplementasikan Tanpa Change Request)
@@ -144,10 +145,13 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-API-002 | Backend HARUS menyediakan endpoint read-only untuk detail satu POI | Must Have |
 | FR-API-003 | Backend HARUS menyediakan endpoint read-only untuk narasi POI per bahasa | Must Have |
 | FR-API-004 | Backend HARUS menyediakan endpoint read-only untuk daftar kategori | Should Have |
-| FR-API-005 | Backend TIDAK memerlukan endpoint tulis (create/update/delete) publik — data dikelola langsung di database oleh developer | Must Have |
+| FR-API-005 | Kecuali like (CR-001), backend TIDAK memerlukan endpoint tulis (create/update/delete) publik — data konten dikelola langsung di database oleh developer | Must Have |
 | FR-API-006 | Backend TIDAK memerlukan sistem autentikasi/login pada MVP ini | - |
 | FR-API-007 | Backend HARUS menyediakan endpoint read-only `GET /api/v1/rute?poi=...` untuk mengambil geometry rute walking dari OpenRouteService; API key tidak boleh dikirim ke frontend | Must Have |
 | FR-API-008 | Backend TIDAK menyediakan endpoint pencarian POI terdekat — nearest neighbor dihitung client-side | - |
+| FR-API-009 | Backend HARUS menyediakan `PUT /api/v1/poi/:identifier/like` (CR-001) dengan header `X-Visitor-Id` wajib; idempoten untuk visitor yang sama | Must Have |
+| FR-API-010 | Backend HARUS menyediakan `DELETE /api/v1/poi/:identifier/like` (CR-001) dengan header `X-Visitor-Id` wajib untuk membatalkan like | Must Have |
+| FR-API-011 | Response POI HARUS menyertakan `like_count` dan `liked_by_me` (turunan dari tabel `poi_like`, bukan kolom tersimpan) — `liked_by_me` bernilai `false` bila `X-Visitor-Id` tidak dikirim | Must Have |
 
 ### 5.8 Katalog POI & Progress Kunjungan
 
@@ -176,9 +180,10 @@ Karena tidak ada CMS pada MVP ini, pengelolaan konten dilakukan dengan cara beri
 | NFR-002 | Database tidak boleh diekspos langsung ke publik (hanya diakses via backend) |
 | NFR-003 | Kredensial (database, dsb) disimpan sebagai environment variables, tidak hardcoded |
 | NFR-004 | Input pada API publik divalidasi untuk mencegah injection/abuse |
-| NFR-005 | Rate limiting diterapkan sesuai kebutuhan untuk mencegah abuse endpoint publik |
+| NFR-005 | Rate limiting diterapkan pada seluruh endpoint publik (terminologi global 60 req/menit; CR-001: like anonim dapat dimanipulasi dengan visitor baru — risiko diterima untuk MVP) |
 | NFR-006 | Security headers standar diterapkan pada seluruh response HTTP |
 | NFR-007 | Dependency (library) diperbarui secara berkala untuk mitigasi kerentanan keamanan |
+| NFR-008 | Kontrak API aktual: 7 path / 8 operasi (`GET /health` + 5 GET + `PUT`/`DELETE like`), 4 tabel database — rujuk `docs/openapi.yaml` dan `docs/db-schema.sql` |
 
 ## 8. Data yang Harus Disediakan Klien (UNSOED)
 
@@ -188,7 +193,7 @@ Karena tidak ada CMS pada MVP ini, pengelolaan konten dilakukan dengan cara beri
 | DATA-002 | Narasi Bahasa Indonesia (final) | Teks toponimi per POI |
 | DATA-003 | Terjemahan Bahasa Inggris, Mandarin, Jepang (tervalidasi) | Per POI |
 | DATA-004 | Gambar/galeri per POI | Resolusi memadai untuk web |
-| DATA-005 | Rekaman audio guide 4 bahasa per POI | Format MP3/WAV |
+| DATA-005 | Rekaman audio guide 4 bahasa per POI | Format MP3/WAV. Saat ini 48/48 narasi sudah punya audio TTS sementara (MP3/M4A); audio narator asli UNSOED masih ditunggu (lihat `docs/konten-swap.md`) |
 | DATA-006 | Metadata pendukung lain | Sesuai kebutuhan konten |
 | DATA-007 | Domain institusi (jika ada) | Untuk konfigurasi DNS produksi |
 

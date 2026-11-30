@@ -4,9 +4,9 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 |
+| Tanggal | 16 Agustus 2026 (disinkronkan 30 November 2026) |
 | Referensi | PRD.md v1.0, AGENTS.md v1.0 |
-| Status | Draft |
+| Status | Implemented di branch `development` — menunggu deploy produksi & konten final UNSOED |
 
 ---
 
@@ -35,13 +35,15 @@
             |                   |
             v                   v
       [ PostgreSQL ]    [ OpenRouteService ]
-         (Neon)          foot-walking / ORS_API_KEY
+      4 tabel             foot-walking / ORS_API_KEY
+      (term. poi_like)    fallback OSRM → garis lurus
 ```
 
 **Prinsip arsitektur:**
 - Public Web Application dan static assets (gambar, audio) di-deploy bersama pada static hosting (Cloudflare).
 - **Urutan rute (nearest neighbor) dihitung client-side**; geometry walking diambil backend dari OpenRouteService profil `foot-walking` memakai `ORS_API_KEY`. API key tidak pernah dikirim ke browser.
-- Backend API ditargetkan deploy ke **Vercel** (fungsi Go serverless). **Hybrid setup:** jalur alternatif VPS + **Nginx** reverse proxy di depan Go `net/http` (+ Docker) tersedia untuk migrasi/scale-up.
+- Backend API ditargetkan deploy ke **Vercel** (fungsi Go serverless). **Hybrid setup:** jalur alternatif VPS + **Nginx** reverse proxy di depan Go `net/http` (+ Docker) tersedia untuk migrasi/scale-up. Belum ada `vercel.json`/`wrangler.*` atau folder `deploy/` di repo saat ini — konfigurasi deploy masih tertunda.
+- Backend bersifat read-only **kecuali** like anonim (CR-001): `PUT`/`DELETE /api/v1/poi/:identifier/like` memakai `X-Visitor-Id`, tanpa auth. `like_count`/`liked_by_me` adalah hasil query, bukan kolom tersimpan.
 - Database **PostgreSQL** tidak diekspos langsung ke publik — hanya diakses oleh backend.
 - **Tidak ada** komponen CMS, Object Storage terpisah, atau QR Code Generator dalam arsitektur ini.
 
@@ -55,7 +57,7 @@
 | Routing | **OpenRouteService** `foot-walking` via backend | `ORS_API_KEY` hanya di server; kuota Standard 2.000 directions/hari. OSRM public demo tidak dipakai (hanya profil driving) |
 | Static Assets | Gambar, galeri, audio guide — dideploy **bersama** frontend | Bukan Object Storage terpisah; lazy loading & caching agar tidak membebani initial load |
 | Content Source | `content/<identifier>/narasi/*.md` | Sumber narasi untuk seed; tidak di-serve ke publik |
-| Backend | Go **`net/http`** standar (`ServeMux`) | Langsung jadi handler Vercel tanpa adaptor; read-only, tanpa dependency framework |
+| Backend | Go **`net/http`** standar (`ServeMux`) | Langsung jadi handler Vercel tanpa adaptor; read-only + like (CR-001), tanpa dependency framework |
 | Styling | **Tailwind v4** + CSS custom properties | Token FigCraft tetap sumber kebenaran; tema light/dark lewat `data-theme` |
 | Data fetching | **TanStack Query** | Cache per bahasa, retry, refetch saat kembali ke halaman |
 | Database | **PostgreSQL** | Managed atau self-hosted, provider fleksibel — tidak terikat provider tertentu |
@@ -71,7 +73,7 @@
 
 ## 3. Skema Data (Database)
 
-Skema **hanya 3 tabel**. Tidak ada tabel `rute`, `admin_user`, `activity_log`, `analytics_event`, `poi_galeri` — galeri disimpan sebagai array path/URL langsung di tabel `poi`, dan rute wisata dihitung dinamis client-side dari data POI, bukan disimpan di tabel terpisah.
+Skema **4 tabel**: `kategori`, `poi`, `narasi`, `poi_like`. Tidak ada tabel `rute`, `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, atau `poi_like_count` — galeri disimpan sebagai array path/URL langsung di tabel `poi`; rute wisata dihitung dinamis client-side dari data POI; `like_count`/`liked_by_me` adalah turunan query dari `poi_like`. Sumber kebenaran DDL: `app/backend/migrations/0001`–`0003`, pendamping `docs/db-schema.sql`.
 
 ```
 kategori
@@ -95,6 +97,12 @@ narasi
 ├── bahasa (ENUM: id / en / cn / jp)
 ├── teks_narasi (TEXT)
 ├── audio_url (TEXT — path/URL ke file audio, bagian dari static assets)
+
+poi_like
+├── poi_id (FK -> poi.id, ON DELETE CASCADE)
+├── visitor_id (TEXT — UUID anonim dari X-Visitor-Id)
+├── created_at (TIMESTAMPTZ)
+├── PRIMARY KEY (poi_id, visitor_id)
 ```
 
 | ID | Aturan |
@@ -103,6 +111,8 @@ narasi
 | K-DATA-002 | Satu `poi` punya banyak baris `narasi` (satu per bahasa: id/en/cn/jp) |
 | K-DATA-003 | Gambar dan audio **tidak disimpan sebagai file di database** — hanya path/URL yang disimpan; file fisik ada di static hosting bersama frontend |
 | K-DATA-004 | **Tidak ada tabel rute** — urutan POI dihitung client-side (nearest neighbor), geometry walking diambil backend dari OpenRouteService |
+| K-DATA-005 | `poi_like` menyimpan satu baris per pasangan (poi, visitor); seed `0003` berisi like fiktif untuk development, bukan data lapangan UNSOED |
+| K-DATA-006 | `like_count` = `count(*)` dari `poi_like` per POI; `liked_by_me` = EXISTS untuk `X-Visitor-Id` yang dikirim (atau `false` bila tidak ada header). Keduanya tidak disimpan sebagai kolom |
 
 ## 4. Kontrak API (Tanpa Autentikasi; CR-001 menambah endpoint like)
 
@@ -138,9 +148,15 @@ narasi
   "kategori": { "id": 1, "nama": "Bangunan Bersejarah" },
   "latitude": -7.4372,
   "longitude": 109.2891,
-  "galeri_urls": ["/assets/poi/pendopo-si-panji/1.jpg", "/assets/poi/pendopo-si-panji/2.jpg"]
+  "galeri_urls": [],
+  "like_count": 0,
+  "liked_by_me": false
 }
 ```
+
+> Contoh di atas memakai identifier ilustratif. Data seed aktual memakai
+> `kota-lama-banyumas` dan `galeri_urls` kosong; foto galeri final UNSOED belum
+> tersedia (lihat `docs/konten-swap.md`).
 
 ### Contoh Response — `GET /api/v1/poi/pendopo-si-panji/narasi?lang=en`
 ```json
@@ -151,6 +167,10 @@ narasi
   "audio_url": "/assets/audio/pendopo-si-panji/en-pendopo-si-panji.mp3"
 }
 ```
+
+> Path audio mengikuti pola nyata `/assets/audio/<identifier>/<kode>-<identifier>.mp3`
+> (atau `.m4a`). Seluruh 48 narasi sudah memiliki file TTS sementara; audio narator
+> asli UNSOED belum tersedia.
 
 ## 5. Keamanan
 
@@ -192,10 +212,14 @@ narasi
 
 | ID | Jenis | Cakupan |
 |---|---|---|
-| TEST-001 | Functional Testing | Seluruh 5 endpoint API dan fitur frontend (peta, detail POI, bahasa, audio, scanner QR, rute) |
+| TEST-001 | Functional Testing | Seluruh 7 path / 8 operasi API (`GET /health`, 5 GET, `PUT`/`DELETE like`) dan fitur frontend (peta, detail POI, bahasa, audio, scanner QR, rute, geofence, like) |
 | TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus |
 | TEST-003 | Responsive Testing | Tampilan di berbagai ukuran layar mobile |
-| TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 5 endpoint aktif, ORS dapat dijangkau dari backend |
+| TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 7 path aktif, ORS dapat dijangkau dari backend |
+| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build` dari `app/frontend` — semuanya hijau di `development` |
+
+> Belum ada Playwright/E2E di repo; TEST-003 masih manual dan TEST-004 tertunda
+> sampai kredensial deploy tersedia.
 
 ## 9. Dokumentasi Serah Terima
 
