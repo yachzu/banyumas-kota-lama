@@ -37,7 +37,7 @@ describe('AboutPage', () => {
   it('menampilkan panduan 7 FAQ dan 3 langkah cara kerja', () => {
     renderPage()
 
-    expect(screen.getByRole('heading', { name: 'Panduan pengguna' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pertanyaan umum' })).toBeInTheDocument()
     expect(screen.getByText('Bagaimana cara mendengarkan audio guide?')).toBeInTheDocument()
     expect(screen.getByText('Apakah aplikasi ini menyimpan data pribadi?')).toBeInTheDocument()
 
@@ -48,6 +48,7 @@ describe('AboutPage', () => {
     expect(screen.getByText('2')).toBeInTheDocument()
     expect(screen.getByText('3')).toBeInTheDocument()
 
+    expect(screen.getByText('Atribusi')).toBeInTheDocument()
     expect(screen.getByText(/Konten & riset: Tim Riset Universitas Jenderal Soedirman\./)).toBeInTheDocument()
     expect(screen.getByText(/Versi 1\.0\./)).toBeInTheDocument()
     expect(screen.getByText(/Aplikasi ini tidak meminta akun\./)).toBeInTheDocument()
@@ -137,7 +138,7 @@ describe('AboutPage', () => {
 
     fireEvent.click(screen.getByText('English'))
 
-    expect(screen.getByRole('heading', { name: 'User guide' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Common questions' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /How do I use the map\?/ })).toBeInTheDocument()
     expect(screen.getByText('Digital Toponymy & Cultural Heritage Trail')).toBeInTheDocument()
     expect(localStorage.getItem('langPreference')).toBe('en')

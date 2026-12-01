@@ -207,7 +207,12 @@ export function AboutPage() {
             </div>
           </section>
 
-          <p className="text-center font-heading text-xs font-medium text-muted">{t('about.credits')}</p>
+          <section className="flex flex-col gap-[5px] text-center">
+            <p className="font-heading text-xs font-medium text-muted">{t('about.attribution')}</p>
+            <p className="whitespace-pre-line font-heading text-xs font-medium leading-[14px] text-muted">
+              {t('about.credits')}
+            </p>
+          </section>
         </div>
       </div>
       <BottomNav />
