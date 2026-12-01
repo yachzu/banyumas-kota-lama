@@ -19,7 +19,7 @@ export function ScanPage() {
       await scanner.current.stop()
       scanner.current.clear()
     } catch {
-      // scanner sudah berhenti
+      // scanner is already stopped
     }
     scanner.current = null
     setActive(false)

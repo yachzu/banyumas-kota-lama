@@ -278,7 +278,7 @@ export function HomePage() {
   )
   const recommended = unvisited.length ? unvisited.slice(0, 5) : ordered.slice(3, 8)
 
-  // ponytail: tanpa data POI, pakai 5 dot per fase seperti referensi FigCraft.
+  // ponytail: with no POI data, fall back to 5 dots per phase as in the FigCraft reference.
   const phases = total > 0 ? progressPhases(total) : [5, 5, 5]
   const boundaries = [0, phases[0], phases[0] + phases[1], total]
   const phaseFilled = phases.map((size, index) =>
@@ -291,7 +291,7 @@ export function HomePage() {
   const phaseIcons = [Footprints, SportShoeIcon, Trophy]
 
   const popularBase = topPopular(pois, 5)
-  // ponytail: dev-only preview untuk mengecek truncate 2 baris di kartu populer.
+  // ponytail: dev-only preview for checking 2-line truncation on the popular card.
   const popular = import.meta.env.DEV &&
     new URLSearchParams(window.location.search).get('preview') === 'truncate' &&
     popularBase.length
@@ -311,7 +311,7 @@ export function HomePage() {
     return {
       kategori,
       pois: sorted,
-      // ponytail: total rute memakai urutan abjad tetap agar tidak berubah saat GPS ditolak.
+      // ponytail: route total uses a fixed alphabetical order so it stays stable when GPS is denied.
       estimate: routeEstimate([...inCategory].sort(byName)),
     }
   })
@@ -323,7 +323,7 @@ export function HomePage() {
           className="flex flex-col rounded-b-[50px] bg-accent px-[30px] pb-[50px] pt-[15px]"
           style={{ boxShadow: '0 4px 4px 0 rgba(0,0,0,0.25)' }}
         >
-          {/* ponytail: <details> cukup untuk buka/tutup pilihan bahasa, tanpa state. */}
+          {/* ponytail: <details> handles the language menu without extra state. */}
           <details ref={langMenu} className="relative self-end animate-hero-fade-up-delayed">
             <summary
               aria-label={t('about.language')}

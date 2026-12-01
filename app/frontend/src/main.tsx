@@ -9,7 +9,7 @@ import App from './App'
 import { GeoProvider } from './hooks/useGeolocation'
 import { I18nProvider } from './i18n'
 
-// ponytail: tema awal mengikuti sistem, ditimpa pilihan yang tersimpan.
+// ponytail: start with the system theme, then apply any saved preference.
 const saved = localStorage.getItem('themePreference')
 document.documentElement.dataset.theme =
   saved === 'light' || saved === 'dark'

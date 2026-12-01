@@ -1,7 +1,7 @@
 import type { POI } from '../api/types'
 import { distanceMeters } from './distance'
 
-const WALKING_MPS = 1.25 // 4,5 km/jam, sama dengan fallback backend
+const WALKING_MPS = 1.25 // 4.5 km/h, same as the backend fallback
 
 // FigCraft shows three phases of five dots for 15 POIs; real totals vary.
 // ponytail: ceil for the first two phases, remainder for the last.

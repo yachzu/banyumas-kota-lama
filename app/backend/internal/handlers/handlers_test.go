@@ -8,7 +8,7 @@ import (
 )
 
 func TestGetRuteValidasi(t *testing.T) {
-	db := new(sql.DB) // hanya untuk lolos guard; validasi terjadi sebelum query
+	db := new(sql.DB) // only to satisfy the guard; validation happens before the query
 	cases := []struct {
 		query string
 		code  int

@@ -32,7 +32,7 @@ export function MapPage() {
     return nearestPOIs(poiData.data, geo.lat, geo.lng)[0].identifier
   }, [geo.lat, geo.lng, poiData])
 
-  // ponytail: the route order comes from Home; backend preserves it via ordinality.
+  // ponytail: route order comes from Home; the backend preserves that order.
   const queryIds = Array.from(
     new Set((searchParams.get('poi') || '').split(',').filter(Boolean)),
   )

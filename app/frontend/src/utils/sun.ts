@@ -1,5 +1,5 @@
-// Perkiraan waktu terbit/terbenam matahari dengan algoritma NOAA.
-// ponytail: koordinat tetap Kota Lama Banyumas — tidak perlu GPS atau API.
+// Approximate sunrise/sunset times using the NOAA algorithm.
+// ponytail: fixed coordinates for Banyumas Old Town — no GPS or API needed.
 const LAT = -7.52
 const LON = 109.29
 const TZ_OFFSET = 7 * 60 // WIB

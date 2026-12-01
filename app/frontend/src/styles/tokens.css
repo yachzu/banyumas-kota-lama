@@ -1,4 +1,4 @@
-/* Diekstrak dari FigCraft — hanya variabel dan nilai yang benar-benar dipakai. */
+/* Extracted from FigCraft — only variables and values actually in use. */
 :root {
   color-scheme: light;
 
@@ -51,5 +51,5 @@ html:lang(ja) {
   --text: #F2F5F4;
   --text-muted: #A8AD9F;
   --border: #34403B;
-  /* accent & danger tidak punya varian dark di desain. */
+  /* accent and danger have no dark variant in the design. */
 }

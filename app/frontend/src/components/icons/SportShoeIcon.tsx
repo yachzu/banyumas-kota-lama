@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react'
 
-// ponytail: diekspor dari FigCraft, stroke memakai currentColor agar ikut tema.
+// ponytail: exported from FigCraft; uses currentColor so it follows the theme.
 export function SportShoeIcon({ size = 16, ...props }: SVGProps<SVGSVGElement> & { size?: number }) {
   return (
     <svg

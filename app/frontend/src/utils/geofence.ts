@@ -65,7 +65,7 @@ function featureArea(feature: GeoFeature): number {
   )
 }
 
-// Bangunan > sub-area > area induk; kalau sama, pilih polygon terkecil.
+// Building > sub-area > parent area; on ties, pick the smallest polygon.
 function specificity(feature: GeoFeature): number {
   if (feature.properties.kind === 'building') return 100
   return 10 + (feature.properties.area_level || 0)
