@@ -126,7 +126,7 @@ export function AboutPage() {
               {[0, 1, 2].map((step) => (
                 <div
                   key={step}
-                  className="flex items-center gap-[10px] rounded-card border border-line bg-surface py-[15px] pr-5 pl-px"
+                  className="flex items-center gap-[10px] rounded-card border border-line bg-surface py-[15px] pr-5 pl-0"
                 >
                   <span className="flex h-[35px] w-[35px] shrink-0 items-center justify-center rounded-l-none rounded-r-full bg-accent-soft font-heading text-sm font-bold text-ink">
                     1
