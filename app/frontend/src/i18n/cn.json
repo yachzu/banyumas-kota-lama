@@ -30,6 +30,7 @@
     "categories": "分类",
     "nearby": "附近景点",
     "recommended": "推荐景点",
+    "recommendedShort": "Rec.",
     "empty": "暂无景点。",
     "walkEstimate": "根据直线距离估算",
     "loadErrorTitle": "哎呀，出错了……",

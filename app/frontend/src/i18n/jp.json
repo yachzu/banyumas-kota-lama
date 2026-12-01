@@ -30,6 +30,7 @@
     "categories": "カテゴリ",
     "nearby": "近くのスポット",
     "recommended": "おすすめスポット",
+    "recommendedShort": "Rec.",
     "empty": "スポットがありません。",
     "walkEstimate": "直線距離による推定",
     "loadErrorTitle": "おっと、エラーが発生しました...",

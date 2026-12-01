@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, CircleCheckBig, Footprints, Heart, MapPin, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
+import { Check, ChevronDown, CircleCheckBig, Footprints, Heart, MapPin, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useKategori, usePOI } from '../api/hooks'
+import { useKategori, useNarasi, usePOI } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { SportShoeIcon } from '../components/icons/SportShoeIcon'
@@ -12,18 +12,22 @@ import { LANGUAGES, useI18n } from '../i18n'
 import { distanceMeters, formatDistance, nearestPOIs } from '../utils/distance'
 import { progressPhases, routeEstimate, topPopular } from '../utils/home'
 
-function Meta({ poi, distanceM, showLikes = true }: { poi: POI; distanceM: number; showLikes?: boolean }) {
+function Meta({ poi, distanceM, showLikes = true, showDistance = true }: { poi: POI; distanceM: number; showLikes?: boolean; showDistance?: boolean }) {
   const { t } = useI18n()
   return (
-    <div className="flex items-center gap-3 text-xs text-muted">
-      <span className="flex items-center gap-1">
-        <RouteIcon size={14} aria-hidden="true" />
-        {formatDistance(distanceM)}
-      </span>
-      <span className="flex items-center gap-1" title={t('home.walkEstimate')}>
-        <Timer size={14} aria-hidden="true" />
-        {Math.max(1, Math.round(distanceM / 1.25 / 60))} m
-      </span>
+    <div className="flex items-center gap-[5px] text-xs font-medium text-muted">
+      {showDistance && (
+        <span className="flex items-center gap-[5px]">
+          <RouteIcon size={16} aria-hidden="true" />
+          {formatDistance(distanceM)}
+        </span>
+      )}
+      {showDistance && (
+        <span className="flex items-center gap-[5px]" title={t('home.walkEstimate')}>
+          <Timer size={16} aria-hidden="true" />
+          {Math.max(1, Math.round(distanceM / 1.25 / 60))} m
+        </span>
+      )}
       {showLikes && (
         <span className="flex items-center gap-1">
           <Heart size={14} aria-hidden="true" />
@@ -146,6 +150,67 @@ function ErrorCard({ kind, onRetry }: { kind: 'network' | 'server' | 'generic'; 
         {t('common.retry')}
       </button>
     </div>
+  )
+}
+
+function RecommendedCard({
+  poi,
+  distanceM,
+  mapTo,
+  snapClass,
+}: {
+  poi: POI
+  distanceM: number
+  mapTo: string
+  snapClass: string
+}) {
+  const { t, lang } = useI18n()
+  const { data: narasi, isPending } = useNarasi(poi.identifier, lang)
+
+  return (
+    <article className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 rounded-card border border-line bg-white p-[15px] ${snapClass}`}>
+      {poi.galeri_urls[0] ? (
+        <img
+          src={poi.galeri_urls[0]}
+          alt=""
+          className="h-[200px] w-full rounded-[14px] object-cover"
+        />
+      ) : (
+        <div className="h-[200px] w-full rounded-[14px] bg-[#BB2222]" aria-hidden="true" />
+      )}
+      <div className="mt-[10px] flex flex-col gap-[10px]">
+        <h3 className="truncate font-heading text-base font-medium text-ink">{poi.nama}</h3>
+        <div className="flex items-center justify-between gap-[10px]">
+          <p className="font-heading text-sm font-medium text-ink">{poi.kategori.nama}</p>
+          <Meta poi={poi} distanceM={distanceM} showLikes={false} />
+        </div>
+        {isPending ? (
+          <div className="flex flex-col gap-[5px]" aria-hidden="true">
+            <Sk className="h-[12px] w-full" />
+            <Sk className="h-[12px] w-full" />
+            <Sk className="h-[12px] w-full" />
+            <Sk className="h-[12px] w-[60%]" />
+          </div>
+        ) : narasi?.teks_narasi ? (
+          <p className="line-clamp-4 text-justify font-heading text-xs font-medium text-muted">
+            {narasi.teks_narasi}
+          </p>
+        ) : null}
+        <div className="flex items-center justify-between gap-[10px]">
+          <Link
+            to={mapTo}
+            className="flex h-[35px] items-center justify-center gap-[7.5px] whitespace-nowrap rounded-[14px] border border-line bg-accent-soft px-[12.5px] font-heading text-sm font-medium text-ink"
+          >
+            <MapPinned size={20} aria-hidden="true" />
+            {t('home.seeOnMap')}
+          </Link>
+          <span className="flex items-center gap-[5px] font-heading text-xs font-medium text-ink">
+            <ThumbsUp size={16} aria-hidden="true" />
+            {t('home.recommendedShort')}
+          </span>
+        </div>
+      </div>
+    </article>
   )
 }
 
@@ -425,7 +490,7 @@ export function HomePage() {
                         to={`/poi/${poi.identifier}`}
                         className="flex h-[44px] items-center gap-[10px] bg-white px-[10px]"
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft font-heading text-base font-medium text-ink">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft font-heading text-sm font-medium text-ink">
                           {index + 1}
                         </span>
                         <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium text-ink">
@@ -463,46 +528,21 @@ export function HomePage() {
 
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.recommended')} action={t('home.seeAll')} />
-          <div className="flex gap-[10px] overflow-x-auto px-[15px] pb-2">
-            {recommended.map((poi) => (
-              <article
+          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2">
+            {recommended.map((poi, index) => (
+              <RecommendedCard
                 key={poi.identifier}
-                className="min-w-[355px] max-w-[355px] shrink-0 rounded-card border border-line bg-white p-[15px]"
-              >
-                <div className="h-[200px] rounded-[14px] bg-accent-soft" aria-hidden="true" />
-                <div className="mt-[10px] flex flex-col gap-[10px]">
-                  <div>
-                    <h3 className="truncate font-heading text-base text-ink">{poi.nama}</h3>
-                    <p className="text-sm text-ink">{poi.kategori.nama}</p>
-                    <Meta poi={poi} distanceM={distanceFor(poi)} />
-                  </div>
-                  {typeof poi.metadata.deskripsi === 'string' && (
-                    <p className="line-clamp-4 text-justify text-xs text-muted">
-                      {poi.metadata.deskripsi}
-                    </p>
-                  )}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-[5px]">
-                      <Link
-                        to={`/map?poi=${nearby[0]?.identifier || poi.identifier},${poi.identifier}`}
-                        className="rounded-[50px] bg-accent-soft px-3 py-2 font-heading text-sm text-ink"
-                      >
-                        {t('home.seeOnMap')}
-                      </Link>
-                      <Link
-                        to={`/poi/${poi.identifier}`}
-                        className="font-heading text-sm text-ink"
-                      >
-                        {t('home.detail')}
-                      </Link>
-                    </div>
-                    <span className="flex items-center gap-1 text-xs text-ink">
-                      <Heart size={14} aria-hidden="true" />
-                      {poi.like_count}
-                    </span>
-                  </div>
-                </div>
-              </article>
+                poi={poi}
+                distanceM={distanceFor(poi)}
+                mapTo={`/map?poi=${nearby[0]?.identifier || poi.identifier},${poi.identifier}`}
+                snapClass={
+                  index === 0
+                    ? 'snap-start'
+                    : index === recommended.length - 1
+                      ? 'snap-end'
+                      : 'snap-center'
+                }
+              />
             ))}
           </div>
         </section>
@@ -523,7 +563,7 @@ export function HomePage() {
                   <div className="absolute inset-x-0 bottom-0 flex h-[115px] flex-col justify-end gap-[10px] bg-[#EFEDE9] px-5 py-[10px]">
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-ink">{poi.kategori.nama}</span>
-                      <Meta poi={poi} distanceM={distanceFor(poi)} />
+                      <Meta poi={poi} distanceM={distanceFor(poi)} showDistance={false} />
                     </div>
                     <h3 className="line-clamp-2 font-heading text-xl text-ink">{poi.nama}</h3>
                   </div>

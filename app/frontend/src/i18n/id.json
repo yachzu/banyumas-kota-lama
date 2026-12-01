@@ -30,6 +30,7 @@
     "categories": "Kategori",
     "nearby": "Situs terdekat",
     "recommended": "Rekomendasi situs",
+    "recommendedShort": "Rec.",
     "empty": "Belum ada POI.",
     "walkEstimate": "Estimasi berdasarkan jarak lurus",
     "loadErrorTitle": "Uh oh, ada kesalahan...",

@@ -30,6 +30,7 @@
     "categories": "Categories",
     "nearby": "Nearby sites",
     "recommended": "Recommended sites",
+    "recommendedShort": "Rec.",
     "empty": "No sites yet.",
     "walkEstimate": "Estimate based on straight-line distance",
     "loadErrorTitle": "Uh oh, something went wrong...",
