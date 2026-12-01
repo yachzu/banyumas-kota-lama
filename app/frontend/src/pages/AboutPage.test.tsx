@@ -64,6 +64,16 @@ describe('AboutPage', () => {
     expect(screen.getAllByRole('separator')).toHaveLength(1)
   })
 
+  it('menampilkan chevron bahasa mengarah kanan seperti chevron FAQ', () => {
+    renderPage()
+
+    const trigger = screen.getByLabelText('Bahasa')
+    const chevron = trigger.querySelector('svg')?.getAttribute('class')
+
+    expect(chevron).toContain('lucide-chevron-right')
+    expect(chevron).toContain('group-open:rotate-90')
+  })
+
   it('mengganti tema lewat tombol di header', () => {
     renderPage()
 

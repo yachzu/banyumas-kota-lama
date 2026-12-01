@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Moon, Sun } from 'lucide-react'
+import { Check, ChevronRight, Moon, Sun } from 'lucide-react'
 import { BottomNav } from '../components/BottomNav'
 import { useTheme } from '../hooks/useTheme'
 import { LANGUAGES, useI18n } from '../i18n'
@@ -41,9 +41,9 @@ export function AboutPage() {
                 <span className="font-heading text-base font-medium leading-none text-ink">
                   {lang.toUpperCase()}
                 </span>
-                <ChevronDown
+                <ChevronRight
                   size={16}
-                  className="text-muted motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-180"
+                  className="text-muted motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-90"
                   aria-hidden="true"
                 />
               </summary>
