@@ -70,20 +70,27 @@ export function AboutPage() {
               className="flex h-[38px] w-[38px] items-center justify-center rounded-pill border border-line bg-surface"
             >
               <span className="relative block h-5 w-5">
+                {/* ponytail: key on theme remounts the icon so the spin replays on every toggle. */}
                 <Sun
+                  key={`sun-${theme}`}
                   size={20}
                   strokeWidth={2}
                   aria-hidden="true"
-                  className={`absolute inset-0 text-ink motion-safe:transition-[opacity,transform] motion-safe:duration-150 ${
-                    theme === 'dark' ? 'rotate-90 opacity-0' : 'rotate-0 opacity-100'
+                  className={`absolute inset-0 text-ink motion-safe:transition-opacity motion-safe:duration-150 ${
+                    theme === 'dark'
+                      ? 'opacity-0'
+                      : 'opacity-100 motion-safe:animate-[spin_300ms_ease-out]'
                   }`}
                 />
                 <Moon
+                  key={`moon-${theme}`}
                   size={20}
                   strokeWidth={2}
                   aria-hidden="true"
-                  className={`absolute inset-0 text-ink motion-safe:transition-[opacity,transform] motion-safe:duration-150 ${
-                    theme === 'dark' ? 'rotate-0 opacity-100' : '-rotate-90 opacity-0'
+                  className={`absolute inset-0 text-ink motion-safe:transition-opacity motion-safe:duration-150 ${
+                    theme === 'dark'
+                      ? 'opacity-100 motion-safe:animate-[spin_300ms_ease-out]'
+                      : 'opacity-0'
                   }`}
                 />
               </span>
