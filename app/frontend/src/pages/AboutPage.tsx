@@ -22,7 +22,7 @@ export function AboutPage() {
 
           <div className="flex items-center gap-[10px]">
             {/* ponytail: <details> handles the language menu without extra state. */}
-            <details className="relative">
+            <details className="group relative">
               <summary
                 aria-label={t('about.language')}
                 className="flex h-[38px] cursor-pointer list-none items-center gap-[5px] rounded-pill border border-line bg-surface pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden"
@@ -35,7 +35,11 @@ export function AboutPage() {
                 <span className="font-heading text-base font-medium leading-none text-ink">
                   {lang.toUpperCase()}
                 </span>
-                <ChevronDown size={16} className="text-muted" aria-hidden="true" />
+                <ChevronDown
+                  size={16}
+                  className="text-muted motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-180"
+                  aria-hidden="true"
+                />
               </summary>
               <div className="absolute right-0 top-[44px] z-10 flex w-max max-w-[calc(100vw-60px)] flex-col rounded-card border border-line bg-surface p-[10px] shadow-lg">
                 {LANGUAGES.map((item) => (
@@ -65,11 +69,24 @@ export function AboutPage() {
               aria-label={t('about.theme')}
               className="flex h-[38px] w-[38px] items-center justify-center rounded-pill border border-line bg-surface"
             >
-              {theme === 'dark' ? (
-                <Moon size={20} strokeWidth={2} className="text-ink" aria-hidden="true" />
-              ) : (
-                <Sun size={20} strokeWidth={2} className="text-ink" aria-hidden="true" />
-              )}
+              <span className="relative block h-5 w-5">
+                <Sun
+                  size={20}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className={`absolute inset-0 text-ink motion-safe:transition-[opacity,transform] motion-safe:duration-150 ${
+                    theme === 'dark' ? 'rotate-90 opacity-0' : 'rotate-0 opacity-100'
+                  }`}
+                />
+                <Moon
+                  size={20}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                  className={`absolute inset-0 text-ink motion-safe:transition-[opacity,transform] motion-safe:duration-150 ${
+                    theme === 'dark' ? 'rotate-0 opacity-100' : '-rotate-90 opacity-0'
+                  }`}
+                />
+              </span>
             </button>
           </div>
         </header>
@@ -106,14 +123,24 @@ export function AboutPage() {
                         <ChevronRight size={20} className="shrink-0 text-ink" aria-hidden="true" />
                       )}
                     </button>
-                    {open && (
-                      <>
+                    {/* ponytail: panel stays mounted; grid rows 0fr→1fr gives the slide without exit timers. */}
+                    <div
+                      aria-hidden={!open}
+                      className={`grid motion-safe:transition-[grid-template-rows] motion-safe:duration-200 ${
+                        open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                      }`}
+                    >
+                      <div
+                        className={`min-h-0 overflow-hidden motion-safe:transition-opacity motion-safe:duration-200 ${
+                          open ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      >
                         <hr className="mt-[10px] border-t border-line" />
                         <p className="mt-[10px] font-heading text-xs font-medium leading-5 text-muted">
                           {item.answer}
                         </p>
-                      </>
-                    )}
+                      </div>
+                    </div>
                   </div>
                 )
               })}

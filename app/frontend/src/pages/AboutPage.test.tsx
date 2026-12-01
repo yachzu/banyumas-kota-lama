@@ -40,14 +40,17 @@ describe('AboutPage', () => {
     const firstAnswer =
       'Buka tab Peta untuk melihat seluruh situs sejarah. Ketuk marker untuk membuka ringkasan, lalu pilih halaman detail atau rute jalan kaki.'
 
+    const answer = screen.getByText(firstAnswer)
+    const panel = answer.closest('[aria-hidden]')
+
     expect(first).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText(firstAnswer)).not.toBeInTheDocument()
+    expect(panel).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByRole('separator')).not.toBeInTheDocument()
 
     fireEvent.click(first)
 
     expect(first).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText(firstAnswer)).toBeInTheDocument()
+    expect(panel).toHaveAttribute('aria-hidden', 'false')
     expect(screen.getByRole('separator')).toBeInTheDocument()
 
     const second = screen.getByRole('button', { name: /Bagaimana cara memindai kode QR\?/ })
@@ -55,7 +58,7 @@ describe('AboutPage', () => {
 
     expect(second).toHaveAttribute('aria-expanded', 'true')
     expect(first).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText(firstAnswer)).not.toBeInTheDocument()
+    expect(panel).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getAllByRole('separator')).toHaveLength(1)
   })
 
