@@ -8,6 +8,12 @@ export function AboutPage() {
   const { lang, setLang, t } = useI18n()
   const { theme, toggle } = useTheme()
   const [openFaq, setOpenFaq] = useState(-1)
+  const [spinCount, setSpinCount] = useState(0)
+
+  const toggleTheme = () => {
+    toggle()
+    setSpinCount((count) => count + 1)
+  }
 
   const faqs = [1, 2, 3, 4].map((n) => ({
     question: t(`about.faq${n}`),
@@ -65,31 +71,31 @@ export function AboutPage() {
 
             <button
               type="button"
-              onClick={toggle}
+              onClick={toggleTheme}
               aria-label={t('about.theme')}
               className="flex h-[38px] w-[38px] items-center justify-center rounded-pill border border-line bg-surface"
             >
               <span className="relative block h-5 w-5">
-                {/* ponytail: key on theme remounts the icon so the spin replays on every toggle. */}
+                {/* ponytail: counter starts at 0 so the spin only replays after a click. */}
                 <Sun
-                  key={`sun-${theme}`}
+                  key={`sun-${spinCount}`}
                   size={20}
                   strokeWidth={2}
                   aria-hidden="true"
                   className={`absolute inset-0 text-ink motion-safe:transition-opacity motion-safe:duration-150 ${
                     theme === 'dark'
                       ? 'opacity-0'
-                      : 'opacity-100 motion-safe:animate-[spin_300ms_ease-out]'
+                      : `opacity-100 ${spinCount > 0 ? 'motion-safe:animate-[spin_300ms_ease-out]' : ''}`
                   }`}
                 />
                 <Moon
-                  key={`moon-${theme}`}
+                  key={`moon-${spinCount}`}
                   size={20}
                   strokeWidth={2}
                   aria-hidden="true"
                   className={`absolute inset-0 text-ink motion-safe:transition-opacity motion-safe:duration-150 ${
                     theme === 'dark'
-                      ? 'opacity-100 motion-safe:animate-[spin_300ms_ease-out]'
+                      ? `opacity-100 ${spinCount > 0 ? 'motion-safe:animate-[spin_300ms_ease-out]' : ''}`
                       : 'opacity-0'
                   }`}
                 />

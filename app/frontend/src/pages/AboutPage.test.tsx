@@ -71,6 +71,16 @@ describe('AboutPage', () => {
     expect(localStorage.getItem('themePreference')).toBe('dark')
   })
 
+  it('memutar ikon tema hanya setelah tombol ditekan', () => {
+    renderPage()
+
+    expect(document.querySelector('svg.lucide-sun')?.getAttribute('class')).not.toContain('animate-')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tema' }))
+
+    expect(document.querySelector('svg.lucide-moon')?.getAttribute('class')).toContain('animate-')
+  })
+
   it('mengganti bahasa lewat dropdown tanpa meninggalkan halaman', () => {
     renderPage()
 
