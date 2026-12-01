@@ -26,7 +26,7 @@ export function BottomNav() {
             key={item.path}
             to={item.path}
             aria-current={active ? 'page' : undefined}
-            className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${
+            className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs transition-colors duration-150 ${
               active ? 'text-accent' : 'text-ink'
             }`}
           >

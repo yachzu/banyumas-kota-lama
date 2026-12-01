@@ -245,7 +245,7 @@ export function HomePage() {
           style={{ boxShadow: '0 4px 4px 0 rgba(0,0,0,0.25)' }}
         >
           {/* ponytail: <details> cukup untuk buka/tutup pilihan bahasa, tanpa state. */}
-          <details ref={langMenu} className="relative self-end">
+          <details ref={langMenu} className="relative self-end animate-hero-fade-up-delayed">
             <summary
               aria-label={t('about.language')}
               className="flex h-[30px] cursor-pointer list-none items-center gap-[5px] rounded-[100px] border border-line bg-accent-soft pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden"
@@ -282,7 +282,7 @@ export function HomePage() {
               ))}
             </div>
           </details>
-          <div className="flex flex-col gap-[15px]">
+          <div className="flex flex-col gap-[15px] animate-hero-fade-up">
             <h1 className="font-heading text-[24px] font-bold text-ink">{t(`home.${greeting}`)}</h1>
             <p className="font-heading text-sm font-medium leading-[17px] text-ink">
               {t('home.heroSubtitle')}
@@ -295,7 +295,7 @@ export function HomePage() {
         ) : queryError ? (
           <ErrorCard kind={errorKind} onRetry={retryData} />
         ) : (
-          <>
+          <div className="motion-safe:animate-[fade-in_200ms_ease-out]">
         <section className="mx-[15px] mt-5 rounded-card border border-line bg-white p-[15px]">
           <div className="flex items-center justify-between">
             <p className="font-heading text-base font-medium text-ink">{t('home.visited')}</p>
@@ -320,7 +320,7 @@ export function HomePage() {
                       {Array.from({ length: size }, (_, dot) => (
                         <span
                           key={dot}
-                          className={`h-[14px] w-4 rounded-[100px] ${
+                          className={`h-[14px] w-4 rounded-[100px] transition-colors duration-300 ${
                             dot < phaseFilled[index] ? 'bg-accent' : 'bg-[#D8DFDC]'
                           }`}
                         />
@@ -346,7 +346,7 @@ export function HomePage() {
         </section>
 
         {geo.error && (
-          <div className="mx-[15px] mt-5 flex flex-col items-center gap-[5px] rounded-card border border-line bg-surface p-[10px] text-center">
+          <div className="mx-[15px] mt-5 flex animate-fade-in-150 flex-col items-center gap-[5px] rounded-card border border-line bg-surface p-[10px] text-center">
             <TriangleAlert size={24} strokeWidth={2} className="text-danger" aria-hidden="true" />
             <p className="font-heading text-base font-medium text-balance text-ink">{t('home.locationDenied')}</p>
             <p className="max-w-[350px] font-heading text-xs font-medium leading-[14px] text-balance text-muted">
@@ -532,7 +532,7 @@ export function HomePage() {
             ))}
           </div>
         </section>
-          </>
+          </div>
         )}
       </div>
       <BottomNav />
