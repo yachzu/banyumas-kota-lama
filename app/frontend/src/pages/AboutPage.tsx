@@ -32,9 +32,15 @@ export function AboutPage() {
     setSpinCount((count) => count + 1)
   }
 
-  const faqs = [1, 2, 3, 4].map((n) => ({
+  const faqs = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
     question: t(`about.faq${n}`),
     answer: t(`about.faq${n}Answer`),
+  }))
+
+  const steps = [1, 2, 3].map((n) => ({
+    number: n,
+    title: t(`about.step${n}Title`),
+    description: t(`about.step${n}Description`),
   }))
 
   return (
@@ -182,18 +188,18 @@ export function AboutPage() {
           <section className="flex flex-col gap-5">
             <h2 className="font-heading text-base font-medium text-ink">{t('about.how')}</h2>
             <div className="flex flex-col gap-[10px]">
-              {[0, 1, 2].map((step) => (
+              {steps.map((step) => (
                 <div
-                  key={step}
+                  key={step.number}
                   className="flex items-center gap-[10px] rounded-card border border-line bg-surface py-[15px] pr-5 pl-0"
                 >
                   <span className="flex h-[35px] w-[35px] shrink-0 items-center justify-center rounded-l-none rounded-r-full bg-accent-soft font-heading text-sm font-bold text-ink">
-                    1
+                    {step.number}
                   </span>
                   <div className="flex flex-col gap-[5px]">
-                    <p className="font-heading text-sm font-medium text-ink">{t('about.stepTitle')}</p>
+                    <p className="font-heading text-sm font-medium text-ink">{step.title}</p>
                     <p className="font-heading text-xs font-medium leading-5 text-muted">
-                      {t('about.stepDescription')}
+                      {step.description}
                     </p>
                   </div>
                 </div>
