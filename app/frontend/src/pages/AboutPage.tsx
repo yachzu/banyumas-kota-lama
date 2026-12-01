@@ -7,7 +7,7 @@ import { LANGUAGES, useI18n } from '../i18n'
 export function AboutPage() {
   const { lang, setLang, t } = useI18n()
   const { theme, toggle } = useTheme()
-  const [openFaq, setOpenFaq] = useState(0)
+  const [openFaq, setOpenFaq] = useState(-1)
 
   const faqs = [1, 2, 3, 4].map((n) => ({
     question: t(`about.faq${n}`),
@@ -92,12 +92,12 @@ export function AboutPage() {
               {faqs.map((item, index) => {
                 const open = index === openFaq
                 return (
-                  <div key={item.question} className="overflow-hidden rounded-card border border-line bg-surface">
+                  <div key={item.question} className="rounded-card border border-line bg-surface p-5">
                     <button
                       type="button"
                       aria-expanded={open}
                       onClick={() => setOpenFaq(open ? -1 : index)}
-                      className="flex w-full items-center justify-between gap-[10px] p-5 text-left"
+                      className="flex w-full items-center justify-between gap-[10px] text-left"
                     >
                       <span className="font-heading text-sm font-medium text-ink">{item.question}</span>
                       {open ? (
@@ -107,9 +107,12 @@ export function AboutPage() {
                       )}
                     </button>
                     {open && (
-                      <p className="px-5 pb-5 font-heading text-xs font-medium leading-5 text-muted">
-                        {item.answer}
-                      </p>
+                      <>
+                        <hr className="mt-[10px] border-t border-line" />
+                        <p className="mt-[10px] font-heading text-xs font-medium leading-5 text-muted">
+                          {item.answer}
+                        </p>
+                      </>
                     )}
                   </div>
                 )

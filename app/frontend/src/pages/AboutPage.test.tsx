@@ -28,20 +28,27 @@ describe('AboutPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Tentang', level: 1 })).toBeInTheDocument()
     expect(screen.getByText('Banyumas Kota Lama')).toBeInTheDocument()
-    expect(screen.getByText('Digital Toponymy Heritage Trail')).toBeInTheDocument()
+    expect(screen.getByText('Toponimi Digital & Jalur Warisan Budaya')).toBeInTheDocument()
     expect(
       screen.getByText(/Aplikasi ini merupakan bagian dari penelitian toponimi digital/),
     ).toBeInTheDocument()
   })
 
-  it('membuka FAQ pertama dan menutupnya saat FAQ lain dipilih', () => {
+  it('membuka FAQ saat diklik dan menutupnya saat FAQ lain dipilih', () => {
     renderPage()
     const first = screen.getByRole('button', { name: /Bagaimana cara menggunakan peta\?/ })
     const firstAnswer =
       'Buka tab Peta untuk melihat seluruh situs sejarah. Ketuk marker untuk membuka ringkasan, lalu pilih halaman detail atau rute jalan kaki.'
 
+    expect(first).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(firstAnswer)).not.toBeInTheDocument()
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+
+    fireEvent.click(first)
+
     expect(first).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText(firstAnswer)).toBeInTheDocument()
+    expect(screen.getByRole('separator')).toBeInTheDocument()
 
     const second = screen.getByRole('button', { name: /Bagaimana cara memindai kode QR\?/ })
     fireEvent.click(second)
@@ -49,6 +56,7 @@ describe('AboutPage', () => {
     expect(second).toHaveAttribute('aria-expanded', 'true')
     expect(first).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText(firstAnswer)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('separator')).toHaveLength(1)
   })
 
   it('mengganti tema lewat tombol di header', () => {
@@ -67,6 +75,7 @@ describe('AboutPage', () => {
 
     expect(screen.getByRole('heading', { name: 'User guide' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /How do I use the map\?/ })).toBeInTheDocument()
+    expect(screen.getByText('Digital Toponymy & Cultural Heritage Trail')).toBeInTheDocument()
     expect(screen.getByText('Banyumas Kota Lama')).toBeInTheDocument()
     expect(localStorage.getItem('langPreference')).toBe('en')
   })
