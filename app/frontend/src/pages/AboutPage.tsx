@@ -12,11 +12,19 @@ export function AboutPage() {
   const langMenu = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {
+    const onPointer = (event: PointerEvent) => {
+      const menu = langMenu.current
+      if (menu && !menu.contains(event.target as Node)) menu.open = false
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && langMenu.current) langMenu.current.open = false
     }
+    document.addEventListener('pointerdown', onPointer)
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
   }, [])
 
   const toggleTheme = () => {

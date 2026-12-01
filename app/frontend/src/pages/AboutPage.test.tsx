@@ -79,7 +79,17 @@ describe('AboutPage', () => {
     const menu = screen.getByLabelText('Bahasa').closest('details') as HTMLDetailsElement
 
     menu.open = true
-    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Tema' }), { key: 'Escape' })
+
+    expect(menu.open).toBe(false)
+  })
+
+  it('menutup dropdown bahasa saat klik di luar menu', () => {
+    renderPage()
+    const menu = screen.getByLabelText('Bahasa').closest('details') as HTMLDetailsElement
+
+    menu.open = true
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Tema' }))
 
     expect(menu.open).toBe(false)
   })
