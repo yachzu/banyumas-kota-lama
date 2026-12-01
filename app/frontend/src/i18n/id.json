@@ -24,6 +24,8 @@
     "morning": "Selamat pagi,",
     "afternoon": "Selamat siang,",
     "evening": "Selamat malam,",
+    "sore": "Selamat sore,",
+    "night": "Selamat malam,",
     "locationDenied": "Izin lokasi ditolak",
     "locationHint": "Beberapa fitur mungkin tidak tersedia. Untuk dapat menggunakan fitur aplikasi secara penuh, pengguna disarankan untuk memberikan izin akses lokasi di pengaturan tab browser yang sedang digunakan.",
     "visited": "Situs dikunjungi",

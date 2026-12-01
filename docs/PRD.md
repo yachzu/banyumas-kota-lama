@@ -4,7 +4,7 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 (disinkronkan 30 November 2026) |
+| Tanggal | 16 Agustus 2026 (disinkronkan 1 Desember 2026) |
 | Status | Implemented di branch `development` — menunggu deploy produksi & konten final UNSOED |
 
 ---

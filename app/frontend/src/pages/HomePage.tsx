@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Check, ChevronDown, CircleCheckBig, Footprints, Heart, MapPin, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useKategori, useNarasi, usePOI } from '../api/hooks'
@@ -6,6 +6,7 @@ import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { SportShoeIcon } from '../components/icons/SportShoeIcon'
 import { PoiCard } from '../components/PoiCard'
+import { useGreeting } from '../hooks/useGreeting'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
@@ -226,14 +227,7 @@ export function HomePage() {
   const kategoriQuery = useKategori()
   const { data: poiData } = poiQuery
   const { data: kategoriData } = kategoriQuery
-  const [hour, setHour] = useState(0)
-  useEffect(() => {
-    const update = () => setHour(new Date().getHours())
-    update()
-    const timer = setInterval(update, 60_000)
-    return () => clearInterval(timer)
-  }, [])
-  const greeting = hour < 11 ? 'morning' : hour < 15 ? 'afternoon' : 'evening'
+  const greeting = useGreeting()
   const langMenu = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {

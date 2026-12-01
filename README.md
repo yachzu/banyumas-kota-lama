@@ -3,10 +3,11 @@
 PWA yang menampilkan informasi toponimi/sejarah Kota Lama Banyumas kepada
 wisatawan, diakses melalui kode QR fisik. Fitur: peta Leaflet + OpenStreetMap,
 narasi dan audio guide 4 bahasa (`id`, `en`, `cn`, `jp`), rute jalan kaki via
-OpenRouteService dengan fallback, scanner QR, geofence kunjungan, dan like anonim
-per perangkat (CR-001).
+OpenRouteService dengan fallback, scanner QR, geofence kunjungan, like anonim
+per perangkat (CR-001), sapaan berbasis terbit/terbenam matahari, dan state
+loading/error pada Beranda.
 
-> **Status (30 November 2026):** MVP sudah terimplementasi di branch
+> **Status (1 Desember 2026):** MVP sudah terimplementasi di branch
 > `development`. `main` masih baseline `v1.0.0` dan belum di-merge dari
 > `development`. Yang tertunda: deployment produksi (kredensial Cloudflare &
 > Vercel) dan konten final UNSOED (narasi tervalidasi, audio narator, foto
@@ -34,16 +35,17 @@ app/
 └── frontend/                   # React 19 + Vite 8 + TypeScript PWA
     ├── src/
     │   ├── api/                # client, types, hooks (TanStack Query)
-    │   ├── components/         # BottomNav, PoiCard, GeofenceToast,
-    │   │   │                   #   DesignOverlay, backgrounds/
+    │   ├── components/         # BottomNav, PoiCard, GeofenceToast, DesignOverlay,
+    │   │   │                   #   icons/SportShoeIcon, backgrounds/
     │   │   └── backgrounds/    # Topography (WebGL via ogl)
-    │   ├── hooks/              # useGeolocation, useGeofence, useTheme
-    │   ├── i18n/               # id, en, cn, jp + helper t()
+    │   ├── hooks/              # useGeolocation, useGeofence, useGreeting, useTheme,
+    │   │                       #   useVisited
+    │   ├── i18n/               # id, en, cn, jp + helper t() + index.test.ts
     │   ├── pages/              # Onboarding, Home, Map, Scan, Spot,
     │   │                       #   About, PoiDetail
     │   ├── styles/             # tokens.css
     │   ├── test/               # setup vitest
-    │   ├── utils/              # distance, geofence, home, visitor, visits
+    │   ├── utils/              # distance, geofence, home, sun, visitor, visits (+ test)
     │   └── App.tsx, main.tsx, index.css
     └── public/assets/          # audio/<identifier>/, boundaries/, flags/, logo/
 content/                        # narasi, coordinates.json, boundary GeoJSON,
@@ -83,6 +85,11 @@ npm run dev
 ```
 
 Tanpa `ORS_API_KEY`, endpoint rute otomatis memakai OSRM lalu garis lurus.
+
+Flag khusus dev (hanya aktif saat `import.meta.env.DEV`):
+`/home?state=network|server|generic|loading` menyimulasikan error/skeleton, dan
+`/home?preview=truncate` mengganti nama POI pertama di kartu populer dengan nama
+panjang untuk mengecek `line-clamp`.
 
 ## Test
 

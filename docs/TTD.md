@@ -4,7 +4,7 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 (disinkronkan 30 November 2026) |
+| Tanggal | 16 Agustus 2026 (disinkronkan 1 Desember 2026) |
 | Referensi | PRD.md v1.0, AGENTS.md v1.0 |
 | Status | Implemented di branch `development` — menunggu deploy produksi & konten final UNSOED |
 
@@ -118,6 +118,7 @@ poi_like
 
 | ID | Method | Endpoint | Deskripsi |
 |---|---|---|---|
+| API-000 | GET | `/health` | Health check; response `{"status":"ok"}` (tanpa envelope) |
 | API-001 | GET | `/api/v1/poi` | List seluruh POI (bisa difilter `?kategori_id=`) |
 | API-002 | GET | `/api/v1/poi/:identifier` | Detail satu POI berdasarkan slug/identifier (dipakai dari QR) |
 | API-003 | GET | `/api/v1/poi/:identifier/narasi?lang=id\|en\|cn\|jp` | Narasi + audio_url sesuai bahasa. Fallback: bahasa diminta → `en` → `id`; `lang` default `id`; 404 hanya jika POI tidak ada |

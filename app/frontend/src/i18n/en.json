@@ -24,6 +24,8 @@
     "morning": "Good morning,",
     "afternoon": "Good afternoon,",
     "evening": "Good evening,",
+    "sore": "Good late afternoon,",
+    "night": "Good evening,",
     "locationDenied": "Location denied",
     "locationHint": "Some features may be unavailable. To use the app fully, users are advised to grant location access in the settings of the browser tab being used.",
     "visited": "Sites visited",

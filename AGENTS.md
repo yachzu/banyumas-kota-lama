@@ -4,7 +4,7 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 30 November 2026 (terakhir disinkronkan dengan kode) |
+| Tanggal | 1 Desember 2026 (terakhir disinkronkan dengan kode) |
 | Tujuan | Konteks wajib dibaca AI agent sebelum membantu development |
 | Status | MVP terimplementasi di branch `development`; menunggu deploy produksi & konten final UNSOED |
 

@@ -4,7 +4,7 @@
 |---|---|
 | Berlaku untuk | Repo `banyumas-kota-tua` |
 | Sumber kebenaran | Satu repo. Environment dipisah lewat branch + platform, bukan repo terpisah |
-| Status terkini (30 Nov 2026) | Branch kerja aktif: `development` (MVP terimplementasi). `main` = baseline rilis `v1.0.0`, belum di-merge. Deploy produksi tertunda |
+| Status terkini (1 Des 2026) | Branch kerja aktif: `development` (MVP terimplementasi). `main` = baseline rilis `v1.0.0`, belum di-merge. Deploy produksi tertunda |
 
 ## 1. Prinsip
 
@@ -52,8 +52,8 @@ bukti commit mana yang jalan di production.
 2. Commit kecil dengan Conventional Commits: `feat(spot): tambah filter kategori`,
    `fix(map): perbaiki drawer saat geofence`.
 3. Push, buka PR ke `development`.
-4. CI wajib hijau: lint, unit test, build. E2E dijalankan pada PR yang menyentuh
-   frontend.
+4. CI wajib hijau: lint, unit test, build. Belum ada E2E otomatis; pengecekan UI
+   untuk PR frontend saat ini dilakukan manual.
 5. Review minimal 1 orang, lalu squash-merge.
 6. Rilis: PR `development` → `main`, tag `vX.Y.Z`, deploy dari tag.
 7. Hapus branch fitur setelah merge.
