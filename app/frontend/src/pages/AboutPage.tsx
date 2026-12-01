@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { Check, ChevronDown, ChevronRight, Moon, Sun } from 'lucide-react'
 import { BottomNav } from '../components/BottomNav'
 import { useTheme } from '../hooks/useTheme'
 import { LANGUAGES, useI18n } from '../i18n'
@@ -5,58 +7,140 @@ import { LANGUAGES, useI18n } from '../i18n'
 export function AboutPage() {
   const { lang, setLang, t } = useI18n()
   const { theme, toggle } = useTheme()
+  const [openFaq, setOpenFaq] = useState(0)
+
+  const faqs = [1, 2, 3, 4].map((n) => ({
+    question: t(`about.faq${n}`),
+    answer: t(`about.faq${n}Answer`),
+  }))
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <div className="mx-auto w-full max-w-[800px] flex-1 px-4 pb-6">
-        <h1 className="mt-6 font-heading text-2xl font-semibold">{t('about.title')}</h1>
+    <div className="flex min-h-dvh flex-col bg-surface-raised">
+      <div className="mx-auto w-full max-w-[800px] flex-1 pb-[15px]">
+        <header className="flex h-[75px] items-center justify-between rounded-b-[30px] bg-accent px-5">
+          <h1 className="font-heading text-[20px] font-medium text-ink">{t('about.title')}</h1>
 
-        <section className="mt-6">
-          <h2 className="font-heading text-sm font-semibold">{t('about.appInfo')}</h2>
-          <p className="mt-2 text-sm text-muted">{t('about.appText')}</p>
-        </section>
-
-        <section className="mt-6">
-          <h2 className="font-heading text-sm font-semibold">{t('about.language')}</h2>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {LANGUAGES.map((item) => (
-              <button
-                key={item.code}
-                type="button"
-                onClick={() => setLang(item.code)}
-                className={`flex items-center gap-2 rounded-control border px-3 py-2 text-sm ${
-                  item.code === lang ? 'border-accent bg-accent-soft' : 'border-line'
-                }`}
+          <div className="flex items-center gap-[10px]">
+            {/* ponytail: <details> handles the language menu without extra state. */}
+            <details className="relative">
+              <summary
+                aria-label={t('about.language')}
+                className="flex h-[38px] cursor-pointer list-none items-center gap-[5px] rounded-pill border border-line bg-surface pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden"
               >
-                <img src={item.flag} alt="" className="h-3 w-5" />
-                {item.label}
-              </button>
-            ))}
+                <img
+                  src={LANGUAGES.find((item) => item.code === lang)?.flag}
+                  alt=""
+                  className="h-[18px] w-6 rounded-sm border border-line object-cover"
+                />
+                <span className="font-heading text-base font-medium leading-none text-ink">
+                  {lang.toUpperCase()}
+                </span>
+                <ChevronDown size={16} className="text-muted" aria-hidden="true" />
+              </summary>
+              <div className="absolute right-0 top-[44px] z-10 flex w-max max-w-[calc(100vw-60px)] flex-col rounded-card border border-line bg-surface p-[10px] shadow-lg">
+                {LANGUAGES.map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    aria-pressed={item.code === lang}
+                    onClick={(event) => {
+                      setLang(item.code)
+                      event.currentTarget.closest('details')?.removeAttribute('open')
+                    }}
+                    className={`flex h-[39px] items-center gap-[10px] rounded-control p-[10px] text-left font-heading text-sm font-medium text-ink ${
+                      item.code === lang ? 'bg-surface-raised' : ''
+                    }`}
+                  >
+                    <img src={item.flag} alt="" className="h-[18px] w-6 rounded-sm border border-line object-cover" />
+                    <span className="whitespace-nowrap">{item.label}</span>
+                    {item.code === lang && <Check size={16} className="ml-auto text-muted" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+            </details>
+
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={t('about.theme')}
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-pill border border-line bg-surface"
+            >
+              {theme === 'dark' ? (
+                <Moon size={20} strokeWidth={2} className="text-ink" aria-hidden="true" />
+              ) : (
+                <Sun size={20} strokeWidth={2} className="text-ink" aria-hidden="true" />
+              )}
+            </button>
           </div>
-        </section>
+        </header>
 
-        <section className="mt-6">
-          <h2 className="font-heading text-sm font-semibold">{t('about.theme')}</h2>
-          <button
-            type="button"
-            onClick={toggle}
-            className="mt-2 flex w-full items-center justify-between rounded-control border border-line px-4 py-3 text-sm"
-          >
-            <span>{theme === 'dark' ? t('about.dark') : t('about.light')}</span>
-            <span className="rounded-pill bg-accent-soft px-3 py-1 text-xs">◐</span>
-          </button>
-        </section>
+        <div className="flex flex-col gap-5 px-[15px] pt-5">
+          <section className="flex flex-col gap-5">
+            <h2 className="font-heading text-base font-medium text-ink">{t('about.appInfo')}</h2>
+            <div className="flex flex-col gap-[10px] rounded-card border border-line bg-surface p-5 text-center">
+              <p className="font-heading text-base font-semibold text-ink">{t('about.appTitle')}</p>
+              <p className="font-heading text-sm font-medium text-ink">{t('about.appSubtitle')}</p>
+              <p className="text-justify font-heading text-xs font-medium leading-5 text-muted">
+                {t('about.appText')}
+              </p>
+            </div>
+          </section>
 
-        <section className="mt-6">
-          <h2 className="font-heading text-sm font-semibold">{t('about.guide')}</h2>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted">
-            <li>{t('onboarding.description')}</li>
-            <li>{t('scan.ask')}</li>
-            <li>{t('map.noRoute')}</li>
-          </ol>
-        </section>
+          <section className="flex flex-col gap-5">
+            <h2 className="font-heading text-base font-medium text-ink">{t('about.guide')}</h2>
+            <div className="flex flex-col gap-[10px]">
+              {faqs.map((item, index) => {
+                const open = index === openFaq
+                return (
+                  <div key={item.question} className="overflow-hidden rounded-card border border-line bg-surface">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpenFaq(open ? -1 : index)}
+                      className="flex w-full items-center justify-between gap-[10px] p-5 text-left"
+                    >
+                      <span className="font-heading text-sm font-medium text-ink">{item.question}</span>
+                      {open ? (
+                        <ChevronDown size={20} className="shrink-0 text-ink" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight size={20} className="shrink-0 text-ink" aria-hidden="true" />
+                      )}
+                    </button>
+                    {open && (
+                      <p className="px-5 pb-5 font-heading text-xs font-medium leading-5 text-muted">
+                        {item.answer}
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </section>
 
-        <p className="mt-8 text-xs text-muted">{t('about.credits')}</p>
+          <section className="flex flex-col gap-5">
+            <h2 className="font-heading text-base font-medium text-ink">{t('about.how')}</h2>
+            <div className="flex flex-col gap-[10px]">
+              {[0, 1, 2].map((step) => (
+                <div
+                  key={step}
+                  className="flex items-center gap-[10px] rounded-card border border-line bg-surface py-[15px] pr-5 pl-px"
+                >
+                  <span className="flex h-[35px] w-[35px] shrink-0 items-center justify-center rounded-l-none rounded-r-full bg-accent-soft font-heading text-sm font-bold text-ink">
+                    1
+                  </span>
+                  <div className="flex flex-col gap-[5px]">
+                    <p className="font-heading text-sm font-medium text-ink">{t('about.stepTitle')}</p>
+                    <p className="font-heading text-xs font-medium leading-5 text-muted">
+                      {t('about.stepDescription')}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <p className="text-center font-heading text-xs font-medium text-muted">{t('about.credits')}</p>
+        </div>
       </div>
       <BottomNav />
     </div>

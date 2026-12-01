@@ -1,0 +1,84 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { I18nProvider } from '../i18n'
+import { AboutPage } from './AboutPage'
+
+function renderPage() {
+  localStorage.clear()
+  document.documentElement.dataset.theme = 'light'
+  return render(
+    <MemoryRouter>
+      <I18nProvider>
+        <AboutPage />
+      </I18nProvider>
+    </MemoryRouter>,
+  )
+}
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  document.documentElement.dataset.theme = 'light'
+})
+
+describe('AboutPage', () => {
+  it('menampilkan judul dan kartu identitas aplikasi sesuai frame desain', () => {
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Tentang', level: 1 })).toBeInTheDocument()
+    expect(screen.getByText('Banyumas Kota Lama')).toBeInTheDocument()
+    expect(screen.getByText('Digital Toponymy Heritage Trail')).toBeInTheDocument()
+    expect(
+      screen.getByText(/Aplikasi ini merupakan bagian dari penelitian toponimi digital/),
+    ).toBeInTheDocument()
+  })
+
+  it('membuka FAQ pertama dan menutupnya saat FAQ lain dipilih', () => {
+    renderPage()
+    const first = screen.getByRole('button', { name: /Bagaimana cara menggunakan peta\?/ })
+    const firstAnswer =
+      'Buka tab Peta untuk melihat seluruh situs sejarah. Ketuk marker untuk membuka ringkasan, lalu pilih halaman detail atau rute jalan kaki.'
+
+    expect(first).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(firstAnswer)).toBeInTheDocument()
+
+    const second = screen.getByRole('button', { name: /Bagaimana cara memindai kode QR\?/ })
+    fireEvent.click(second)
+
+    expect(second).toHaveAttribute('aria-expanded', 'true')
+    expect(first).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText(firstAnswer)).not.toBeInTheDocument()
+  })
+
+  it('mengganti tema lewat tombol di header', () => {
+    renderPage()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tema' }))
+
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('themePreference')).toBe('dark')
+  })
+
+  it('mengganti bahasa lewat dropdown tanpa meninggalkan halaman', () => {
+    renderPage()
+
+    fireEvent.click(screen.getByText('English'))
+
+    expect(screen.getByRole('heading', { name: 'User guide' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /How do I use the map\?/ })).toBeInTheDocument()
+    expect(screen.getByText('Banyumas Kota Lama')).toBeInTheDocument()
+    expect(localStorage.getItem('langPreference')).toBe('en')
+  })
+
+  it('menampilkan tiga kartu cara kerja sesuai frame desain (placeholder sengaja diikuti)', () => {
+    renderPage()
+
+    expect(screen.getByRole('heading', { name: 'Cara kerja' })).toBeInTheDocument()
+    expect(screen.getAllByText('Pindai kode QR')).toHaveLength(3)
+    expect(screen.getAllByText('1')).toHaveLength(3)
+    expect(
+      screen.getAllByText('Arahkan kamera ke kode QR di situs untuk membuka halaman detailnya.'),
+    ).toHaveLength(3)
+  })
+})
