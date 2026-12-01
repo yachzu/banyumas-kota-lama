@@ -6,6 +6,7 @@ import '@fontsource-variable/inter/wght.css'
 import '@fontsource-variable/plus-jakarta-sans/wght.css'
 import './index.css'
 import App from './App'
+import { GeoProvider } from './hooks/useGeolocation'
 import { I18nProvider } from './i18n'
 
 // ponytail: tema awal mengikuti sistem, ditimpa pilihan yang tersimpan.
@@ -24,7 +25,9 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <I18nProvider>
-          <App />
+          <GeoProvider>
+            <App />
+          </GeoProvider>
         </I18nProvider>
       </BrowserRouter>
     </QueryClientProvider>
