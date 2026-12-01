@@ -130,11 +130,13 @@ export function AboutPage() {
                       className="flex w-full items-center justify-between gap-[10px] text-left"
                     >
                       <span className="font-heading text-sm font-medium text-ink">{item.question}</span>
-                      {open ? (
-                        <ChevronDown size={20} className="shrink-0 text-ink" aria-hidden="true" />
-                      ) : (
-                        <ChevronRight size={20} className="shrink-0 text-ink" aria-hidden="true" />
-                      )}
+                      <ChevronRight
+                        size={20}
+                        aria-hidden="true"
+                        className={`shrink-0 text-ink motion-safe:transition-transform motion-safe:duration-150 ${
+                          open ? 'rotate-90' : 'rotate-0'
+                        }`}
+                      />
                     </button>
                     {/* ponytail: panel stays mounted; grid rows 0fr→1fr gives the slide without exit timers. */}
                     <div

@@ -46,12 +46,14 @@ describe('AboutPage', () => {
     expect(first).toHaveAttribute('aria-expanded', 'false')
     expect(panel).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    expect(first.querySelector('svg')?.getAttribute('class')).not.toContain('rotate-90')
 
     fireEvent.click(first)
 
     expect(first).toHaveAttribute('aria-expanded', 'true')
     expect(panel).toHaveAttribute('aria-hidden', 'false')
     expect(screen.getByRole('separator')).toBeInTheDocument()
+    expect(first.querySelector('svg')?.getAttribute('class')).toContain('rotate-90')
 
     const second = screen.getByRole('button', { name: /Bagaimana cara memindai kode QR\?/ })
     fireEvent.click(second)
