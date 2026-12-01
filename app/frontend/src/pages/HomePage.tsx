@@ -29,8 +29,8 @@ function Meta({ poi, distanceM, showLikes = true, showDistance = true }: { poi: 
         </span>
       )}
       {showLikes && (
-        <span className="flex items-center gap-1">
-          <Heart size={14} aria-hidden="true" />
+        <span className="flex items-center gap-[5px] text-ink">
+          <Heart size={16} aria-hidden="true" />
           {poi.like_count}
         </span>
       )}
@@ -158,17 +158,22 @@ function RecommendedCard({
   distanceM,
   mapTo,
   snapClass,
+  delayMs,
 }: {
   poi: POI
   distanceM: number
   mapTo: string
   snapClass: string
+  delayMs: number
 }) {
   const { t, lang } = useI18n()
   const { data: narasi, isPending } = useNarasi(poi.identifier, lang)
 
   return (
-    <article className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 rounded-card border border-line bg-white p-[15px] ${snapClass}`}>
+    <article
+      style={{ animationDelay: `${delayMs}ms` }}
+      className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 animate-hero-fade-up rounded-card border border-line bg-white p-[15px] ${snapClass}`}
+    >
       {poi.galeri_urls[0] ? (
         <img
           src={poi.galeri_urls[0]}
@@ -196,7 +201,7 @@ function RecommendedCard({
             {narasi.teks_narasi}
           </p>
         ) : null}
-        <div className="flex items-center justify-between gap-[10px]">
+        <div className="flex items-center justify-between gap-[10px] py-[5px]">
           <Link
             to={mapTo}
             className="flex h-[35px] items-center justify-center gap-[7.5px] whitespace-nowrap rounded-[14px] border border-line bg-accent-soft px-[12.5px] font-heading text-sm font-medium text-ink"
@@ -290,6 +295,21 @@ export function HomePage() {
     : -1
   const phaseLabels = [t('home.phase1'), t('home.phase2'), t('home.phase3')]
   const phaseIcons = [Footprints, SportShoeIcon, Trophy]
+
+  const popularBase = topPopular(pois, 5)
+  // ponytail: dev-only preview untuk mengecek truncate 2 baris di kartu populer.
+  const popular = import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get('preview') === 'truncate' &&
+    popularBase.length
+    ? popularBase.map((poi, index) =>
+        index === 0
+          ? {
+              ...poi,
+              nama: 'Museum Wayang Sendang Mas Banyumas Banyumas Kota Lama Banyumas',
+            }
+          : poi,
+      )
+    : popularBase
 
   const routes = (kategoriData?.data || []).map((kategori) => {
     const inCategory = pois.filter((poi) => poi.kategori.id === kategori.id)
@@ -542,6 +562,7 @@ export function HomePage() {
                       ? 'snap-end'
                       : 'snap-center'
                 }
+                delayMs={Math.min(index, 2) * 40}
               />
             ))}
           </div>
@@ -549,23 +570,42 @@ export function HomePage() {
 
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.popular')} action={t('home.seeAll')} />
-          <div className="flex gap-[10px] overflow-x-auto px-[15px] pb-2">
-            {topPopular(pois, 5).map((poi, index) => (
+          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2">
+            {popular.map((poi, index) => (
               <Link
                 key={poi.identifier}
                 to={`/poi/${poi.identifier}`}
-                className="min-w-[353px] max-w-[353px] shrink-0 overflow-hidden rounded-card bg-accent-soft"
+                style={{ animationDelay: `${Math.min(index, 2) * 40}ms` }}
+                className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 animate-hero-fade-up overflow-hidden rounded-card bg-[#BB2222] ${
+                  index === 0
+                    ? 'snap-start'
+                    : index === popular.length - 1
+                      ? 'snap-end'
+                      : 'snap-center'
+                }`}
               >
                 <div className="relative h-[248px]">
-                  <span className="absolute left-3 top-3 rounded-full bg-white/75 px-2 text-sm font-semibold text-ink">
-                    {index + 1}
-                  </span>
-                  <div className="absolute inset-x-0 bottom-0 flex h-[115px] flex-col justify-end gap-[10px] bg-[#EFEDE9] px-5 py-[10px]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-ink">{poi.kategori.nama}</span>
+                  {poi.galeri_urls[0] && (
+                    <img
+                      src={poi.galeri_urls[0]}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  )}
+                  <div
+                    className="absolute inset-x-0 bottom-0 flex flex-col gap-[5px] px-5 pb-5 pt-[40px]"
+                    style={{
+                      background:
+                        'linear-gradient(to top, rgba(239,237,233,0.25) 0%, rgba(239,237,233,0.25) 70%, rgba(239,237,233,0) 100%)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-[10px]">
+                      <span className="font-heading text-sm font-medium text-ink">{poi.kategori.nama}</span>
                       <Meta poi={poi} distanceM={distanceFor(poi)} showDistance={false} />
                     </div>
-                    <h3 className="line-clamp-2 font-heading text-xl text-ink">{poi.nama}</h3>
+                    <h3 className="line-clamp-2 font-heading text-[20px] font-medium leading-[27px] text-ink">
+                      {poi.nama}
+                    </h3>
                   </div>
                 </div>
               </Link>
