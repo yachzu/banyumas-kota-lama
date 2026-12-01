@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Check, ChevronDown, CircleCheckBig, Footprints, Heart, MapPin, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
+import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPin, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useKategori, useNarasi, usePOI } from '../api/hooks'
 import type { POI } from '../api/types'
@@ -324,7 +324,7 @@ export function HomePage() {
           style={{ boxShadow: '0 4px 4px 0 rgba(0,0,0,0.25)' }}
         >
           {/* ponytail: <details> handles the language menu without extra state. */}
-          <details ref={langMenu} className="relative self-end animate-hero-fade-up-delayed">
+          <details ref={langMenu} className="group relative z-20 self-end animate-hero-fade-up-delayed">
             <summary
               aria-label={t('about.language')}
               className="flex h-[30px] cursor-pointer list-none items-center gap-[5px] rounded-[100px] border border-line bg-accent-soft pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden"
@@ -337,9 +337,13 @@ export function HomePage() {
               <span className="font-heading text-[14px] font-medium leading-none text-ink">
                 {lang.toUpperCase()}
               </span>
-              <ChevronDown size={16} strokeWidth={1.33} className="text-muted" aria-hidden="true" />
+              <ChevronRight
+                size={16}
+                className="text-muted motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-90"
+                aria-hidden="true"
+              />
             </summary>
-            <div className="absolute right-0 top-[34px] z-10 flex w-max max-w-[calc(100vw-60px)] flex-col rounded-card border border-line bg-surface p-[10px] shadow-lg">
+            <div className="absolute right-0 top-[34px] z-10 flex w-max max-w-[calc(100vw-60px)] flex-col rounded-card border border-line bg-surface p-[10px] shadow-lg motion-safe:group-open:animate-[fade-in_150ms_ease-out_both]">
               {LANGUAGES.map((item) => (
                 <button
                   key={item.code}
@@ -349,7 +353,7 @@ export function HomePage() {
                     event.currentTarget.closest('details')?.removeAttribute('open')
                   }}
                   className={`flex h-[39px] items-center gap-[5px] rounded-[14px] p-[10px] text-left font-heading text-[14px] font-medium text-ink ${
-                    item.code === lang ? 'bg-[#D8DFDC]' : ''
+                    item.code === lang ? 'bg-surface-raised' : ''
                   }`}
                 >
                   <span className="flex items-center gap-[10px]">
