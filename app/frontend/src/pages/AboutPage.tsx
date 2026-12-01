@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Moon, Sun } from 'lucide-react'
 import { BottomNav } from '../components/BottomNav'
 import { useTheme } from '../hooks/useTheme'
@@ -9,6 +9,15 @@ export function AboutPage() {
   const { theme, toggle } = useTheme()
   const [openFaq, setOpenFaq] = useState(-1)
   const [spinCount, setSpinCount] = useState(0)
+  const langMenu = useRef<HTMLDetailsElement>(null)
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && langMenu.current) langMenu.current.open = false
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   const toggleTheme = () => {
     toggle()
@@ -28,7 +37,7 @@ export function AboutPage() {
 
           <div className="flex items-center gap-[10px]">
             {/* ponytail: <details> handles the language menu without extra state. */}
-            <details className="group relative">
+            <details ref={langMenu} className="group relative">
               <summary
                 aria-label={t('about.language')}
                 className="flex h-[38px] cursor-pointer list-none items-center gap-[5px] rounded-pill border border-line bg-surface pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden"

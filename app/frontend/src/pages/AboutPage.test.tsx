@@ -74,6 +74,16 @@ describe('AboutPage', () => {
     expect(chevron).toContain('group-open:rotate-90')
   })
 
+  it('menutup dropdown bahasa saat Escape ditekan', () => {
+    renderPage()
+    const menu = screen.getByLabelText('Bahasa').closest('details') as HTMLDetailsElement
+
+    menu.open = true
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(menu.open).toBe(false)
+  })
+
   it('mengganti tema lewat tombol di header', () => {
     renderPage()
 
