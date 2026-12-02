@@ -160,6 +160,11 @@ body {
 .animate-bar-out { animation: bar-out 160ms ease-in both; }
 .animate-locate-spin { animation: locate-spin 1200ms linear infinite; }
 
+/* Route casing follows the themed border token. */
+.route-casing {
+  stroke: var(--border);
+}
+
 /* Map markers: accent pin (teardrop, tip at the coordinate) and the
    user dot with a heading cone, Google Maps style. */
 .map-pin {

@@ -687,3 +687,38 @@ describe('MapPage jarak tempuh rute', () => {
     expect(within(rows[1]).getByText(/0\.[1-9]\d km/)).toBeInTheDocument()
   })
 })
+
+describe('MapPage gaya garis rute', () => {
+  it('menggambar casing border lalu garis merah marker dengan ujung membulat', () => {
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [109.2945, -7.521],
+              [109.2951, -7.5221],
+            ],
+          },
+          distance_m: 120,
+          duration_s: 96,
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    const layers = leaflet.polylines as unknown as {
+      options: { color: string; weight: number; lineCap?: string; lineJoin?: string; className?: string }
+    }[]
+    expect(layers).toHaveLength(2)
+    expect(layers[0].options).toMatchObject({
+      color: '#D8DFDC',
+      weight: 8,
+      lineCap: 'round',
+      lineJoin: 'round',
+      className: 'route-casing',
+    })
+    expect(layers[1].options).toMatchObject({ color: '#EA4335', weight: 5, lineCap: 'round' })
+  })
+})

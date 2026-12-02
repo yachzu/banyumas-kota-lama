@@ -7,7 +7,7 @@ import { usePOI, useRute } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { MapDrawer, type RouteStatus } from '../components/map/MapDrawer'
-import { pinHtml } from '../components/map/marker'
+import { PIN_RED, pinHtml } from '../components/map/marker'
 import { RouteBar } from '../components/map/RouteBar'
 import { NotificationCard } from '../components/NotificationCard'
 import { WarningModal } from '../components/map/WarningModal'
@@ -58,7 +58,7 @@ export function MapPage() {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const markers = useRef<L.LayerGroup | null>(null)
-  const routeLayer = useRef<L.Polyline | null>(null)
+  const routeLayers = useRef<L.Polyline[]>([])
   const fittedRoute = useRef('')
   const lastFocused = useRef<string | null>(null)
   const handoffToBar = useRef(false)
@@ -326,10 +326,8 @@ export function MapPage() {
   // redraw or refit an active route.
   useEffect(() => {
     if (!map.current) return
-    if (routeLayer.current) {
-      routeLayer.current.remove()
-      routeLayer.current = null
-    }
+    for (const layer of routeLayers.current) layer.remove()
+    routeLayers.current = []
     if (!routeData?.data || routeIds.length + (originCoords ? 1 : 0) < 2) {
       fittedRoute.current = ''
       return
@@ -337,11 +335,23 @@ export function MapPage() {
     const points = routeData.data.geometry.coordinates.map(
       ([lng, lat]) => [lat, lng] as [number, number],
     )
-    routeLayer.current = L.polyline(points, {
-      color: '#CDB26A',
-      weight: 4,
+    const casing = L.polyline(points, {
+      color: '#D8DFDC',
+      weight: 8,
+      opacity: 0.9,
+      lineCap: 'round',
+      lineJoin: 'round',
+      className: 'route-casing',
+    }).addTo(map.current)
+    const line = L.polyline(points, {
+      color: PIN_RED,
+      weight: 5,
+      opacity: 1,
+      lineCap: 'round',
+      lineJoin: 'round',
       className: 'animate-route-in',
     }).addTo(map.current)
+    routeLayers.current = [casing, line]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeData, routeKey])
 
