@@ -48,8 +48,9 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 
 - Muncul saat marker di-tap. Sheet 402px lebar (full), radius atas 24, `bg-surface`, border, padding 10/15, gap 10, menempel di atas `BottomNav`.
 - Isi berurutan: grabber 50×3 (`bg-muted/50`), gambar 370×250 radius 14 (fallback `bg-danger`), kategori 12px muted, judul 20px Medium truncate 1 baris, meta 12px (ikon rute + jarak, ikon timer + menit), tombol play audio bulat 45 `bg-accent` di kanan, deskripsi 12px clamp 6 baris, CTA "Mulai perjalanan" (`bg-accent-soft`) + "Detail situs" (`bg-surface-raised`), keduanya tinggi 35, radius 14.
-- Mode **full** dan **peek 90px** (grabber + judul + meta; baris kategori disembunyikan di peek agar tidak terpotong). Peek: tap membuka full.
-- Tutup: swipe ke bawah (ambang 80px) atau tap di luar sheet. Tidak ada tombol close (sesuai frame). Menutup = kembali idle, rute dihapus.
+- Satu mode saja (full). Ketika rute satu situs dimulai, drawer **slide keluar** lalu digantikan **Single Route Bar** (frame `Single Route Bar/Peek`: 372×119, radius 34, meta jarak · menit → nama → kategori, X 24).
+- Tap bar membuka kembali drawer (rute tetap), X mengakhiri rute dan kembali idle.
+- Tutup drawer: swipe ke bawah (ambang 80px) atau tap di luar sheet. Tidak ada tombol close (sesuai frame).
 
 ### Rute
 
@@ -82,7 +83,8 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 | Pill pencarian | slide dari atas (-120%) + fade 200ms | slide ke atas + fade 160ms |
 | Tombol cari/locate | slide dari kanan (translateX 120%) + fade, stagger 30ms | slide ke kanan + fade 160ms |
 | Drawer | translateY(100%) → 0, 260ms `cubic-bezier(.32,.72,0,1)` | swipe ikut jari; lepas → 200ms ke bawah |
-| Peek ↔ full | 220ms | idem |
+| Single Route Bar | pop: scale .92→1 + translateY(8px)→0 + fade, 180ms `cubic-bezier(.2,.8,.2,1)`, **setelah drawer selesai keluar** | slide down 160ms |
+| Tap bar → drawer | bar slide down 160ms, lalu drawer slide in 260ms | — |
 | Modal | scrim fade 150ms; kartu scale .96→1 + translateY(4px)→0 + fade 180ms | scale → .98 + fade 140ms |
 | Notifikasi | slide -12px + fade 200ms | fade 160ms lalu unmount |
 | Marker terpilih | scale 1→1.15 150ms | kembali 150ms |

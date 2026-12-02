@@ -216,7 +216,7 @@ describe('MapPage bottom drawer', () => {
 describe('MapPage rute dan modal peringatan', () => {
   const openMarker = (index: number) => act(() => leaflet.markers[index].handler?.())
 
-  it('memulai rute dari posisi pengguna ke situs terpilih lalu mengecilkan sheet', () => {
+  it('memulai rute dari posisi pengguna, menutup drawer, lalu memunculkan bar rute', async () => {
     renderPage()
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
@@ -224,7 +224,18 @@ describe('MapPage rute dan modal peringatan', () => {
       lat: -7.521,
       lng: 109.2945,
     })
-    expect(screen.getByRole('dialog')).toHaveAttribute('data-mode', 'peek')
+    expect(screen.getByRole('dialog')).toHaveClass('animate-sheet-out')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('group', { name: 'Sumur Mas' })).toBeInTheDocument()
+  })
+
+  it('membuka kembali drawer dari bar rute satu situs', async () => {
+    renderPage()
+    openMarker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    const bar = await screen.findByRole('group', { name: 'Sumur Mas' })
+    fireEvent.click(within(bar).getByRole('button', { name: /Sumur Mas/ }))
+    expect(await screen.findByRole('dialog', { name: 'Sumur Mas' })).toBeInTheDocument()
   })
 
   it('menyesuaikan peta agar pengguna, rute, dan situs terlihat', () => {
@@ -292,11 +303,9 @@ describe('MapPage rute dan modal peringatan', () => {
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
     const polyline = leaflet.polylines[0] as unknown as { node: { remove: () => void } }
-    const sheet = screen.getByRole('dialog')
-    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
-    fireEvent.pointerMove(sheet, { clientY: 460, pointerId: 1 })
-    fireEvent.pointerUp(sheet, { clientY: 460, pointerId: 1 })
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const bar = await screen.findByRole('group', { name: 'Sumur Mas' })
+    fireEvent.click(within(bar).getByRole('button', { name: 'Tutup rute' }))
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Sumur Mas' })).not.toBeInTheDocument())
     expect(polyline.node.remove).toHaveBeenCalled()
     expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([], { lat: -7.521, lng: 109.2945 })
   })
@@ -313,9 +322,10 @@ describe('MapPage preview dev-only', () => {
     expect(screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })).toBeInTheDocument()
   })
 
-  it('membuka drawer dalam mode peek', () => {
+  it('membuka drawer tanpa mode peek', () => {
     renderPage('/map?state=peek')
-    expect(screen.getByRole('dialog')).toHaveAttribute('data-mode', 'peek')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('data-mode')
   })
 
   it('menampilkan notifikasi geofence', () => {
@@ -460,7 +470,7 @@ describe('MapPage perilaku lapisan', () => {
     ])
     expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledWith(expect.anything(), {
       paddingTopLeft: [24, 24],
-      paddingBottomRight: [24, 114],
+      paddingBottomRight: [24, 140],
     })
 
     vi.mocked(useGeolocation).mockReturnValue({
@@ -473,12 +483,10 @@ describe('MapPage perilaku lapisan', () => {
     expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledTimes(1)
   })
 
-  it('mengecilkan sheet ke 90px pada mode peek dengan transisi tinggi', () => {
-    renderPage('/map?state=peek')
-    const sheet = screen.getByRole('dialog')
-    expect(sheet).toHaveAttribute('data-mode', 'peek')
-    expect(sheet).toHaveStyle({ height: '90px' })
-    expect((sheet as HTMLElement).style.transition).toContain('height')
+  it('tidak lagi memakai mode peek pada drawer', () => {
+    renderPage()
+    act(() => leaflet.markers[1].handler?.())
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('data-mode')
   })
 })
 
@@ -499,12 +507,12 @@ describe('MapPage rute kategori dan fokus', () => {
     expect(vi.mocked(useRute)).not.toHaveBeenCalledWith(['sumur-mas'], expect.anything())
   })
 
-  it('tidak memasang scrim saat sheet dalam mode peek', () => {
+  it('melepas scrim saat rute dimulai dan peta bebas dipakai', async () => {
     renderPage()
     openMarker(1)
     expect(screen.getByTestId('map-scrim')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
-    expect(screen.queryByTestId('map-scrim')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByTestId('map-scrim')).not.toBeInTheDocument())
   })
 
   it('memberi badge angka pada pin rute kategori', async () => {

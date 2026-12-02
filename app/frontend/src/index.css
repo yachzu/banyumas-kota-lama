@@ -126,6 +126,16 @@ body {
   to { opacity: 0; }
 }
 
+@keyframes bar-in {
+  from { opacity: 0; transform: scale(0.92) translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bar-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(100%); }
+}
+
 @keyframes route-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -146,6 +156,8 @@ body {
 .animate-notice-in { animation: notice-in 200ms ease-out both; }
 .animate-notice-out { animation: notice-out 160ms ease-in both; }
 .animate-route-in { animation: route-in 300ms ease-out both; }
+.animate-bar-in { animation: bar-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-bar-out { animation: bar-out 160ms ease-in both; }
 .animate-locate-spin { animation: locate-spin 1200ms linear infinite; }
 
 /* Map markers: accent pin (teardrop, tip at the coordinate) and the
@@ -248,6 +260,8 @@ body {
   .animate-modal-out,
   .animate-notice-in,
   .animate-notice-out,
+  .animate-bar-in,
+  .animate-bar-out,
   .animate-route-in {
     animation-duration: 1ms;
     animation-timing-function: linear;

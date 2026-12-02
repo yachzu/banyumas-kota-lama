@@ -6,7 +6,6 @@ import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
 import { formatDistance } from '../../utils/distance'
 
-export const PEEK_HEIGHT = 90
 const SWIPE_CLOSE_PX = 80
 
 export type RouteStatus = 'idle' | 'loading' | 'error' | 'ready'
@@ -14,12 +13,10 @@ export type RouteStatus = 'idle' | 'loading' | 'error' | 'ready'
 type Props = {
   poi: POI
   distanceM?: number
-  mode: 'full' | 'peek'
   closing?: boolean
   journeyDisabled?: boolean
   routeStatus?: RouteStatus
   onHeight?: (height: number) => void
-  onExpand: () => void
   onClose: () => void
   onClosed: () => void
   onStartJourney: () => void
@@ -28,12 +25,10 @@ type Props = {
 export function MapDrawer({
   poi,
   distanceM,
-  mode,
   closing = false,
   journeyDisabled = false,
   routeStatus = 'idle',
   onHeight,
-  onExpand,
   onClose,
   onClosed,
   onStartJourney,
@@ -71,11 +66,6 @@ export function MapDrawer({
     const timer = setTimeout(onClosed, 200)
     return () => clearTimeout(timer)
   }, [closing, onClosed])
-
-  // Never leave narration playing behind a hidden or shrunken sheet.
-  useEffect(() => {
-    audio.current?.pause()
-  }, [mode])
 
   useEffect(() => {
     const element = audio.current
@@ -117,21 +107,17 @@ export function MapDrawer({
     }
   }
 
-  const full = mode === 'full'
   const titleId = `map-sheet-${poi.identifier}`
-  const height = full ? contentHeight : PEEK_HEIGHT
 
   return (
     <div
       role="dialog"
       aria-labelledby={titleId}
-      data-mode={mode}
       className={`absolute inset-x-0 bottom-0 z-30 overflow-hidden rounded-t-[24px] border border-line bg-surface ${
         closing ? 'animate-sheet-out' : 'animate-sheet-in'
       }`}
       style={{
-        height,
-        transition: dy ? undefined : 'height 220ms ease-out',
+        height: contentHeight,
         transform: dy ? `translateY(${dy}px)` : undefined,
         animation: dy || settledDrag ? 'none' : undefined,
       }}
@@ -140,11 +126,7 @@ export function MapDrawer({
       onPointerUp={release}
       onPointerCancel={release}
       onClick={() => {
-        if (settledDrag) {
-          setSettledDrag(false)
-          return
-        }
-        if (!full) onExpand()
+        if (settledDrag) setSettledDrag(false)
       }}
     >
       <div
