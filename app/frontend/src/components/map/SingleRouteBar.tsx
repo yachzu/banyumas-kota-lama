@@ -37,7 +37,7 @@ export function SingleRouteBar({
     <div
       role="group"
       aria-label={poi.nama}
-      className={`absolute inset-x-[15px] bottom-[15px] z-20 flex h-[119px] items-center gap-[10px] rounded-[34px] border border-line bg-surface px-[15px] ${
+      className={`absolute inset-x-[15px] bottom-[15px] z-20 flex h-[109px] items-center gap-[10px] rounded-[34px] border border-line bg-surface px-[15px] py-[10px] ${
         closing ? 'animate-bar-out' : 'animate-bar-in'
       }`}
     >
