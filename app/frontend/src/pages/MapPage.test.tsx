@@ -932,3 +932,47 @@ describe('MapPage rute kategori dan drawer', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('view=')
   })
 })
+
+describe('MapPage fokus saat drawer terbuka', () => {
+  it('memusatkan marker di area atas drawer setelah tinggi terukur', async () => {
+    const height = vi
+      .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+      .mockReturnValue(500)
+    renderPage()
+    act(() => leaflet.markers[1].handler?.())
+    await waitFor(
+      () =>
+        expect(leaflet.mapInstance.unproject).toHaveBeenCalledWith(
+          expect.objectContaining({ y: 250 }),
+          17,
+        ),
+      { timeout: 3000 },
+    )
+    height.mockRestore()
+  })
+
+  it('tidak menggeser peta saat drawer dibuka dalam rute kategori', () => {
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    act(() => leaflet.markers[2].handler?.())
+    expect(leaflet.mapInstance.setView).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(Number),
+      { animate: true },
+    )
+  })
+
+  it('tidak menggeser peta saat membuka situs lain dalam navigasi', async () => {
+    renderPage()
+    act(() => leaflet.markers[1].handler?.())
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
+    ;(leaflet.mapInstance.setView as unknown as { mockClear: () => void }).mockClear()
+    act(() => leaflet.markers[2].handler?.())
+    await screen.findByRole('dialog', { name: 'Taman Sari' }, { timeout: 3000 })
+    expect(leaflet.mapInstance.setView).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(Number),
+      { animate: true },
+    )
+  })
+})
