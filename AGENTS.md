@@ -34,7 +34,7 @@
 | K-STACK-008 | Hosting Backend | Vercel (fungsi Go serverless) — **hybrid**: jalur VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
 | K-STACK-009 | Autentikasi | Tidak ada di MVP |
 | K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, cn, jp |
-| K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Nearest neighbor tetap client-side |
+| K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Rute dimulai dari `origin` (posisi pengguna) bila dikirim, jika tidak dari POI pertama. Nearest neighbor tetap client-side |
 | K-STACK-012 | Styling | Tailwind v4 dengan CSS custom properties sebagai token desain |
 | K-STACK-013 | Data fetching | TanStack Query (cache per bahasa, retry, refetch) |
 
@@ -82,11 +82,12 @@ Sumber kebenaran DDL: `app/backend/migrations/0001`–`0003`, pendamping `docs/d
 | `/api/v1/poi/:identifier` | GET | `X-Visitor-Id` opsional |
 | `/api/v1/poi/:identifier/narasi?lang=` | GET | Tidak perlu |
 | `/api/v1/kategori` | GET | Tidak perlu |
-| `/api/v1/rute?poi=...` | GET | Tidak perlu |
+| `/api/v1/rute?poi=...&origin=lat,lng` | GET | Tidak perlu |
 | `/api/v1/poi/:identifier/like` | PUT, DELETE | `X-Visitor-Id` wajib (CR-001) |
 
 7 path / 8 operasi. Tidak ada endpoint lain. Tidak ada header Authorization di MVP.
-Endpoint rute menerima 2–10 identifier POI; geometry diambil backend dari
+Endpoint rute menerima 2–10 identifier POI, atau 1–10 bila parameter opsional
+`origin=lat,lng` (posisi pengguna) dikirim. Geometry diambil backend dari
 OpenRouteService dengan `ORS_API_KEY` (fallback OSRM → garis lurus). Urutan POI
 (nearest neighbor) tetap dihitung client-side. Semua response memakai envelope
 `{data, meta}` kecuali narasi; error memakai `{"message":"..."}`.
@@ -127,7 +128,7 @@ Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 |---|---|
 | K-DOC-001 | Spec desain dan rencana implementasi disimpan langsung di `docs/specs/` dan `docs/plans/`. **TIDAK ADA** folder `docs/superpowers/`. Nama file mengikuti pola yang sudah ada. |
 
-Branch kerja aktif: `development`; `main` = baseline rilis `v1.0.0`, belum di-merge.
+Branch kerja aktif: `development`; `feat/map-states` sedang berjalan (peta + rute dari posisi pengguna) dan belum di-merge; `main` = baseline rilis `v1.0.0`, belum di-merge.
 Test: `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build`
 dari `app/frontend`. Tidak ada `deploy/`, `e2e/`, `vercel.json`, atau `wrangler.*`
 di repo saat ini — jangan diklaim sudah ada.

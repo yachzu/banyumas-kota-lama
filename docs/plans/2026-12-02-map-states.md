@@ -4,6 +4,8 @@
 
 **Goal:** Samakan `MapPage` dengan empat frame FigCraft (idle, search, drawer, notifikasi) plus dua modal peringatan lokasi, lengkap dengan animasi CSS tanpa dependency baru.
 
+> **Catatan snapshot (3 Des 2026):** rencana ini adalah versi awal. Selama implementasi, mode peek diganti `RouteBar`, tombol CTA menjadi 40px, rute dimulai dari `origin` pengguna, dan marker memakai kelas CSS stateful. State final ada di `docs/specs/2026-12-02-map-states-design.md`.
+
 **Architecture:** `MapPage` menjadi orkestrator: peta Leaflet full-bleed + lapisan overlay absolute (pill pencarian, tombol mengambang, drawer, notifikasi, modal). Tiga komponen baru menampung UI yang berdiri sendiri (`MapDrawer`, `WarningModal`, `NotificationCard`); `GeofenceToast` memakai ulang `NotificationCard`. Semua animasi berupa keyframes di `src/index.css`.
 
 **Tech Stack:** React 19, TypeScript, Vite 8, Tailwind v4, Leaflet, TanStack Query, lucide-react, Web Audio API, Vitest + Testing Library.

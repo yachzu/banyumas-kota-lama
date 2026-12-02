@@ -37,7 +37,7 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 - Kontainer peta memakai `isolate` agar z-index internal Leaflet (pane 200–700, kontrol 800–1000) tidak menutupi overlay.
 - Kontrol zoom bawaan dimatikan (`zoomControl: false`); prefix "Leaflet" pada atribusi dihapus (`setPrefix(false)`), teks "© OpenStreetMap contributors" **tetap** (syarat tile usage policy OSM).
 - Dua tombol bulat 50×50 di kanan atas, inset **15px**, gap 10: cari dan locate. `bg-surface-raised`, border `border-line`, `rounded-pill`, ikon lucide 24 `text-muted`.
-- Marker POI memakai `L.divIcon` **gaya Google Advanced Markers**: builder `components/map/marker.ts` dengan knob `background` (merah `#EA4335`), `borderColor` (`surface`), `glyph` (default titik putih), `scale` (aktif 1.15), badge urutan di luar pin, state terkunjungi memudar; anchor di ujung pin. Tanpa popup Leaflet (drawer satu-satunya UI) dan mendukung Enter/Space untuk membuka drawer.
+- Marker POI memakai `L.divIcon` **gaya Google Advanced Markers** (`components/map/marker.ts`): pin 22×32 anchor di ujung, warna lewat kelas CSS (`map-pin--active`, `map-pin--visited`, `map-pin--muted`) dengan transisi 200ms — default merah `#EA4335`, netral `#5C6B66` hanya untuk pin lain saat ada fokus, centang lucide-style pada cakram putih saat terkunjungi; badge urutan 24px di luar pin. Tanpa popup Leaflet (drawer satu-satunya UI) dan mendukung Enter/Space untuk membuka drawer.
 - Posisi pengguna: root `divIcon.user-marker` (20×20, anchor tengah) berisi kerucut arah 44px (rotasi `coords.heading`, disembunyikan bila `null`), `user-marker-ring` dengan animasi pulse 2.4s (skala 0.6→3.2, border biru solid), dan `user-marker-dot` 14px `#4285F4` dengan ring putih 3px; lingkaran akurasi dinamis (radius = `accuracy` meter, biru marker) bila `10m ≤ accuracy < 50m` (FR-MAP-003). Marker non-interaktif.
 
 ### Search
@@ -51,15 +51,15 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 
 - Muncul saat marker di-tap. Sheet 402px lebar (full), radius atas 24, `bg-surface`, border, padding 10/15, gap 10, menempel di atas `BottomNav`.
 - Isi berurutan: grabber 50×3 (`bg-muted/50`), gambar 370×250 radius 14 (fallback `bg-danger`), kategori 12px muted, judul 18px Medium truncate 1 baris, meta 12px (ikon rute + jarak, ikon timer + menit), tombol play audio bulat 45 `bg-accent` di kanan, deskripsi 12px clamp 6 baris, CTA "Mulai perjalanan" (`bg-accent-soft`) + "Detail situs" (`bg-surface-raised`), keduanya tinggi 40, radius 14.
-- Satu mode saja (full). Ketika rute satu situs dimulai, drawer **slide keluar** lalu digantikan **Single Route Bar** (frame `Single Route Bar/Peek`: `Single Route Bar/Peek` radius 34, padding 20 (teks inset 20 dari tepi), tinggi hug konten, jarak antar teks 5px; urutan kategori → nama → baris meta berikon (rute + jarak, timer + menit), X 24).
+- Satu mode saja (full). Ketika rute satu situs dimulai, drawer **slide keluar** lalu digantikan **`RouteBar` varian single** (frame `Bar Single Route`: radius 34, padding 20, tinggi hug, gap teks 5px; urutan kategori → nama → baris meta berikon (rute + jarak, timer + menit), X 24 `text-muted`).
 - Tap bar membuka kembali drawer (rute tetap), X mengakhiri rute dan kembali idle.
 - Tutup drawer: swipe ke bawah (ambang 80px) atau tap di luar sheet. Tidak ada tombol close (sesuai frame).
 
 ### Rute
 
-- Rute **tidak** otomatis saat marker dipilih. "Mulai perjalanan" → sheet ke peek + rute digambar.
+- Rute **tidak** otomatis saat marker dipilih. "Mulai perjalanan" → drawer slide keluar + `RouteBar` muncul + rute digambar. Saat rute aktif, CTA pada drawer situs lain berlabel "Ubah tujuan".
 - Origin = koordinat pengguna, dikirim sebagai `?origin=lat,lng` (backend menerima 1–10 identifier POI bila origin ada). Tanpa GPS: rute mulai dari POI pertama (2–10 identifier).
-- Setelah rute ada, `fitBounds` mencakup posisi pengguna, seluruh polyline, dan titik situs, dengan padding atas 24/90 dan bawah 24/114 agar tidak tertutup peek. Fit dilakukan **sekali per rute** — pergerakan GPS tidak boleh menggeser peta lagi.
+- Setelah rute ada, `fitBounds` memakai **geometri rute saja** (sudah termasuk origin), padding `[24,24]` / `[24, 114]` untuk kategori dan `[24, 140]` untuk rute satu situs. Fit dilakukan **sekali per rute** dan hanya ketika sheet tertutup — pergerakan GPS tidak menggeser peta lagi.
 - Rute multi-POI dari Beranda (`/map?poi=a,b`) tetap menampilkan bar ringkas (nama → nama, jarak, durasi) di atas `BottomNav` dengan tombol tutup yang menghapus parameter.
 - Izin lokasi ditolak + "Mulai perjalanan" → **Route Off Warning Modal**, tanpa rute (deviasi sadar dari FR-ROUTE-002; rute multi-POI dari Beranda `/map?poi=a,b` tetap berjalan tanpa lokasi pengguna).
 
@@ -118,9 +118,9 @@ Semua CSS/keyframes di `src/index.css` (pola `animate-*` yang sudah ada), tanpa 
 
 ## Catatan implementasi 2026-12-02
 
-- Sheet berada di dalam area peta yang memakai `overflow-hidden`, jadi animasi masuk tidak melintasi `BottomNav`; peek dianimasikan lewat tinggi terukur (220ms).
+- Sheet berada di dalam area peta yang memakai `overflow-hidden`, jadi animasi masuk tidak melintasi `BottomNav`. Mode peek sudah dihapus; tinggi drawer mengikuti konten terukur.
 - Satu `?poi=<id>` membuka drawer + memfokuskan marker (peta digeser agar marker di tengah area yang terlihat), tanpa rute.
-- Scrim hanya saat sheet full; peek membiarkan peta interaktif.
+- Scrim hanya saat sheet terbuka; saat drawer tertutup dan `RouteBar` tampil, peta interaktif penuh.
 - Fit peta memakai geometri rute saja; titik GPS yang jauh tidak lagi mengecilkan rute.
 - Marker: pin 22×32 dengan warna sebagai state CSS — **default merah** (`#EA4335`), netral (`#5C6B66`) hanya lewat `map-pin--muted` untuk pin lain ketika ada yang difokus; glyph berupa titik putih saat belum dikunjungi dan cakram putih + centang (warna = warna pin) saat terkunjungi; transisi `fill/stroke` 200ms; badge angka saat rute kategori; dot pengguna 14px + kerucut arah.
 

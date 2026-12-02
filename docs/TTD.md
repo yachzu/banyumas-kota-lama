@@ -46,6 +46,7 @@
 - Backend bersifat read-only **kecuali** like anonim (CR-001): `PUT`/`DELETE /api/v1/poi/:identifier/like` memakai `X-Visitor-Id`, tanpa auth. `like_count`/`liked_by_me` adalah hasil query, bukan kolom tersimpan.
 - Database **PostgreSQL** tidak diekspos langsung ke publik — hanya diakses oleh backend.
 - **Tidak ada** komponen CMS, Object Storage terpisah, atau QR Code Generator dalam arsitektur ini.
+- State peta disimpan di URL agar tahan refresh/back: `?poi=<id>` (drawer situs), `?poi=<id>&route=1` (navigasi satu situs), `?poi=a,b,c` (rute kategori), dan `&view=<id>` saat drawer menampilkan situs lain di tengah rute.
 
 ## 2. Technology Stack
 
@@ -54,7 +55,7 @@
 | Frontend | React + Vite + **TypeScript**, PWA | Mobile-first (baseline 360px); desktop sekunder — cukup centered container |
 | Peta | Leaflet + OpenStreetMap | Zero-license fee, ringan |
 | Scanner QR | **html5-qrcode** | Scanner QR built-in (FR-QR-003) untuk membuka detail POI dari perangkat pengguna |
-| Routing | **OpenRouteService** `foot-walking` via backend | `ORS_API_KEY` hanya di server; kuota Standard 2.000 directions/hari. OSRM public demo tidak dipakai (hanya profil driving) |
+| Routing | **OpenRouteService** `foot-walking` via backend | `ORS_API_KEY` hanya di server; kuota Standard 2.000 directions/hari. Fallback: OSRM public demo (geometry mengikuti jalan, durasi dihitung ulang 4,5 km/jam), terakhir garis lurus |
 | Static Assets | Gambar, galeri, audio guide — dideploy **bersama** frontend | Bukan Object Storage terpisah; lazy loading & caching agar tidak membebani initial load |
 | Content Source | `content/<identifier>/narasi/*.md` | Sumber narasi untuk seed; tidak di-serve ke publik |
 | Backend | Go **`net/http`** standar (`ServeMux`) | Langsung jadi handler Vercel tanpa adaptor; read-only + like (CR-001), tanpa dependency framework |

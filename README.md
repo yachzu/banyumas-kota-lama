@@ -2,14 +2,15 @@
 
 PWA yang menampilkan informasi toponimi/sejarah Kota Lama Banyumas kepada
 wisatawan, diakses melalui kode QR fisik. Fitur: peta Leaflet + OpenStreetMap,
-narasi dan audio guide 4 bahasa (`id`, `en`, `cn`, `jp`), rute jalan kaki via
-OpenRouteService dengan fallback, scanner QR, geofence kunjungan, like anonim
-per perangkat (CR-001), sapaan berbasis terbit/terbenam matahari, dan state
-loading/error pada Beranda.
+narasi dan audio guide 4 bahasa (`id`, `en`, `cn`, `jp`), rute jalan kaki dari
+posisi pengguna via OpenRouteService dengan fallback, route bar single/multiple
+dengan progres kunjungan, scanner QR, geofence kunjungan, like anonim per
+perangkat (CR-001), sapaan berbasis terbit/terbenam matahari, preferensi rute di
+Tentang, dan state loading/error pada Beranda.
 
-> **Status (1 Desember 2026):** MVP sudah terimplementasi di branch
-> `development`. `main` masih baseline `v1.0.0` dan belum di-merge dari
-> `development`. Yang tertunda: deployment produksi (kredensial Cloudflare &
+> **Status (3 Desember 2026):** MVP sudah terimplementasi di branch
+> `development`; pekerjaan peta + rute dari posisi pengguna berjalan di
+> `feat/map-states` (belum di-merge). `main` masih baseline `v1.0.0`. Yang tertunda: deployment produksi (kredensial Cloudflare &
 > Vercel) dan konten final UNSOED (narasi tervalidasi, audio narator, foto
 > galeri). Acuan UI adalah desain FigCraft yang sudah disesuaikan dengan konten
 > final — frame 402×874 bukan ukuran tetap.
@@ -35,17 +36,18 @@ app/
 └── frontend/                   # React 19 + Vite 8 + TypeScript PWA
     ├── src/
     │   ├── api/                # client, types, hooks (TanStack Query)
-    │   ├── components/         # BottomNav, PoiCard, GeofenceToast, DesignOverlay,
-    │   │   │                   #   icons/SportShoeIcon, backgrounds/
-    │   │   └── backgrounds/    # Topography (WebGL via ogl)
+    │   ├── components/         # BottomNav, PoiCard, GeofenceToast, NotificationCard,
+    │   │   │                   #   DesignOverlay, backgrounds/, icons/
+    │   │   └── map/            # MapDrawer, RouteBar, WarningModal, marker.ts
     │   ├── hooks/              # useGeolocation, useGeofence, useGreeting, useTheme,
-    │   │                       #   useVisited
+    │   │                       #   useVisited, useRoutePreference
     │   ├── i18n/               # id, en, cn, jp + helper t() + index.test.ts
     │   ├── pages/              # Onboarding, Home, Map, Scan, Spot,
     │   │                       #   About, PoiDetail
     │   ├── styles/             # tokens.css
     │   ├── test/               # setup vitest
-    │   ├── utils/              # distance, geofence, home, sun, visitor, visits (+ test)
+    │   ├── utils/              # distance, geofence, home, routeProgress, sun, visitor,
+    │   │                       #   visits, chime (+ test)
     │   └── App.tsx, main.tsx, index.css
     └── public/assets/          # audio/<identifier>/, boundaries/, flags/, logo/
 content/                        # narasi, coordinates.json, boundary GeoJSON,
@@ -55,7 +57,7 @@ docs/                           # PRD, TTD, openapi, db-schema, roadmap,
 scripts/                        # generate-tts.mjs
 ```
 
-Tidak ada folder `deploy/`, `e2e/`, `components/ui|layout|map|poi/`, atau
+Tidak ada folder `deploy/`, `e2e/`, `components/ui|layout|poi/`, atau
 `public/assets/poi/`. Jalur VPS/Nginx/Docker baru dibuat saat migrasi/scale-up.
 
 ## Prasyarat
@@ -102,7 +104,7 @@ cd app/frontend && npm test && npm run lint && npm run build
 
 7 path / 8 operasi: `GET /health`; `GET /api/v1/poi`;
 `GET /api/v1/poi/:identifier`; `GET /api/v1/poi/:identifier/narasi?lang=`;
-`GET /api/v1/kategori`; `GET /api/v1/rute?poi=...`;
+`GET /api/v1/kategori`; `GET /api/v1/rute?poi=...&origin=lat,lng` (origin opsional);
 `PUT`/`DELETE /api/v1/poi/:identifier/like` (CR-001, header `X-Visitor-Id`).
 Spesifikasi lengkap ada di `docs/openapi.yaml`.
 

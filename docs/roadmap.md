@@ -4,7 +4,7 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 (status disinkronkan 1 Desember 2026) |
+| Tanggal | 16 Agustus 2026 (status disinkronkan 3 Desember 2026) |
 | Status | MVP terimplementasi di branch `development` — menunggu deploy produksi & konten final UNSOED |
 | Referensi | `PRD.md`, `TTD.md`, `AGENTS.md` (semua di repo ini) |
 
@@ -39,12 +39,12 @@
 | Backend: ORS `foot-walking` + fallback OSRM/garis lurus | ✅ Selesai |
 | Frontend: Onboarding (bahasa + izin GPS) | ✅ Selesai |
 | Frontend: Beranda (terdekat, progress kunjungan, kategori, rekomendasi, like) | ✅ Selesai |
-| Frontend: Peta (idle, search, bottom drawer, notifikasi geofence, modal peringatan lokasi) | ✅ Selesai |
+| Frontend: Peta (idle, search, bottom drawer, route bar single/multiple, badge urutan, sisa jarak, notifikasi "tiba", modal peringatan lokasi) | ✅ Selesai |
 | Frontend: Scan QR (izin, ditolak, kamera) | ✅ Selesai |
 | Frontend: Spot (katalog + pencarian + filter kategori) | ✅ Selesai |
 | Frontend: Detail Situs (narasi, galeri, audio guide) | ✅ Selesai |
-| Frontend: Tentang (panduan, cara kerja, bahasa, tema) | ✅ Selesai |
-| Frontend: Rute Wisata (polyline + jarak realtime) | ✅ Selesai |
+| Frontend: Tentang (panduan, cara kerja, bahasa, tema, preferensi rute) | ✅ Selesai |
+| Frontend: Rute Wisata (user → situs dan user → terdekat → terjauh; polyline dua lapis; sisa jarak; preferensi rute) | ✅ Selesai |
 | Frontend: i18n (4 bahasa) | ✅ Selesai |
 | Frontend: PWA manifest & service worker | ✅ Selesai |
 | Frontend: Lucide icons + Topography background | ✅ Selesai |
@@ -55,7 +55,7 @@
 | Deployment production (Cloudflare + Vercel) | ⏳ Menunggu kredensial & konfigurasi deploy |
 | E2E/Playwright | ⏳ Tidak ada di scope saat ini |
 
-Test saat ini: `go test ./...` (backend), `npm test`, `npm run lint`, `npm run build` (frontend) — hijau di `development`.
+Test saat ini: `go test ./...` (backend), `npm test` (124 test), `npm run lint`, `npm run build` (frontend) — hijau di `feat/map-states`, belum di-merge ke `development`.
 
 ---
 
