@@ -177,7 +177,7 @@ export function MapDrawer({
             {playing ? (
               <Pause size={24} className="text-ink" aria-hidden="true" />
             ) : (
-              <Play size={24} className="text-ink" aria-hidden="true" />
+              <Play size={24} className="-ml-[2px] text-ink" aria-hidden="true" />
             )}
           </button>
         </div>
