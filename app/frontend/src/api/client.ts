@@ -7,14 +7,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (import.meta.env.DEV) {
     const state = new URLSearchParams(window.location.search).get('state')
     if (state === 'network') throw new TypeError('simulated network error')
-    if (state === 'server') throw new Error('HTTP 500')
+    if (state === 'server') {
+      const error = new Error('HTTP 500') as Error & { status?: number }
+      error.status = 500
+      throw error
+    }
     if (state === 'generic') throw new Error('invalid payload')
     if (state === 'loading') await new Promise((resolve) => setTimeout(resolve, 2000))
   }
   const response = await fetch(`${BASE}${path}`, init)
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
-    throw new Error(body.message || `HTTP ${response.status}`)
+    const error = new Error(body.message || `HTTP ${response.status}`) as Error & {
+      status?: number
+    }
+    error.status = response.status
+    throw error
   }
   return response.json()
 }

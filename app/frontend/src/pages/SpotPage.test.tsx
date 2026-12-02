@@ -123,15 +123,18 @@ describe('SpotPage', () => {
     const refetchKategori = vi.fn()
     vi.mocked(usePOI).mockReturnValue({
       data: undefined, isPending: false, isError: true,
-      error: new Error('HTTP 500 internal error'), refetch: refetchPoi,
+      error: Object.assign(new Error('gagal mengambil data POI'), { status: 500 }),
+      refetch: refetchPoi,
     } as never)
     vi.mocked(useKategori).mockReturnValue({
       data: undefined, isPending: false, isError: true,
-      error: new Error('HTTP 500 internal error'), refetch: refetchKategori,
+      error: Object.assign(new Error('gagal mengambil data POI'), { status: 500 }),
+      refetch: refetchKategori,
     } as never)
     renderPage()
     expect(screen.getByRole('alert')).toHaveTextContent('Uh oh, ada kesalahan...')
     expect(screen.getByRole('alert')).toHaveTextContent('Server sedang bermasalah. Coba lagi beberapa saat lagi.')
+    expect(screen.getByRole('alert').parentElement).toHaveClass('items-center')
     fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }))
     expect(refetchPoi).toHaveBeenCalledOnce()
     expect(refetchKategori).toHaveBeenCalledOnce()

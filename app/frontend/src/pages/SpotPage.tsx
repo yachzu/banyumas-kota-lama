@@ -59,7 +59,7 @@ function SpotError({
   return (
     <div
       role="alert"
-      className="mx-[15px] mt-[15px] flex flex-col items-center gap-[15px] rounded-card border border-line bg-surface px-[25px] py-5 text-center"
+      className="flex w-full max-w-[372px] flex-col items-center gap-[15px] rounded-card border border-line bg-surface px-[25px] py-5 text-center"
     >
       <Icon size={80} strokeWidth={2} className="text-ink" aria-hidden="true" />
       <h2 className="font-heading text-[20px] font-medium text-ink">{t('home.loadErrorTitle')}</h2>
@@ -92,11 +92,12 @@ export function SpotPage() {
   const preview = import.meta.env.DEV ? searchParams.get('preview') : null
   const loading = preview === 'loading' || poiQuery.isPending || kategoriQuery.isPending
   const queryError = preview === 'error' ? new Error('preview') : poiQuery.error || kategoriQuery.error
+  const errorStatus = (queryError as Error & { status?: number } | null)?.status
   const errorKind: 'network' | 'server' | 'generic' = !queryError
     ? 'generic'
     : queryError instanceof TypeError
       ? 'network'
-      : /^HTTP 5\d\d/.test(queryError.message)
+      : (errorStatus !== undefined && errorStatus >= 500) || /^HTTP 5\d\d/.test(queryError.message)
         ? 'server'
         : 'generic'
   const retryData = () => {
@@ -121,7 +122,9 @@ export function SpotPage() {
         {loading ? (
           <SpotSkeleton />
         ) : queryError ? (
-          <SpotError kind={errorKind} onRetry={retryData} />
+          <div className="flex flex-1 items-center px-[15px] pb-[15px]">
+            <SpotError kind={errorKind} onRetry={retryData} />
+          </div>
         ) : (
           <>
             <header className="flex h-[124px] flex-col gap-[15px] rounded-b-[32px] bg-accent p-[15px]">
