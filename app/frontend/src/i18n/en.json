@@ -80,7 +80,8 @@
     "routeFinishedHint": "All sites visited",
     "routeSearching": "Finding a route…",
     "routeUnavailable": "Route unavailable",
-    "routeList": "Route stop list"
+    "routeList": "Route stop list",
+    "routeFinishedShort": "Done"
   },
   "scan": {
     "title": "Scan QR",

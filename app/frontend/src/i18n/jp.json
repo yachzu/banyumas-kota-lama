@@ -80,7 +80,8 @@
     "routeFinishedHint": "すべてのスポットを訪問済み",
     "routeSearching": "ルートを検索中……",
     "routeUnavailable": "ルートを取得できません",
-    "routeList": "ルートのスポット一覧"
+    "routeList": "ルートのスポット一覧",
+    "routeFinishedShort": "完了"
   },
   "scan": {
     "title": "QRスキャン",

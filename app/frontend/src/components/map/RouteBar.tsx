@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Check, ChevronDown, ChevronUp, MapPin, RouteArrowRight, Timer, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, RouteArrowRight, Timer, X } from 'lucide-react'
 import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
 import { distanceMeters, formatDistance } from '../../utils/distance'
@@ -59,10 +59,10 @@ export function RouteBar({
         <Timer size={16} aria-hidden="true" />
         {Math.max(1, Math.round((durationS || 0) / 60))} m
       </span>
-      {multiple && (
+      {finished && (
         <span className="flex items-center gap-[5px]">
-          <MapPin size={16} aria-hidden="true" />
-          {stops?.length} {t('spot.count')}
+          <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+          {t('map.routeFinishedShort')}
         </span>
       )}
     </span>
@@ -92,21 +92,16 @@ export function RouteBar({
                   }`}
                 >
                   <span
-                    className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-pill border border-line font-heading text-xs font-medium ${
+                    className={`flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-pill border border-line font-heading text-xs font-medium ${
                       done ? 'bg-surface-raised text-muted' : 'bg-accent-soft text-ink'
                     }`}
                     aria-hidden="true"
                   >
-                    {done ? <Check size={14} strokeWidth={3} /> : index + 1}
+                    {done ? <Check size={16} strokeWidth={2.5} /> : index + 1}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium">
                     {stop.nama}
                   </span>
-                  {next && (
-                    <span className="shrink-0 font-heading text-xs font-medium text-muted">
-                      {t('map.nextStop')}
-                    </span>
-                  )}
                   <span className="shrink-0 font-heading text-xs font-medium text-muted">
                     {user ? formatDistance(distanceMeters(user.lat, user.lng, stop.latitude, stop.longitude)) : '- km'}
                   </span>
@@ -123,16 +118,7 @@ export function RouteBar({
           onClick={() => (multiple ? onFocusStop?.(poi.identifier) : onReopen?.())}
           className="flex min-w-0 flex-1 flex-col items-start gap-[5px] text-left"
         >
-          <span className="flex w-full items-center justify-between gap-[10px]">
-            <span className="truncate font-heading text-xs font-medium text-muted">
-              {poi.kategori.nama}
-            </span>
-            {finished && (
-              <span className="shrink-0 rounded-pill border border-line bg-accent-soft px-[8px] py-[2px] font-heading text-xs font-medium text-ink">
-                {t('map.routeFinished')}
-              </span>
-            )}
-          </span>
+          <span className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</span>
           <span className="w-full truncate font-heading text-base font-semibold text-ink">
             {poi.nama}
           </span>
@@ -145,7 +131,7 @@ export function RouteBar({
             aria-expanded={expanded}
             aria-label={t('map.routeList')}
             onClick={onToggleList}
-            className="flex h-[28px] shrink-0 items-center gap-[5px] rounded-pill border border-line bg-accent-soft pl-[10px] pr-[5px]"
+            className="flex h-[28px] shrink-0 items-center gap-[2.5px] rounded-pill border border-line bg-accent-soft pl-[10px] pr-[5px]"
           >
             <span className="font-heading text-xs font-medium text-ink">
               {visitedCount}/{stops?.length}

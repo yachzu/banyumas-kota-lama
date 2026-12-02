@@ -442,8 +442,8 @@ describe('MapPage perilaku lapisan', () => {
   it('menampilkan bar rute kategori dari URL dan bisa ditutup', async () => {
     renderPage('/map?poi=sumur-mas,taman-sari')
     const bar = screen.getByRole('group')
-    expect(within(bar).getByText('2 situs')).toBeInTheDocument()
     expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveTextContent('0/2')
+    expect(within(bar).getByText('Kawasan Bersejarah')).toBeInTheDocument()
     fireEvent.click(within(bar).getByRole('button', { name: 'Tutup rute' }))
     await waitFor(() => expect(screen.queryByRole('group')).not.toBeInTheDocument())
   })
@@ -543,13 +543,13 @@ describe('MapPage preview rute', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('menampilkan bar rute kategori dengan jumlah situs', () => {
+  it('menampilkan bar rute kategori dengan pill progres', () => {
     renderPage('/map?state=route')
     const bar = screen.getByRole('group')
-    expect(within(bar).getByText('3 situs')).toBeInTheDocument()
     expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveTextContent(
       '0/3',
     )
+    expect(within(bar).queryByText(/situs$/)).not.toBeInTheDocument()
   })
 
   it('membuka daftar situs langsung pada preview route-list', () => {
@@ -560,7 +560,7 @@ describe('MapPage preview rute', () => {
   it('menandai rute selesai pada preview route-done', () => {
     renderPage('/map?state=route-done')
     const bar = screen.getByRole('group')
-    expect(within(bar).getByText('Rute selesai')).toBeInTheDocument()
+    expect(within(bar).getByText('Selesai')).toBeInTheDocument()
     expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveTextContent(
       '3/3',
     )
@@ -572,7 +572,7 @@ describe('MapPage rute selesai', () => {
     renderPage('/map?state=route-done')
     fireEvent.click(screen.getByRole('button', { name: 'Daftar situs rute' }))
     const bar = screen.getByRole('group')
-    expect(within(bar).getByText('Rute selesai')).toBeInTheDocument()
+    expect(within(bar).getByText('Selesai')).toBeInTheDocument()
     expect(within(bar).queryByText('Berikutnya')).not.toBeInTheDocument()
     expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveTextContent('3/3')
   })
@@ -593,10 +593,11 @@ describe('MapPage daftar rute', () => {
     expect(within(rows[0]).getByText(/\d+\.\d\d km/)).toBeInTheDocument()
   })
 
-  it('menaruh label rute selesai di samping kategori', () => {
+  it('menampilkan status selesai pada baris meta', () => {
     renderPage('/map?state=route-done')
     const bar = screen.getByRole('group')
     expect(within(bar).getByText('Kawasan Bersejarah')).toBeInTheDocument()
-    expect(within(bar).getByText('Rute selesai')).toBeInTheDocument()
+    expect(within(bar).getByText('Selesai')).toBeInTheDocument()
+    expect(within(bar).queryByText('Rute selesai')).not.toBeInTheDocument()
   })
 })

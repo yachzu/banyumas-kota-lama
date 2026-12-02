@@ -80,7 +80,8 @@
     "routeFinishedHint": "Semua situs sudah dikunjungi",
     "routeSearching": "Mencari rute…",
     "routeUnavailable": "Rute tidak tersedia",
-    "routeList": "Daftar situs rute"
+    "routeList": "Daftar situs rute",
+    "routeFinishedShort": "Selesai"
   },
   "scan": {
     "title": "Scan QR",

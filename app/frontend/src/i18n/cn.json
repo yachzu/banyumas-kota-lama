@@ -80,7 +80,8 @@
     "routeFinishedHint": "所有景点都已访问",
     "routeSearching": "正在规划路线……",
     "routeUnavailable": "路线不可用",
-    "routeList": "路线景点列表"
+    "routeList": "路线景点列表",
+    "routeFinishedShort": "完成"
   },
   "scan": {
     "title": "扫描二维码",
