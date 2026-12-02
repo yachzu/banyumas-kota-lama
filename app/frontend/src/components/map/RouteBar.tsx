@@ -78,7 +78,7 @@ export function RouteBar({
         <ul className="max-h-[45vh] overflow-y-auto overscroll-contain">
           {stops?.map((stop, index) => {
             const done = visited.includes(stop.identifier)
-            const next = stop.identifier === poi.identifier
+            const next = !finished && stop.identifier === poi.identifier
             return (
               <li key={stop.identifier}>
                 <button

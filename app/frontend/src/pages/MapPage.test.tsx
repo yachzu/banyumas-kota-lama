@@ -566,3 +566,14 @@ describe('MapPage preview rute', () => {
     )
   })
 })
+
+describe('MapPage rute selesai', () => {
+  it('tidak menandai situs berikutnya saat semua situs terkunjungi', () => {
+    renderPage('/map?state=route-done')
+    fireEvent.click(screen.getByRole('button', { name: 'Daftar situs rute' }))
+    const bar = screen.getByRole('group')
+    expect(within(bar).getByText('Rute selesai')).toBeInTheDocument()
+    expect(within(bar).queryByText('Berikutnya')).not.toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveTextContent('3/3')
+  })
+})
