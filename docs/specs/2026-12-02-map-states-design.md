@@ -17,6 +17,15 @@ Tema gelap **tidak** dikerjakan pada sesi ini (frame dark memakai `#333333` ment
 
 Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta adalah medium pencariannya dan `SpotPage` sudah menjadi daftar.
 
+## Alur rute (dikunci 2026-12-02)
+
+- Rute satu situs = **user → situs**. Dimulai dari tombol "Mulai perjalanan" di drawer.
+- Rute kategori = **user → terdekat → … → terjauh**, satu polyline, urutan nearest-first dihitung client-side. Tanpa GPS: urutan abjad dan rute mulai dari POI pertama.
+- Beranda: kartu kategori memakai urutan nearest-first untuk estimasi dan URL; kartu rekomendasi menuju `/map?poi=<id>` (drawer + fokus, rute belum digambar).
+- Detail Situs: "Rute wisata" menuju `/map?poi=<id>`; bila preferensi Google Maps atau izin lokasi ditolak, membuka tautan `google.com/maps/dir`.
+- Progres rute kategori: bar ringkas (jumlah situs, situs berikutnya, jarak/durasi, pill `n/total`), sheet daftar berurutan dengan badge angka dan tanda ✓, badge angka pada pin, "Rute selesai" otomatis saat semua terkunjungi. Frame FigCraft: `Map Route Bar`, `Map Route Sheet`, `Map Route Arrived`.
+- Preferensi di Tentang: "Buka rute di aplikasi peta" (Peta aplikasi | Google Maps), tersimpan per perangkat.
+
 ## Goals
 
 ### Idle
@@ -44,8 +53,8 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 
 ### Rute
 
-- Rute **tidak** lagi otomatis saat marker dipilih. "Mulai perjalanan" → sheet ke peek + rute digambar.
-- Origin = POI terdekat dari posisi pengguna yang bukan POI terpilih (backend hanya menerima 2–10 identifier POI; `GET /api/v1/rute` tidak menerima koordinat).
+- Rute **tidak** otomatis saat marker dipilih. "Mulai perjalanan" → sheet ke peek + rute digambar.
+- Origin = koordinat pengguna, dikirim sebagai `?origin=lat,lng` (backend menerima 1–10 identifier POI bila origin ada). Tanpa GPS: rute mulai dari POI pertama (2–10 identifier).
 - Setelah rute ada, `fitBounds` mencakup posisi pengguna, seluruh polyline, dan titik situs, dengan padding atas 24/90 dan bawah 24/114 agar tidak tertutup peek. Fit dilakukan **sekali per rute** — pergerakan GPS tidak boleh menggeser peta lagi.
 - Rute multi-POI dari Beranda (`/map?poi=a,b`) tetap menampilkan bar ringkas (nama → nama, jarak, durasi) di atas `BottomNav` dengan tombol tutup yang menghapus parameter.
 - Izin lokasi ditolak + "Mulai perjalanan" → **Route Off Warning Modal**, tanpa rute (deviasi sadar dari FR-ROUTE-002; rute multi-POI dari Beranda `/map?poi=a,b` tetap berjalan tanpa lokasi pengguna).
@@ -101,6 +110,14 @@ Semua CSS/keyframes di `src/index.css` (pola `animate-*` yang sudah ada), tanpa 
 ## Kunci i18n baru
 
 `map.close`, `map.searchEmpty`, `map.locate`, `map.startJourney`, `map.detail`, `map.playAudio`, `map.pauseAudio`, `map.notifEnter` (`{nama}`), `map.focusedLocationTitle`, `map.focusedLocationBody`, `map.routeOffTitle`, `map.routeOffBody`.
+
+## Catatan implementasi 2026-12-02
+
+- Sheet berada di dalam area peta yang memakai `overflow-hidden`, jadi animasi masuk tidak melintasi `BottomNav`; peek dianimasikan lewat tinggi terukur (220ms).
+- Satu `?poi=<id>` membuka drawer + memfokuskan marker (peta digeser agar marker di tengah area yang terlihat), tanpa rute.
+- Scrim hanya saat sheet full; peek membiarkan peta interaktif.
+- Fit peta memakai geometri rute saja; titik GPS yang jauh tidak lagi mengecilkan rute.
+- Marker: pin `#EA4335` 22×32, badge angka saat rute kategori, redup bila terkunjungi; dot pengguna 14px + kerucut arah.
 
 ## Yang tersisa untuk implementer
 
