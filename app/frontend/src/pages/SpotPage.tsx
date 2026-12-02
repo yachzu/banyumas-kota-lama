@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Search, X } from 'lucide-react'
+import { OctagonAlert, Search, ServerCrash, WifiOff, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { useKategori, usePOI } from '../api/hooks'
 import { BottomNav } from '../components/BottomNav'
@@ -7,6 +7,73 @@ import { PoiCard } from '../components/PoiCard'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs } from '../utils/distance'
+
+function SpotSkeleton() {
+  return (
+    <div data-testid="spot-skeleton" aria-hidden="true">
+      <div className="flex h-[124px] flex-col gap-[15px] rounded-b-[32px] bg-accent p-[15px]">
+        <div className="h-[50px] rounded-[16px] border border-line bg-surface p-[16px]">
+          <div className="h-full w-full rounded-[6px] bg-[#D8DFDC]" />
+        </div>
+        <div className="flex items-center gap-[10px]">
+          <span className="h-[29px] w-[69px] rounded-pill bg-accent-soft" />
+          <span className="h-[17px] w-[100px] rounded-[6px] bg-[#D8DFDC]" />
+          <span className="h-[17px] w-[100px] rounded-[6px] bg-[#D8DFDC]" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-[12px] px-[15px] py-[15px]">
+        {[0, 1, 2].map((n) => (
+          <div
+            key={n}
+            className="flex h-[100px] gap-[14px] rounded-card border border-line bg-surface p-[10px]"
+          >
+            <div className="h-[75px] w-[75px] shrink-0 rounded-[14px] bg-[#D8DFDC]" />
+            <div className="flex flex-1 flex-col justify-center gap-[10px] py-[5px]">
+              <div className="h-[19px] w-3/5 rounded-[6px] bg-[#D8DFDC]" />
+              <div className="h-[17px] w-[100px] rounded-[6px] bg-[#D8DFDC]" />
+              <div className="h-[16px] w-[109px] rounded-[6px] bg-[#D8DFDC]" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function SpotError({
+  kind,
+  onRetry,
+}: {
+  kind: 'network' | 'server' | 'generic'
+  onRetry: () => void
+}) {
+  const { t } = useI18n()
+  const Icon = kind === 'network' ? WifiOff : kind === 'server' ? ServerCrash : OctagonAlert
+  const bodyKey =
+    kind === 'network'
+      ? 'home.loadErrorNetwork'
+      : kind === 'server'
+        ? 'home.loadErrorServer'
+        : 'home.loadErrorGeneric'
+
+  return (
+    <div
+      role="alert"
+      className="mx-[15px] mt-[15px] flex flex-col items-center gap-[15px] rounded-card border border-line bg-surface px-[25px] py-5 text-center"
+    >
+      <Icon size={80} strokeWidth={2} className="text-ink" aria-hidden="true" />
+      <h2 className="font-heading text-[20px] font-medium text-ink">{t('home.loadErrorTitle')}</h2>
+      <p className="font-heading text-xs font-medium leading-[14px] text-muted">{t(bodyKey)}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="flex h-[34px] items-center rounded-[50px] border border-line bg-accent-soft px-[15px] font-heading text-sm font-medium text-ink"
+      >
+        {t('common.retry')}
+      </button>
+    </div>
+  )
+}
 
 export function SpotPage() {
   const { t } = useI18n()
@@ -20,6 +87,22 @@ export function SpotPage() {
   const kategoriQuery = useKategori()
   const { data: poiData } = poiQuery
   const { data: kategoriData } = kategoriQuery
+
+  // ponytail: dev-only preview; hilang di build produksi.
+  const preview = import.meta.env.DEV ? searchParams.get('preview') : null
+  const loading = preview === 'loading' || poiQuery.isPending || kategoriQuery.isPending
+  const queryError = preview === 'error' ? new Error('preview') : poiQuery.error || kategoriQuery.error
+  const errorKind: 'network' | 'server' | 'generic' = !queryError
+    ? 'generic'
+    : queryError instanceof TypeError
+      ? 'network'
+      : /^HTTP 5\d\d/.test(queryError.message)
+        ? 'server'
+        : 'generic'
+  const retryData = () => {
+    if (poiQuery.isError) void poiQuery.refetch()
+    if (kategoriQuery.isError) void kategoriQuery.refetch()
+  }
 
   const pois = useMemo(() => {
     let list = poiData?.data || []
@@ -35,65 +118,73 @@ export function SpotPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-surface-raised">
       <div className="mx-auto w-full max-w-[800px] flex-1 pb-[15px]">
-        <header className="flex h-[124px] flex-col gap-[15px] rounded-b-[32px] bg-accent p-[15px]">
-          <div className="flex h-[50px] items-center gap-[10px] rounded-[16px] border border-line bg-surface px-[16px]">
-            <Search size={20} aria-hidden="true" className="shrink-0 text-muted" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label={t('spot.search')}
-              placeholder={t('spot.search')}
-              className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label={t('spot.clear')}
-                onClick={() => setQuery('')}
-                className="flex h-5 w-5 shrink-0 items-center justify-center text-muted"
-              >
-                <X size={20} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-[10px] overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => setSearchParams({})}
-              className={`shrink-0 whitespace-nowrap rounded-pill px-[10px] py-[5px] font-heading text-sm font-medium text-ink ${
-                !kategoriId ? 'border border-line bg-accent-soft' : ''
-              }`}
-            >
-              {t('spot.all')}
-            </button>
-            {(kategoriData?.data || []).map((kategori) => (
-              <button
-                key={kategori.id}
-                type="button"
-                onClick={() => setSearchParams({ kategori: String(kategori.id) })}
-                className={`shrink-0 whitespace-nowrap px-[10px] py-[5px] font-heading text-sm font-medium text-ink ${
-                  kategoriId === kategori.id ? 'rounded-pill border border-line bg-accent-soft' : ''
-                }`}
-              >
-                {kategori.nama}
-              </button>
-            ))}
-          </div>
-        </header>
-        <div className="flex flex-col gap-[12px] px-[15px] py-[15px]">
-          {pois.map((poi) => (
-            <PoiCard
-              key={poi.identifier}
-              poi={poi}
-              distance={
-                hasGeo
-                  ? distanceMeters(geo.lat!, geo.lng!, poi.latitude, poi.longitude)
-                  : undefined
-              }
-            />
-          ))}
-        </div>
+        {loading ? (
+          <SpotSkeleton />
+        ) : queryError ? (
+          <SpotError kind={errorKind} onRetry={retryData} />
+        ) : (
+          <>
+            <header className="flex h-[124px] flex-col gap-[15px] rounded-b-[32px] bg-accent p-[15px]">
+              <div className="flex h-[50px] items-center gap-[10px] rounded-[16px] border border-line bg-surface px-[16px]">
+                <Search size={20} aria-hidden="true" className="shrink-0 text-muted" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  aria-label={t('spot.search')}
+                  placeholder={t('spot.search')}
+                  className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    aria-label={t('spot.clear')}
+                    onClick={() => setQuery('')}
+                    className="flex h-5 w-5 shrink-0 items-center justify-center text-muted"
+                  >
+                    <X size={20} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-[10px] overflow-x-auto">
+                <button
+                  type="button"
+                  onClick={() => setSearchParams({})}
+                  className={`shrink-0 whitespace-nowrap rounded-pill px-[10px] py-[5px] font-heading text-sm font-medium text-ink ${
+                    !kategoriId ? 'border border-line bg-accent-soft' : ''
+                  }`}
+                >
+                  {t('spot.all')}
+                </button>
+                {(kategoriData?.data || []).map((kategori) => (
+                  <button
+                    key={kategori.id}
+                    type="button"
+                    onClick={() => setSearchParams({ kategori: String(kategori.id) })}
+                    className={`shrink-0 whitespace-nowrap px-[10px] py-[5px] font-heading text-sm font-medium text-ink ${
+                      kategoriId === kategori.id ? 'rounded-pill border border-line bg-accent-soft' : ''
+                    }`}
+                  >
+                    {kategori.nama}
+                  </button>
+                ))}
+              </div>
+            </header>
+            <div className="flex flex-col gap-[12px] px-[15px] py-[15px]">
+              {pois.map((poi) => (
+                <PoiCard
+                  key={poi.identifier}
+                  poi={poi}
+                  distance={
+                    hasGeo
+                      ? distanceMeters(geo.lat!, geo.lng!, poi.latitude, poi.longitude)
+                      : undefined
+                  }
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
       <BottomNav />
     </div>

@@ -108,4 +108,40 @@ describe('SpotPage', () => {
     expect(cards[1]).toHaveAccessibleName(/Sumur Mas/)
     expect(cards[2]).toHaveAccessibleName(/Taman Sari/)
   })
+
+  it('menampilkan skeleton saat data masih dimuat', () => {
+    vi.mocked(usePOI).mockReturnValue({
+      data: undefined, isPending: true, isError: false, error: null, refetch: vi.fn(),
+    } as never)
+    renderPage()
+    expect(screen.queryByRole('link', { name: /Sumur Mas/ })).not.toBeInTheDocument()
+    expect(screen.getByTestId('spot-skeleton')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('menampilkan error card dan tombol retry', () => {
+    const refetchPoi = vi.fn()
+    const refetchKategori = vi.fn()
+    vi.mocked(usePOI).mockReturnValue({
+      data: undefined, isPending: false, isError: true,
+      error: new Error('HTTP 500 internal error'), refetch: refetchPoi,
+    } as never)
+    vi.mocked(useKategori).mockReturnValue({
+      data: undefined, isPending: false, isError: true,
+      error: new Error('HTTP 500 internal error'), refetch: refetchKategori,
+    } as never)
+    renderPage()
+    expect(screen.getByRole('alert')).toHaveTextContent('Uh oh, ada kesalahan...')
+    expect(screen.getByRole('alert')).toHaveTextContent('Server sedang bermasalah. Coba lagi beberapa saat lagi.')
+    fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }))
+    expect(refetchPoi).toHaveBeenCalledOnce()
+    expect(refetchKategori).toHaveBeenCalledOnce()
+  })
+
+  it('membuka state skeleton dan error lewat preview param', () => {
+    renderPage('/spot?preview=loading')
+    expect(screen.getByTestId('spot-skeleton')).toBeInTheDocument()
+    cleanup()
+    renderPage('/spot?preview=error')
+    expect(screen.getByRole('alert')).toHaveTextContent('Gagal memuat data situs. Coba lagi.')
+  })
 })
