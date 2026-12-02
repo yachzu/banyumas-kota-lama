@@ -14,6 +14,7 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs } from '../utils/distance'
+import { remainingRoute } from '../utils/routeProgress'
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 const PILL_EXIT_MS = 160
@@ -130,6 +131,17 @@ export function MapPage() {
         .map((identifier) => allPois.find((poi) => poi.identifier === identifier))
         .filter((poi): poi is POI => Boolean(poi)),
     [orderedIds, allPois],
+  )
+  const routeCoords = useMemo(
+    () =>
+      routeData?.data
+        ? routeData.data.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number])
+        : undefined,
+    [routeData],
+  )
+  const remaining = useMemo(
+    () => routeCoords && remainingRoute(routeCoords, hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined),
+    [routeCoords, hasGeo, geo.lat, geo.lng],
   )
   const visitedIds = preview === 'route-done' ? previewIds : visited
   const nextStop = routeStops.find((stop) => !visitedIds.includes(stop.identifier))
@@ -489,8 +501,9 @@ export function MapPage() {
             finished={!nextStop}
             stops={routeStops}
             visited={visitedIds}
-            distanceM={routeData?.data.distance_m}
-            durationS={routeData?.data.duration_s}
+            user={hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined}
+            distanceM={remaining?.distanceM ?? routeData?.data.distance_m}
+            durationS={remaining?.durationS ?? routeData?.data.duration_s}
             expanded={routeExpanded}
             onToggleList={() => setRouteExpanded((open) => !open)}
             onClose={closeRoute}

@@ -577,3 +577,26 @@ describe('MapPage rute selesai', () => {
     expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveTextContent('3/3')
   })
 })
+
+describe('MapPage daftar rute', () => {
+  it('memakai centang untuk situs terkunjungi dan angka untuk sisanya', () => {
+    localStorage.setItem('visited', JSON.stringify(['kota-lama-banyumas']))
+    renderPage('/map?state=route-list')
+    const rows = screen.getAllByRole('listitem')
+    expect(within(rows[0]).queryByText('1')).not.toBeInTheDocument()
+    expect(within(rows[1]).getByText('2')).toBeInTheDocument()
+  })
+
+  it('menampilkan jarak per situs di baris daftar', () => {
+    renderPage('/map?state=route-list')
+    const rows = screen.getAllByRole('listitem')
+    expect(within(rows[0]).getByText(/\d+\.\d\d km/)).toBeInTheDocument()
+  })
+
+  it('menaruh label rute selesai di samping kategori', () => {
+    renderPage('/map?state=route-done')
+    const bar = screen.getByRole('group')
+    expect(within(bar).getByText('Kawasan Bersejarah')).toBeInTheDocument()
+    expect(within(bar).getByText('Rute selesai')).toBeInTheDocument()
+  })
+})

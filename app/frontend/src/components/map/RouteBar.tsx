@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { ChevronDown, ChevronUp, MapPin, RouteArrowRight, Timer, X, Check } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, MapPin, RouteArrowRight, Timer, X } from 'lucide-react'
 import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
-import { formatDistance } from '../../utils/distance'
+import { distanceMeters, formatDistance } from '../../utils/distance'
 
 const EXIT_MS = 160
 
@@ -10,6 +10,7 @@ type Props = {
   poi: POI
   stops?: POI[]
   visited?: string[]
+  user?: { lat: number; lng: number }
   distanceM?: number
   durationS?: number
   expanded?: boolean
@@ -26,6 +27,7 @@ export function RouteBar({
   poi,
   stops,
   visited = [],
+  user,
   distanceM,
   durationS,
   expanded = false,
@@ -95,7 +97,7 @@ export function RouteBar({
                     }`}
                     aria-hidden="true"
                   >
-                    {done ? <Check size={12} /> : index + 1}
+                    {done ? <Check size={14} strokeWidth={3} /> : index + 1}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium">
                     {stop.nama}
@@ -105,6 +107,9 @@ export function RouteBar({
                       {t('map.nextStop')}
                     </span>
                   )}
+                  <span className="shrink-0 font-heading text-xs font-medium text-muted">
+                    {user ? formatDistance(distanceMeters(user.lat, user.lng, stop.latitude, stop.longitude)) : '- km'}
+                  </span>
                 </button>
               </li>
             )
@@ -118,8 +123,15 @@ export function RouteBar({
           onClick={() => (multiple ? onFocusStop?.(poi.identifier) : onReopen?.())}
           className="flex min-w-0 flex-1 flex-col items-start gap-[5px] text-left"
         >
-          <span className="font-heading text-xs font-medium text-muted">
-            {finished ? t('map.routeFinished') : poi.kategori.nama}
+          <span className="flex w-full items-center justify-between gap-[10px]">
+            <span className="truncate font-heading text-xs font-medium text-muted">
+              {poi.kategori.nama}
+            </span>
+            {finished && (
+              <span className="shrink-0 rounded-pill border border-line bg-accent-soft px-[8px] py-[2px] font-heading text-xs font-medium text-ink">
+                {t('map.routeFinished')}
+              </span>
+            )}
           </span>
           <span className="w-full truncate font-heading text-base font-semibold text-ink">
             {poi.nama}

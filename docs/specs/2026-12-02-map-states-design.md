@@ -25,6 +25,7 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 - Detail Situs: "Rute wisata" menuju `/map?poi=<id>`; bila preferensi Google Maps atau izin lokasi ditolak, membuka tautan `google.com/maps/dir`.
 - Progres rute kategori: bar ringkas (jumlah situs, situs berikutnya, jarak/durasi, pill `n/total`), sheet daftar berurutan dengan badge angka dan tanda ✓, badge angka pada pin, "Rute selesai" otomatis saat semua terkunjungi. Frame FigCraft: `Map Route Bar`, `Map Route Sheet`, `Map Route Arrived`.
 - `RouteBar` tunggal untuk single & multiple (frame `Bar Single Route` & `Bar Multiple Route`): radius 34, padding 20, gap teks 5, meta 2 item (single) atau 3 item + pill `n/total` & chevron (multiple); daftar situs dari chevron memakai gaya `Map Route Sheet`.
+- Bar multiple memakai **sisa rute** (`utils/routeProgress.ts`, vertex terdekat → ujung) untuk jarak/waktu; daftar situs menampilkan jarak per situs (garis lurus dari pengguna), badge angka hanya untuk yang belum dikunjungi, centang tebal untuk yang sudah, dan pill "Rute selesai" di kanan label kategori.
 - Preview dev: `?state=single-route`, `?state=route`, `?state=route-list`, `?state=route-done`.
 - Preferensi di Tentang: "Buka rute di aplikasi peta" (Peta aplikasi | Google Maps), tersimpan per perangkat.
 
