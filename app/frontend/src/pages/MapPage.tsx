@@ -69,6 +69,7 @@ export function MapPage() {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const markers = useRef<L.LayerGroup | null>(null)
+  const markerRefs = useRef(new Map<string, L.Marker>())
   const routeLayers = useRef<L.Polyline[]>([])
   const fittedRoute = useRef('')
   const lastFocused = useRef<{ id: string; sheetHeight: number } | null>(null)
@@ -317,20 +318,18 @@ export function MapPage() {
     }
   }, [])
 
+  // Markers are created once; state changes only toggle classes so the fill
+  // colour can transition instead of flashing a rebuilt icon.
   useEffect(() => {
     if (markers.current) markers.current.clearLayers()
+    markerRefs.current.clear()
     if (!markers.current) return
     for (const poi of pois) {
-      const index = orderedIds.indexOf(poi.identifier)
       const marker = L.marker([poi.latitude, poi.longitude], {
         title: poi.nama,
         icon: L.divIcon({
           className: 'map-pin-wrap',
-          html: pinHtml({
-            active: poi.identifier === selected,
-            badge: categoryRoute && index >= 0 ? index + 1 : undefined,
-            done: visited.includes(poi.identifier),
-          }),
+          html: pinHtml(),
           iconSize: [22, 32],
           iconAnchor: [11, 32],
         }),
@@ -348,8 +347,25 @@ export function MapPage() {
         })
       })
       markers.current.addLayer(marker)
+      markerRefs.current.set(poi.identifier, marker)
     }
-  }, [pois, selected, categoryRoute, orderedIds, visited, openSheet])
+  }, [pois, openSheet])
+
+  useEffect(() => {
+    for (const [identifier, marker] of markerRefs.current) {
+      const element = marker.getElement()
+      const pin = element?.querySelector('.map-pin')
+      const badge = element?.querySelector('.map-pin__badge')
+      const focused = identifier === selected
+      pin?.classList.toggle('map-pin--active', focused)
+      pin?.classList.toggle('map-pin--visited', visitedIds.includes(identifier))
+      pin?.classList.toggle('map-pin--muted', Boolean(selected) && !focused)
+      if (badge) {
+        const index = orderedIds.indexOf(identifier)
+        badge.textContent = categoryRoute && index >= 0 ? String(index + 1) : ''
+      }
+    }
+  }, [selected, visitedIds, orderedIds, categoryRoute])
 
   // Draw the polyline only when the route itself changes; GPS ticks must not
   // redraw or refit an active route.

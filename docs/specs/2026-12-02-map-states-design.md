@@ -122,7 +122,7 @@ Semua CSS/keyframes di `src/index.css` (pola `animate-*` yang sudah ada), tanpa 
 - Satu `?poi=<id>` membuka drawer + memfokuskan marker (peta digeser agar marker di tengah area yang terlihat), tanpa rute.
 - Scrim hanya saat sheet full; peek membiarkan peta interaktif.
 - Fit peta memakai geometri rute saja; titik GPS yang jauh tidak lagi mengecilkan rute.
-- Marker: pin `#EA4335` 22×32, badge angka saat rute kategori, redup bila terkunjungi; dot pengguna 14px + kerucut arah.
+- Marker: pin 22×32 dengan warna sebagai state CSS — merah (`#EA4335`) saat idle/fokus, netral (`#5C6B66`) untuk pin lain ketika ada yang difokus; situs terkunjungi selalu merah dengan cakram putih + centang sewarna pin di tengah (bukan transparan); transisi `fill/stroke` 200ms; badge angka saat rute kategori; dot pengguna 14px + kerucut arah.
 
 ## Yang tersisa untuk implementer
 

@@ -63,6 +63,23 @@ vi.mock('leaflet', () => {
     }),
     marker: vi.fn((latlng: [number, number]) => {
       const node = leaflet.chainable()
+      node.latlng = latlng
+      const pin = { classList: { toggle: vi.fn(), add: vi.fn(), remove: vi.fn() } }
+      const badge = { textContent: '' }
+      node.pin = pin
+      node.badge = badge
+      node.getElement = vi.fn(() => ({
+        classList: { add: vi.fn(), remove: vi.fn(), toggle: vi.fn() },
+        setAttribute: node.setAttribute,
+        addEventListener: (name: string, handler: (event: KeyboardEvent) => void) => {
+          (node.listeners as Record<string, unknown>)[name] = handler
+        },
+        querySelector: (selector: string) => {
+          if (selector === '.map-pin') return pin
+          if (selector === '.map-pin__badge') return badge
+          return null
+        },
+      }))
       node.on = vi.fn((event: string, handler: () => void) => {
         if (event === 'click') {
           leaflet.markers.push({ latlng, handler })
@@ -550,14 +567,33 @@ describe('MapPage rute kategori dan fokus', () => {
     await waitFor(() => expect(screen.queryByTestId('map-scrim')).not.toBeInTheDocument())
   })
 
-  it('memberi badge angka pada pin rute kategori', async () => {
-    const L = (await import('leaflet')).default
+  it('memberi badge angka pada pin rute kategori', () => {
     renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
-    const badges = vi.mocked(L.divIcon).mock.calls
-      .map(([options]) => options as { html: string })
-      .filter((options) => options.html.includes('map-pin__badge'))
-    expect(badges).toHaveLength(2)
-    expect(badges[0].html).toContain('>1<')
+    const badges = leaflet.markerNodes.map(
+      (node) => (node as unknown as { badge: { textContent: string } }).badge.textContent,
+    )
+    expect(badges.filter(Boolean)).toEqual(['1', '2'])
+  })
+
+  it('menandai pin terpilih, terkunjungi, dan meredupkan sisanya', () => {
+    localStorage.setItem('visited', JSON.stringify(['kota-lama-banyumas']))
+    renderPage()
+    act(() => leaflet.markers[1].handler?.())
+    const everOn = (name: string) =>
+      new Set(
+        leaflet.markerNodes
+          .filter((node) =>
+            (
+              node as unknown as {
+                pin: { classList: { toggle: { mock: { calls: unknown[][] } } } }
+              }
+            ).pin.classList.toggle.mock.calls.some(([toggle, on]) => toggle === name && on),
+          )
+          .map((node) => JSON.stringify((node as unknown as { latlng: unknown }).latlng)),
+      )
+    expect(everOn('map-pin--active').size).toBe(1)
+    expect(everOn('map-pin--visited').size).toBe(1)
+    expect(everOn('map-pin--muted').size).toBe(2)
   })
 
   it('membuka daftar situs dari tombol pill rute', () => {

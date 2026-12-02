@@ -1,28 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { PIN_RED, PIN_VISITED, pinHtml } from './marker'
+import { PIN_NEUTRAL, PIN_RED, pinHtml } from './marker'
 
 describe('pinHtml', () => {
-  it('memakai merah Google, border token, dan glyph titik putih secara default', () => {
+  it('membangun pin dengan dot, dot terkunjungi, dan centang', () => {
     const html = pinHtml()
-    expect(html).toContain(`fill="${PIN_RED}"`)
-    expect(html).toContain('stroke="var(--surface)"')
-    expect(html).toContain('<circle cx="14" cy="14" r="4.5"')
-    expect(html).not.toContain('map-pin--active')
+    expect(html).toContain('map-pin__body')
+    expect(html).toContain('map-pin__dot map-pin__dot--visited')
+    expect(html).toContain('map-pin__check')
+    expect(html).toContain('map-pin__badge')
   })
 
-  it('mendukung glyph teks seperti PinElement', () => {
-    const html = pinHtml({ glyph: '3', glyphColor: '#000000' })
-    expect(html).toContain('<text')
-    expect(html).toContain('>3</text>')
-    expect(html).toContain('fill="#000000"')
-    expect(html).not.toContain('<circle')
+  it('tidak membakar warna di markup supaya state bisa dianimasikan CSS', () => {
+    const html = pinHtml()
+    expect(html).not.toContain(PIN_RED)
+    expect(html).not.toContain(PIN_NEUTRAL)
+    expect(html).not.toContain('fill="#')
   })
 
-  it('menandai state aktif, terkunjungi, dan badge urutan', () => {
-    const html = pinHtml({ active: true, done: true, badge: 2, background: PIN_VISITED })
-    expect(html).toContain('map-pin--active')
-    expect(html).toContain('map-pin-box--done')
-    expect(html).toContain('map-pin__badge">2<')
-    expect(html).toContain(`fill="${PIN_VISITED}"`)
+  it('menaruh badge urutan saat diberikan', () => {
+    expect(pinHtml(3)).toContain('map-pin__badge">3<')
+    expect(pinHtml()).toContain('map-pin__badge"></span>')
   })
 })
