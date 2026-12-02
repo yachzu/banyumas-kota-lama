@@ -1,8 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 
 export const usePOI = (kategoriId?: number) =>
-  useQuery({ queryKey: ['poi', kategoriId], queryFn: () => api.poi(kategoriId) })
+  useQuery({
+    queryKey: ['poi', kategoriId],
+    queryFn: () => api.poi(kategoriId),
+    // ponytail: keepPreviousData mencegah skeleton berkedip saat kategori berganti.
+    placeholderData: keepPreviousData,
+  })
 
 export const usePOIDetail = (identifier: string) =>
   useQuery({ queryKey: ['poi', identifier], queryFn: () => api.poiDetail(identifier), enabled: !!identifier })

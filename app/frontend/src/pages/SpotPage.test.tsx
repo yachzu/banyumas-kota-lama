@@ -147,4 +147,34 @@ describe('SpotPage', () => {
     renderPage('/spot?preview=error')
     expect(screen.getByRole('alert')).toHaveTextContent('Gagal memuat data situs. Coba lagi.')
   })
+
+  it('menandai chip aktif dan menampilkan label nonaktif sesuai FigCraft', () => {
+    renderPage()
+    const semua = screen.getByRole('button', { name: 'Semua' })
+    const ibadah = screen.getByRole('button', { name: 'Tempat Ibadah' })
+    expect(semua).toHaveAttribute('aria-pressed', 'true')
+    expect(semua).toHaveClass('bg-accent-soft', 'py-[6px]')
+    expect(ibadah).toHaveAttribute('aria-pressed', 'false')
+    expect(ibadah).toHaveClass('text-muted', 'min-w-[100px]', 'text-center')
+    expect(ibadah).not.toHaveClass('bg-accent-soft')
+    expect(ibadah).not.toHaveClass('rounded-pill')
+  })
+
+  it('menampilkan pesan saat hasil pencarian kosong', () => {
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: [] }, isPending: false, isError: false, error: null, refetch: vi.fn(),
+    } as never)
+    renderPage()
+    expect(screen.getByText('Belum ada POI.')).toBeInTheDocument()
+  })
+
+  it('tidak menampilkan skeleton saat kategori baru masih dimuat', () => {
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: pois }, isPending: true, isError: false, error: null,
+      refetch: vi.fn(), isPlaceholderData: true,
+    } as never)
+    renderPage()
+    expect(screen.queryByTestId('spot-skeleton')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Sumur Mas/ })).toBeInTheDocument()
+  })
 })

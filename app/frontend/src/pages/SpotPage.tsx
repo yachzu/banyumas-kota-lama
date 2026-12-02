@@ -90,7 +90,10 @@ export function SpotPage() {
 
   // ponytail: dev-only preview; hilang di build produksi.
   const preview = import.meta.env.DEV ? searchParams.get('preview') : null
-  const loading = preview === 'loading' || poiQuery.isPending || kategoriQuery.isPending
+  const loading =
+    preview === 'loading' ||
+    (poiQuery.isPending && !poiData) ||
+    (kategoriQuery.isPending && !kategoriData)
   const queryError = preview === 'error' ? new Error('preview') : poiQuery.error || kategoriQuery.error
   const errorStatus = (queryError as Error & { status?: number } | null)?.status
   const errorKind: 'network' | 'server' | 'generic' = !queryError
@@ -152,9 +155,12 @@ export function SpotPage() {
               <div className="flex items-center gap-[10px] overflow-x-auto">
                 <button
                   type="button"
+                  aria-pressed={!kategoriId}
                   onClick={() => setSearchParams({})}
-                  className={`shrink-0 whitespace-nowrap rounded-pill px-[10px] py-[5px] font-heading text-sm font-medium text-ink ${
-                    !kategoriId ? 'border border-line bg-accent-soft' : ''
+                  className={`shrink-0 whitespace-nowrap font-heading text-sm font-medium ${
+                    !kategoriId
+                      ? 'rounded-pill border border-line bg-accent-soft px-[10px] py-[6px] text-ink'
+                      : 'min-w-[100px] text-center text-muted'
                   }`}
                 >
                   {t('spot.all')}
@@ -163,9 +169,12 @@ export function SpotPage() {
                   <button
                     key={kategori.id}
                     type="button"
+                    aria-pressed={kategoriId === kategori.id}
                     onClick={() => setSearchParams({ kategori: String(kategori.id) })}
-                    className={`shrink-0 whitespace-nowrap px-[10px] py-[5px] font-heading text-sm font-medium text-ink ${
-                      kategoriId === kategori.id ? 'rounded-pill border border-line bg-accent-soft' : ''
+                    className={`shrink-0 whitespace-nowrap font-heading text-sm font-medium ${
+                      kategoriId === kategori.id
+                        ? 'rounded-pill border border-line bg-accent-soft px-[10px] py-[6px] text-ink'
+                        : 'min-w-[100px] text-center text-muted'
                     }`}
                   >
                     {kategori.nama}
@@ -185,6 +194,7 @@ export function SpotPage() {
                   }
                 />
               ))}
+              {!pois.length && <p className="text-sm text-muted">{t('home.empty')}</p>}
             </div>
           </>
         )}
