@@ -55,12 +55,7 @@
     "detail": "详情"
   },
   "map": {
-    "title": "地图",
     "search": "搜索景点…",
-    "route": "路线",
-    "distance": "距离",
-    "noRoute": "选择两个点查看路线。",
-    "searchTitle": "搜索结果",
     "close": "关闭",
     "searchEmpty": "没有匹配的景点",
     "locate": "定位我的位置",
@@ -74,14 +69,11 @@
     "routeOffTitle": "我可以解释……",
     "routeOffBody": "由于位置访问被拒绝，无法生成路线。请在浏览器标签页设置中更改位置权限以使用此功能。",
     "closeRoute": "关闭路线",
-    "nextStop": "下一站",
-    "routeStops": "路线 · {n} 个景点",
-    "routeFinished": "路线已完成",
-    "routeFinishedHint": "所有景点都已访问",
     "routeSearching": "正在规划路线……",
     "routeUnavailable": "路线不可用",
     "routeList": "路线景点列表",
-    "routeFinishedShort": "完成"
+    "routeFinishedShort": "完成",
+    "minutes": "{n} 分钟"
   },
   "scan": {
     "title": "扫描二维码",

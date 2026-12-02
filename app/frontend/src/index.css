@@ -165,6 +165,12 @@ body {
 .animate-bar-out { animation: bar-out 160ms ease-in both; }
 .animate-locate-spin { animation: locate-spin 1200ms linear infinite; }
 
+/* Accuracy ring follows the themed border token. */
+.accuracy-ring {
+  stroke: var(--border);
+  fill: var(--border);
+}
+
 /* Route casing follows the themed border token. */
 .route-casing {
   stroke: var(--border);

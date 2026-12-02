@@ -55,12 +55,7 @@
     "detail": "詳細"
   },
   "map": {
-    "title": "地図",
     "search": "スポットを検索…",
-    "route": "ルート",
-    "distance": "距離",
-    "noRoute": "2点を選ぶとルートが表示されます。",
-    "searchTitle": "検索結果",
     "close": "閉じる",
     "searchEmpty": "一致するスポットはありません",
     "locate": "現在地を表示",
@@ -74,14 +69,11 @@
     "routeOffTitle": "説明できます……",
     "routeOffBody": "位置情報のアクセスが拒否されたため、ルートを作成できません。この機能を使うにはブラウザのタブ設定で位置情報の許可を変更してください。",
     "closeRoute": "ルートを閉じる",
-    "nextStop": "次へ",
-    "routeStops": "ルート · {n} スポット",
-    "routeFinished": "ルート完了",
-    "routeFinishedHint": "すべてのスポットを訪問済み",
     "routeSearching": "ルートを検索中……",
     "routeUnavailable": "ルートを取得できません",
     "routeList": "ルートのスポット一覧",
-    "routeFinishedShort": "完了"
+    "routeFinishedShort": "完了",
+    "minutes": "{n} 分"
   },
   "scan": {
     "title": "QRスキャン",

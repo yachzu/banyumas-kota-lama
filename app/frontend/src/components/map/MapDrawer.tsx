@@ -164,7 +164,9 @@ export function MapDrawer({
               </span>
               <span className="flex items-center gap-[5px]">
                 <Timer size={16} aria-hidden="true" />
-                {distanceM !== undefined ? `${Math.max(1, Math.round(distanceM / 1.25 / 60))} m` : '- m'}
+                {distanceM !== undefined
+                  ? t('map.minutes', { n: Math.max(1, Math.round(distanceM / 1.25 / 60)) })
+                  : '-'}
               </span>
             </div>
           </div>

@@ -319,9 +319,15 @@ describe('MapPage rute dan modal peringatan', () => {
     const bar = await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
     const polyline = leaflet.polylines[0] as unknown as { node: { remove: () => void } }
     fireEvent.click(within(bar).getByRole('button', { name: 'Tutup rute' }))
-    await waitFor(() => expect(screen.queryByRole('group', { name: 'Sumur Mas' })).not.toBeInTheDocument(), { timeout: 3000 })
-    expect(polyline.node.remove).toHaveBeenCalled()
-    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([], { lat: -7.521, lng: 109.2945 })
+    await waitFor(
+      () => expect(screen.queryByRole('group', { name: 'Sumur Mas' })).not.toBeInTheDocument(),
+      { timeout: 3000 },
+    )
+    await waitFor(() => expect(polyline.node.remove).toHaveBeenCalled(), { timeout: 3000 })
+    await waitFor(
+      () => expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([], { lat: -7.521, lng: 109.2945 }),
+      { timeout: 3000 },
+    )
   })
 })
 
@@ -720,5 +726,28 @@ describe('MapPage gaya garis rute', () => {
       className: 'route-casing',
     })
     expect(layers[1].options).toMatchObject({ color: '#EA4335', weight: 5, lineCap: 'round' })
+  })
+})
+
+describe('MapPage akurasi dan bahasa', () => {
+  it('menggambar lingkaran akurasi dengan warna border netral', async () => {
+    const L = (await import('leaflet')).default
+    renderPage()
+    const calls = (
+      vi.mocked(L.circle).mock.calls as unknown as [
+        unknown,
+        { className?: string; radius: number },
+      ][]
+    ).map(([, options]) => options)
+    expect(calls[0].className).toBe('accuracy-ring')
+    expect(calls[0].radius).toBe(8)
+  })
+
+  it('menerjemahkan satuan menit mengikuti bahasa', () => {
+    localStorage.setItem('langPreference', 'en')
+    renderPage()
+    act(() => leaflet.markers[1].handler?.())
+    expect(screen.getByText(/\d+ min/)).toBeInTheDocument()
+    localStorage.removeItem('langPreference')
   })
 })

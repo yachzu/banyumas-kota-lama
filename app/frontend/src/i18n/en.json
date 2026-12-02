@@ -55,12 +55,7 @@
     "detail": "Details"
   },
   "map": {
-    "title": "Map",
     "search": "Search sites…",
-    "route": "Route",
-    "distance": "Distance",
-    "noRoute": "Pick two points to see a route.",
-    "searchTitle": "Search results",
     "close": "Close",
     "searchEmpty": "No matching sites",
     "locate": "Find my location",
@@ -74,14 +69,11 @@
     "routeOffTitle": "I can explain…",
     "routeOffBody": "We could not build a route because location access was denied. Change the location permission in your browser tab settings to use this feature.",
     "closeRoute": "Close route",
-    "nextStop": "Next",
-    "routeStops": "Route · {n} sites",
-    "routeFinished": "Route finished",
-    "routeFinishedHint": "All sites visited",
     "routeSearching": "Finding a route…",
     "routeUnavailable": "Route unavailable",
     "routeList": "Route stop list",
-    "routeFinishedShort": "Done"
+    "routeFinishedShort": "Done",
+    "minutes": "{n} min"
   },
   "scan": {
     "title": "Scan QR",

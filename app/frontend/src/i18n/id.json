@@ -55,12 +55,7 @@
     "detail": "Detail"
   },
   "map": {
-    "title": "Peta",
     "search": "Cari situs…",
-    "route": "Rute",
-    "distance": "Jarak",
-    "noRoute": "Pilih dua titik untuk melihat rute.",
-    "searchTitle": "Hasil pencarian",
     "close": "Tutup",
     "searchEmpty": "Tidak ada situs cocok",
     "locate": "Temukan lokasi saya",
@@ -74,14 +69,11 @@
     "routeOffTitle": "Aku bisa jelasin...",
     "routeOffBody": "Gagal menemukan rute lokasi situs dikarenakan izin akses lokasi ditolak. Ubah izin akses lokasi di pengaturan tab browser untuk dapat menggunakan fitur ini.",
     "closeRoute": "Tutup rute",
-    "nextStop": "Berikutnya",
-    "routeStops": "Rute · {n} situs",
-    "routeFinished": "Rute selesai",
-    "routeFinishedHint": "Semua situs sudah dikunjungi",
     "routeSearching": "Mencari rute…",
     "routeUnavailable": "Rute tidak tersedia",
     "routeList": "Daftar situs rute",
-    "routeFinishedShort": "Selesai"
+    "routeFinishedShort": "Selesai",
+    "minutes": "{n} mnt"
   },
   "scan": {
     "title": "Scan QR",

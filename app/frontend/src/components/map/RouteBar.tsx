@@ -59,7 +59,7 @@ export function RouteBar({
       </span>
       <span className="flex items-center gap-[5px]">
         <Timer size={16} aria-hidden="true" />
-        {Math.max(1, Math.round((durationS || 0) / 60))} m
+        {t('map.minutes', { n: Math.max(1, Math.round((durationS || 0) / 60)) })}
       </span>
       {finished && (
         <span className="flex items-center gap-[5px]">

@@ -395,11 +395,12 @@ export function MapPage() {
       layers.push(
         L.circle([lat, lng], {
           radius: geo.accuracy,
-          color: '#1F6F5C',
+          color: '#D8DFDC',
           weight: 1,
-          opacity: 0.25,
-          fillColor: '#1F6F5C',
-          fillOpacity: 0.06,
+          opacity: 0.5,
+          fillColor: '#D8DFDC',
+          fillOpacity: 0.1,
+          className: 'accuracy-ring',
         }).addTo(instance),
       )
     }
