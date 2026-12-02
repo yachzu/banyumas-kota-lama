@@ -206,3 +206,86 @@ describe('MapPage bottom drawer', () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 })
+
+describe('MapPage rute dan modal peringatan', () => {
+  const openMarker = (index: number) => act(() => leaflet.markers[index].handler?.())
+
+  it('memulai rute dari POI terdekat yang bukan situs terpilih lalu mengecilkan sheet', () => {
+    renderPage()
+    openMarker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(['kota-lama-banyumas', 'sumur-mas'])
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-mode', 'peek')
+  })
+
+  it('menyesuaikan peta agar pengguna, rute, dan situs terlihat', () => {
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: { type: 'LineString', coordinates: [[109.2945, -7.521], [109.2951, -7.5221]] },
+          distance_m: 120,
+          duration_s: 96,
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    renderPage()
+    openMarker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    expect(leaflet.polylines.length).toBeGreaterThan(0)
+    expect(leaflet.mapInstance.fitBounds).toHaveBeenCalled()
+  })
+
+  it('menampilkan modal rute saat izin lokasi ditolak', () => {
+    vi.mocked(useGeolocation).mockReturnValue({ error: 'denied', retry: vi.fn() } as never)
+    renderPage()
+    openMarker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    expect(screen.getByRole('dialog', { name: 'Aku bisa jelasin...' })).toBeInTheDocument()
+    expect(vi.mocked(useRute)).not.toHaveBeenCalledWith(['kota-lama-banyumas', 'sumur-mas'])
+  })
+
+  it('menampilkan modal lokasi saat tombol locate ditekan tanpa izin', () => {
+    vi.mocked(useGeolocation).mockReturnValue({ error: 'denied', retry: vi.fn() } as never)
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Temukan lokasi saya' }))
+    expect(screen.getByRole('dialog', { name: 'Oopsss... ada yang janggal' })).toBeInTheDocument()
+  })
+
+  it('memusatkan peta ke pengguna saat tombol locate ditekan', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Temukan lokasi saya' }))
+    expect(leaflet.mapInstance.flyTo).toHaveBeenCalledWith([-7.521, 109.2945], 17)
+  })
+
+  it('menutup modal lewat scrim', async () => {
+    vi.mocked(useGeolocation).mockReturnValue({ error: 'denied', retry: vi.fn() } as never)
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Temukan lokasi saya' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('menghapus rute saat sheet ditutup', async () => {
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: { type: 'LineString', coordinates: [[109.2945, -7.521], [109.2951, -7.5221]] },
+          distance_m: 120,
+          duration_s: 96,
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    renderPage()
+    openMarker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    const polyline = leaflet.polylines[0] as unknown as { node: { remove: () => void } }
+    fireEvent.click(screen.getByTestId('map-scrim'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(polyline.node.remove).toHaveBeenCalled()
+    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([])
+  })
+})

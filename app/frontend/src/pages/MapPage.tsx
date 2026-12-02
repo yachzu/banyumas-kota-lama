@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { LocateFixed, Search, X } from 'lucide-react'
+import { LocateFixed, MapPinOff, RouteOff, Search, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { usePOI, useRute } from '../api/hooks'
 import { BottomNav } from '../components/BottomNav'
 import { MapDrawer } from '../components/map/MapDrawer'
+import { WarningModal } from '../components/map/WarningModal'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
-import { distanceMeters } from '../utils/distance'
+import { distanceMeters, nearestPOIs } from '../utils/distance'
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 
@@ -22,6 +23,8 @@ export function MapPage() {
   const [selected, setSelected] = useState<string | null>(null)
   const [sheetMode, setSheetMode] = useState<'full' | 'peek'>('full')
   const [sheetClosing, setSheetClosing] = useState(false)
+  const [started, setStarted] = useState(false)
+  const [modal, setModal] = useState<'focused' | 'route' | null>(null)
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const markers = useRef<L.LayerGroup | null>(null)
@@ -37,8 +40,20 @@ export function MapPage() {
   const queryIds = Array.from(
     new Set((searchParams.get('poi') || '').split(',').filter(Boolean)),
   )
-  const routeIds = queryIds.length >= 2 ? queryIds : []
+  const origin = useMemo(() => {
+    if (geo.lat === undefined || geo.lng === undefined) return undefined
+    return nearestPOIs(allPois, geo.lat, geo.lng).find(
+      (poi) => poi.identifier !== selected,
+    )?.identifier
+  }, [allPois, geo.lat, geo.lng, selected])
+  const routeIds =
+    queryIds.length >= 2
+      ? queryIds
+      : started && selected && origin
+        ? [origin, selected]
+        : []
   const { data: routeData } = useRute(routeIds)
+  const routeKey = routeIds.join(',')
 
   const selectedPOI = useMemo(
     () => allPois.find((poi) => poi.identifier === selected) || null,
@@ -53,12 +68,30 @@ export function MapPage() {
     setSelected(identifier)
     setSheetMode('full')
     setSheetClosing(false)
+    setStarted(false)
   }
   const closeSheet = () => setSheetClosing(true)
   const finishClose = useCallback(() => {
     setSelected(null)
     setSheetClosing(false)
+    setStarted(false)
   }, [])
+  const startJourney = () => {
+    if (geo.error) {
+      setModal('route')
+      return
+    }
+    if (!origin) return
+    setStarted(true)
+    setSheetMode('peek')
+  }
+  const locate = () => {
+    if (geo.lat === undefined || geo.lng === undefined) {
+      setModal('focused')
+      return
+    }
+    map.current?.flyTo([geo.lat, geo.lng], 17)
+  }
 
   useEffect(() => {
     if (!container.current || map.current) return
@@ -94,8 +127,12 @@ export function MapPage() {
   }, [pois, selected])
 
   useEffect(() => {
-    if (!map.current || !routeData?.data) return
-    if (routeLayer.current) routeLayer.current.remove()
+    if (!map.current) return
+    if (routeLayer.current) {
+      routeLayer.current.remove()
+      routeLayer.current = null
+    }
+    if (!routeData?.data || routeKey.split(',').length < 2) return
     const points = routeData.data.geometry.coordinates.map(
       ([lng, lat]) => [lat, lng] as [number, number],
     )
@@ -104,13 +141,28 @@ export function MapPage() {
       weight: 4,
       className: 'animate-route-in',
     }).addTo(map.current)
-    if (points.length > 1) {
-      map.current.fitBounds(routeLayer.current.getBounds(), {
-        paddingTopLeft: [24, 90],
-        paddingBottomRight: [24, 114],
-      })
+    const corners: [number, number][] = [...points]
+    if (geo.lat !== undefined && geo.lng !== undefined) corners.push([geo.lat, geo.lng])
+    if (selectedPOI) corners.push([selectedPOI.latitude, selectedPOI.longitude])
+    map.current.fitBounds(L.latLngBounds(corners), {
+      paddingTopLeft: [24, 90],
+      paddingBottomRight: [24, 114],
+    })
+  }, [routeData, routeKey, geo.lat, geo.lng, selectedPOI])
+
+  useEffect(() => {
+    if (!map.current || geo.lat === undefined || geo.lng === undefined) return
+    const dot = L.circleMarker([geo.lat, geo.lng], {
+      radius: 7,
+      color: '#1F6F5C',
+      weight: 3,
+      fillColor: '#FFFFFF',
+      fillOpacity: 1,
+    }).addTo(map.current)
+    return () => {
+      dot.remove()
     }
-  }, [routeData])
+  }, [geo.lat, geo.lng])
 
   useEffect(() => {
     if (!searchOpen && !selected) return
@@ -174,10 +226,15 @@ export function MapPage() {
             <button
               type="button"
               aria-label={t('map.locate')}
-              onClick={() => {}}
+              onClick={locate}
               className="animate-slide-in-right flex h-[50px] w-[50px] items-center justify-center rounded-pill border border-line bg-surface-raised"
             >
-              <LocateFixed size={24} strokeWidth={2} className="text-muted" aria-hidden="true" />
+              <LocateFixed
+                size={24}
+                strokeWidth={2}
+                className={`text-muted${geo.lat === undefined && !geo.error ? ' animate-locate-spin' : ''}`}
+                aria-hidden="true"
+              />
             </button>
           </div>
         )}
@@ -197,10 +254,27 @@ export function MapPage() {
             onExpand={() => setSheetMode('full')}
             onClose={closeSheet}
             onClosed={finishClose}
-            onStartJourney={() => {}}
+            onStartJourney={startJourney}
           />
         )}
       </div>
+
+      {modal === 'focused' && (
+        <WarningModal
+          icon={MapPinOff}
+          title={t('map.focusedLocationTitle')}
+          body={t('map.focusedLocationBody')}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal === 'route' && (
+        <WarningModal
+          icon={RouteOff}
+          title={t('map.routeOffTitle')}
+          body={t('map.routeOffBody')}
+          onClose={() => setModal(null)}
+        />
+      )}
       <BottomNav />
     </div>
   )
