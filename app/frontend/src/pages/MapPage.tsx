@@ -39,18 +39,26 @@ export function MapPage() {
   const visited = useVisited()
   // Dev-only preview: ?state=search|drawer|peek|notif|focused|routeoff
   const preview = import.meta.env.DEV ? searchParams.get('state') : null
+  const urlIds = (searchParams.get('poi') || '').split(',').filter(Boolean)
+  const initialSingle = !preview && urlIds.length === 1 ? urlIds[0] : null
+  const initialRoute = Boolean(initialSingle) && searchParams.get('route') === '1'
 
   const [query, setQuery] = useState('')
   const [searchPhase, setSearchPhase] = useState<SearchPhase>(preview === 'search' ? 'open' : 'closed')
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(initialSingle)
   const [sheetClosing, setSheetClosing] = useState(false)
-  const [drawerOpen, setDrawerOpen] = useState(true)
+  const [drawerOpen, setDrawerOpen] = useState(
+    initialSingle
+      ? initialRoute
+        ? searchParams.get('drawer') === '1'
+        : searchParams.get('drawer') !== '0'
+      : true,
+  )
   const [barClosing, setBarClosing] = useState(false)
   const [sheetHeight, setSheetHeight] = useState(0)
-  const [routeStarted, setRouteStarted] = useState(false)
+  const [routeStarted, setRouteStarted] = useState(initialRoute)
   const [routeExpanded, setRouteExpanded] = useState(preview === 'route-list')
   const [previewDismissed, setPreviewDismissed] = useState(false)
-  const [openedFromUrl, setOpenedFromUrl] = useState<string | null>(null)
   const [modal, setModal] = useState<Modal>(
     preview === 'focused' ? 'focused' : preview === 'routeoff' ? 'route' : null,
   )
@@ -97,7 +105,6 @@ export function MapPage() {
   }, [queryKey, allPois, originCoords?.lat, originCoords?.lng])
 
   const categoryRoute = orderedIds.length >= 2
-  const singleFromUrl = !previewRoute && queryIds.length === 1 ? queryIds[0] : null
 
   const routeIds = categoryRoute ? orderedIds : routeStarted && selected ? [selected] : []
   // Snapshot the starting point once per route: refetching on every GPS tick
@@ -106,6 +113,8 @@ export function MapPage() {
   const [routeOriginFor, setRouteOriginFor] = useState('')
   if (categoryRoute && (routeOriginFor !== queryKey || (!routeOrigin && originCoords))) {
     setRouteOriginFor(queryKey)
+    setRouteOrigin(originCoords)
+  } else if (routeStarted && !categoryRoute && !routeOrigin && originCoords) {
     setRouteOrigin(originCoords)
   }
   const routeKey = `${routeIds.join(',')}|${routeOrigin ? `${routeOrigin.lat},${routeOrigin.lng}` : ''}`
@@ -151,18 +160,6 @@ export function MapPage() {
     [allPois, selected, previewPoi],
   )
 
-  // A single `?poi=<id>` opens the drawer with that site focused (no route).
-  if (
-    singleFromUrl &&
-    !previewDismissed &&
-    openedFromUrl !== singleFromUrl &&
-    allPois.some((poi) => poi.identifier === singleFromUrl)
-  ) {
-    setOpenedFromUrl(singleFromUrl)
-    setSelected(singleFromUrl)
-    setDrawerOpen(true)
-  }
-
   if (
     preview === 'single-route' &&
     !previewDismissed &&
@@ -192,18 +189,25 @@ export function MapPage() {
       setSheetClosing(false)
       setRouteStarted(false)
       setRouteExpanded(false)
-      if (queryIds.length >= 2) setSearchParams({})
+      setSearchParams({ poi: identifier })
     },
-    [queryIds.length, setSearchParams],
+    [setSearchParams],
   )
   const closeSheet = () => setSheetClosing(true)
   const finishClose = useCallback(() => {
+    setSheetClosing(false)
+    if (routeStarted && selected) {
+      // Navigating: closing the sheet returns to the route bar, route intact.
+      setDrawerOpen(false)
+      setSearchParams({ poi: selected, route: '1' })
+      return
+    }
     setSelected(null)
     setDrawerOpen(true)
-    setSheetClosing(false)
     setRouteStarted(false)
     setPreviewDismissed(true)
-  }, [])
+    setSearchParams({})
+  }, [routeStarted, selected, setSearchParams])
   const finishDrawerExit = useCallback(() => {
     if (handoffToBar.current) {
       handoffToBar.current = false
@@ -223,13 +227,15 @@ export function MapPage() {
     setBarClosing(false)
     if (action === 'reopen') {
       setDrawerOpen(true)
+      if (selected) setSearchParams({ poi: selected, route: '1', drawer: '1' })
       return
     }
     setSelected(null)
     setDrawerOpen(true)
     setRouteStarted(false)
     setPreviewDismissed(true)
-  }, [])
+    setSearchParams({})
+  }, [selected, setSearchParams])
 
   const startJourney = () => {
     if (geo.error) {
@@ -241,6 +247,7 @@ export function MapPage() {
     setRouteStarted(true)
     handoffToBar.current = true
     setSheetClosing(true)
+    if (selected) setSearchParams({ poi: selected, route: '1' })
   }
   const locate = () => {
     if (!hasGeo) {
@@ -538,6 +545,7 @@ export function MapPage() {
             poi={selectedPOI}
             distanceM={distanceM}
             closing={sheetClosing}
+            navigating={routeStarted}
             journeyDisabled={locating}
             routeStatus={routeStarted ? routeStatus : 'idle'}
             onHeight={setSheetHeight}

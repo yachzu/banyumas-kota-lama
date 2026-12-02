@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { useNarasi, usePOI, useRute } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { I18nProvider } from '../i18n'
@@ -103,11 +103,17 @@ const pois = [
   poi('taman-sari', 'Taman Sari', -7.5234, 109.2922),
 ]
 
+function LocationProbe() {
+  const { search } = useLocation()
+  return <span data-testid="location">{search}</span>
+}
+
 function pageTree(entry = '/map') {
   return (
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[entry]}>
         <I18nProvider>
+          <LocationProbe />
           <MapPage />
         </I18nProvider>
       </MemoryRouter>
@@ -761,5 +767,66 @@ describe('MapPage akurasi dan bahasa', () => {
     act(() => leaflet.markers[1].handler?.())
     expect(screen.getByText(/\d+ min/)).toBeInTheDocument()
     localStorage.removeItem('langPreference')
+  })
+})
+
+describe('MapPage mode navigasi', () => {
+  const openMarker = (index: number) => act(() => leaflet.markers[index].handler?.())
+  const startJourney = async () => {
+    openMarker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    return screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
+  }
+
+  it('membuka drawer mode navigasi dari route bar tanpa tombol mulai perjalanan', async () => {
+    renderPage()
+    const bar = await startJourney()
+    fireEvent.click(within(bar).getByRole('button', { name: /Sumur Mas/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Sumur Mas' }, { timeout: 3000 })
+    expect(within(sheet).queryByRole('button', { name: 'Mulai perjalanan' })).not.toBeInTheDocument()
+    expect(within(sheet).getByRole('link', { name: 'Detail situs' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('drawer=1'), { timeout: 3000 })
+  })
+
+  it('menutup drawer saat navigasi kembali ke route bar dengan rute tetap', async () => {
+    renderPage()
+    const bar = await startJourney()
+    fireEvent.click(within(bar).getByRole('button', { name: /Sumur Mas/ }))
+    await screen.findByRole('dialog', { name: 'Sumur Mas' }, { timeout: 3000 })
+    fireEvent.click(screen.getByTestId('map-scrim'))
+    await waitFor(
+      () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      { timeout: 3000 },
+    )
+    expect(screen.getByRole('group', { name: 'Sumur Mas' })).toBeInTheDocument()
+    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(['sumur-mas'], {
+      lat: -7.521,
+      lng: 109.2945,
+    })
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('route=1'), { timeout: 3000 })
+    expect(screen.getByTestId('location')).not.toHaveTextContent('drawer=1')
+  })
+
+  it('memulihkan bar rute dari deep link tanpa drawer', async () => {
+    renderPage('/map?poi=sumur-mas&route=1')
+    expect(await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('memulihkan drawer mode navigasi dari deep link', () => {
+    renderPage('/map?poi=sumur-mas&route=1&drawer=1')
+    const sheet = screen.getByRole('dialog', { name: 'Sumur Mas' })
+    expect(within(sheet).queryByRole('button', { name: 'Mulai perjalanan' })).not.toBeInTheDocument()
+  })
+
+  it('mengakhiri rute lewat tombol silang bar', async () => {
+    renderPage()
+    const bar = await startJourney()
+    fireEvent.click(within(bar).getByRole('button', { name: 'Tutup rute' }))
+    await waitFor(
+      () => expect(screen.queryByRole('group', { name: 'Sumur Mas' })).not.toBeInTheDocument(),
+      { timeout: 3000 },
+    )
+    await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('route=1'), { timeout: 3000 })
   })
 })

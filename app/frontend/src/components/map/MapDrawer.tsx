@@ -14,6 +14,7 @@ type Props = {
   poi: POI
   distanceM?: number
   closing?: boolean
+  navigating?: boolean
   journeyDisabled?: boolean
   routeStatus?: RouteStatus
   onHeight?: (height: number) => void
@@ -26,6 +27,7 @@ export function MapDrawer({
   poi,
   distanceM,
   closing = false,
+  navigating = false,
   journeyDisabled = false,
   routeStatus = 'idle',
   onHeight,
@@ -198,15 +200,17 @@ export function MapDrawer({
         )}
 
         <div className="flex items-center gap-[10px] py-[5px]">
-          <button
-            type="button"
-            onClick={onStartJourney}
-            disabled={journeyDisabled || routeStatus === 'loading'}
-            className="flex h-[40px] items-center gap-[7px] rounded-control border border-line bg-accent-soft px-[10px] font-heading text-sm font-medium text-ink disabled:opacity-50"
-          >
-            <Navigation size={20} aria-hidden="true" />
-            {t('map.startJourney')}
-          </button>
+          {!navigating && (
+            <button
+              type="button"
+              onClick={onStartJourney}
+              disabled={journeyDisabled || routeStatus === 'loading'}
+              className="flex h-[40px] items-center gap-[7px] rounded-control border border-line bg-accent-soft px-[10px] font-heading text-sm font-medium text-ink disabled:opacity-50"
+            >
+              <Navigation size={20} aria-hidden="true" />
+              {t('map.startJourney')}
+            </button>
+          )}
           <Link
             to={`/poi/${poi.identifier}`}
             className="flex h-[40px] items-center rounded-control border border-line bg-surface-raised px-[10px] font-heading text-sm font-medium text-ink"
