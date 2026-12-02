@@ -289,3 +289,32 @@ describe('MapPage rute dan modal peringatan', () => {
     expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([])
   })
 })
+
+describe('MapPage preview dev-only', () => {
+  it('membuka state pencarian', () => {
+    renderPage('/map?state=search')
+    expect(screen.getByRole('searchbox')).toBeInTheDocument()
+  })
+
+  it('membuka drawer situs pertama', () => {
+    renderPage('/map?state=drawer')
+    expect(screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })).toBeInTheDocument()
+  })
+
+  it('membuka drawer dalam mode peek', () => {
+    renderPage('/map?state=peek')
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-mode', 'peek')
+  })
+
+  it('menampilkan notifikasi geofence', () => {
+    renderPage('/map?state=notif')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Anda sedang berada di kawasan Kota Lama Banyumas',
+    )
+  })
+
+  it('menampilkan modal peringatan lokasi', () => {
+    renderPage('/map?state=focused')
+    expect(screen.getByRole('dialog', { name: 'Oopsss... ada yang janggal' })).toBeInTheDocument()
+  })
+})

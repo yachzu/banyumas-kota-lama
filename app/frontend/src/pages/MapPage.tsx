@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import { usePOI, useRute } from '../api/hooks'
 import { BottomNav } from '../components/BottomNav'
 import { MapDrawer } from '../components/map/MapDrawer'
+import { NotificationCard } from '../components/NotificationCard'
 import { WarningModal } from '../components/map/WarningModal'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
@@ -18,13 +19,18 @@ export function MapPage() {
   const [searchParams] = useSearchParams()
   const geo = useGeolocation()
   const { data: poiData } = usePOI()
+  // Dev-only preview: ?state=search|drawer|peek|notif|focused|routeoff
+  const preview = searchParams.get('state')
   const [query, setQuery] = useState('')
-  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(preview === 'search')
   const [selected, setSelected] = useState<string | null>(null)
+  const [previewDismissed, setPreviewDismissed] = useState(false)
   const [sheetMode, setSheetMode] = useState<'full' | 'peek'>('full')
   const [sheetClosing, setSheetClosing] = useState(false)
   const [started, setStarted] = useState(false)
-  const [modal, setModal] = useState<'focused' | 'route' | null>(null)
+  const [modal, setModal] = useState<'focused' | 'route' | null>(
+    preview === 'focused' ? 'focused' : preview === 'routeoff' ? 'route' : null,
+  )
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const markers = useRef<L.LayerGroup | null>(null)
@@ -55,10 +61,13 @@ export function MapPage() {
   const { data: routeData } = useRute(routeIds)
   const routeKey = routeIds.join(',')
 
+  const previewPoi =
+    !previewDismissed && (preview === 'drawer' || preview === 'peek') ? allPois[0] : undefined
   const selectedPOI = useMemo(
-    () => allPois.find((poi) => poi.identifier === selected) || null,
-    [allPois, selected],
+    () => allPois.find((poi) => poi.identifier === selected) || previewPoi || null,
+    [allPois, selected, previewPoi],
   )
+  const drawerMode = preview === 'peek' && !selected ? 'peek' : sheetMode
   const distanceM =
     selectedPOI && geo.lat !== undefined && geo.lng !== undefined
       ? distanceMeters(selectedPOI.latitude, selectedPOI.longitude, geo.lat, geo.lng)
@@ -75,6 +84,7 @@ export function MapPage() {
     setSelected(null)
     setSheetClosing(false)
     setStarted(false)
+    setPreviewDismissed(true)
   }, [])
   const startJourney = () => {
     if (geo.error) {
@@ -249,7 +259,7 @@ export function MapPage() {
           <MapDrawer
             poi={selectedPOI}
             distanceM={distanceM}
-            mode={sheetMode}
+            mode={drawerMode}
             closing={sheetClosing}
             onExpand={() => setSheetMode('full')}
             onClose={closeSheet}
@@ -259,6 +269,11 @@ export function MapPage() {
         )}
       </div>
 
+      {preview === 'notif' && (
+        <NotificationCard
+          text={t('map.notifEnter', { nama: allPois[0]?.nama || '' })}
+        />
+      )}
       {modal === 'focused' && (
         <WarningModal
           icon={MapPinOff}
