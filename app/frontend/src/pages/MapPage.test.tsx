@@ -9,6 +9,7 @@ import { MapPage } from './MapPage'
 
 const leaflet = vi.hoisted(() => {
   const markers: { latlng: [number, number]; handler?: () => void }[] = []
+  const markerNodes: Record<string, unknown>[] = []
   const polylines: { options: Record<string, unknown> }[] = []
   const mapInstance: Record<string, unknown> = {}
 
@@ -25,14 +26,22 @@ const leaflet = vi.hoisted(() => {
     node.fitBounds = vi.fn()
     node.flyTo = vi.fn()
     node.invalidateSize = vi.fn()
+    const listeners: Record<string, (event: KeyboardEvent) => void> = {}
+    const setAttribute = vi.fn()
+    node.listeners = listeners
+    node.setAttribute = setAttribute
     node.getElement = vi.fn(() => ({
       classList: { add: vi.fn(), remove: vi.fn(), toggle: vi.fn() },
+      setAttribute,
+      addEventListener: (name: string, handler: (event: KeyboardEvent) => void) => {
+        listeners[name] = handler
+      },
     }))
     node.attributionControl = { setPrefix: vi.fn() }
     return node
   }
 
-  return { markers, polylines, mapInstance, chainable }
+  return { markers, markerNodes, polylines, mapInstance, chainable }
 })
 
 vi.mock('leaflet', () => {
@@ -55,8 +64,12 @@ vi.mock('leaflet', () => {
         if (event === 'click') {
           leaflet.markers.push({ latlng, handler })
         }
+        if (event === 'add') {
+          node.addHandler = handler
+        }
         return node
       })
+      leaflet.markerNodes.push(node)
       return node
     }),
   }
@@ -108,6 +121,7 @@ function renderPage(entry = '/map') {
 
 beforeEach(() => {
   leaflet.markers.length = 0
+  leaflet.markerNodes.length = 0
   leaflet.polylines.length = 0
   vi.mocked(usePOI).mockReturnValue({
     data: { data: pois },
@@ -620,5 +634,28 @@ describe('MapPage drawer detail', () => {
     act(() => leaflet.markers[1].handler?.())
     const sheet = screen.getByRole('dialog')
     expect(within(sheet).getByText('Sejarah alun-alun.')).toHaveClass('text-justify')
+  })
+})
+
+describe('MapPage marker gaya Google', () => {
+  it('tidak lagi memasang popup Leaflet karena drawer sudah menampilkan situs', () => {
+    renderPage()
+    expect(leaflet.markerNodes.every((node) => {
+      const bindPopup = (node as { bindPopup: { mock: { calls: unknown[] } } }).bindPopup
+      return bindPopup.mock.calls.length === 0
+    })).toBe(true)
+  })
+
+  it('membuka drawer lewat keyboard Enter pada marker', () => {
+    renderPage()
+    const node = leaflet.markerNodes[1] as unknown as {
+      addHandler: () => void
+      listeners: Record<string, (event: { key: string; preventDefault: () => void }) => void>
+      setAttribute: { mock: { calls: unknown[][] } }
+    }
+    act(() => node.addHandler())
+    expect(node.setAttribute).toHaveBeenCalledWith('role', 'button')
+    act(() => node.listeners.keydown({ key: 'Enter', preventDefault: () => {} }))
+    expect(screen.getByRole('dialog', { name: 'Sumur Mas' })).toBeInTheDocument()
   })
 })

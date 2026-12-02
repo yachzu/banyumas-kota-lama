@@ -7,6 +7,7 @@ import { usePOI, useRute } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { MapDrawer, type RouteStatus } from '../components/map/MapDrawer'
+import { pinHtml } from '../components/map/marker'
 import { RouteBar } from '../components/map/RouteBar'
 import { NotificationCard } from '../components/NotificationCard'
 import { WarningModal } from '../components/map/WarningModal'
@@ -18,13 +19,6 @@ import { remainingRoute } from '../utils/routeProgress'
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 const PILL_EXIT_MS = 160
-
-const pinHtml = (active: boolean, order?: number, done = false) =>
-  `<div class="map-pin-box${done ? ' map-pin-box--done' : ''}"><svg class="map-pin${
-    active ? ' map-pin--active' : ''
-  }" width="22" height="32" viewBox="0 0 28 40" aria-hidden="true"><path d="M14 1C6.8 1 1 6.8 1 14c0 9.6 13 25 13 25s13-15.4 13-25C27 6.8 21.2 1 14 1Z"/><circle cx="14" cy="14" r="4.5"/></svg>${
-    order ? `<span class="map-pin__badge">${order}</span>` : ''
-  }</div>`
 
 const userHtml = (heading?: number | null) => {
   const cone =
@@ -296,19 +290,30 @@ export function MapPage() {
     for (const poi of pois) {
       const index = orderedIds.indexOf(poi.identifier)
       const marker = L.marker([poi.latitude, poi.longitude], {
+        title: poi.nama,
         icon: L.divIcon({
           className: 'map-pin-wrap',
-          html: pinHtml(
-            poi.identifier === selected,
-            categoryRoute && index >= 0 ? index + 1 : undefined,
-            visited.includes(poi.identifier),
-          ),
+          html: pinHtml({
+            active: poi.identifier === selected,
+            badge: categoryRoute && index >= 0 ? index + 1 : undefined,
+            done: visited.includes(poi.identifier),
+          }),
           iconSize: [22, 32],
           iconAnchor: [11, 32],
-          popupAnchor: [0, -32],
         }),
-      }).bindPopup(poi.nama)
+      })
       marker.on('click', () => openSheet(poi.identifier))
+      marker.on('add', () => {
+        const element = marker.getElement()
+        if (!element) return
+        element.setAttribute('role', 'button')
+        element.setAttribute('aria-label', poi.nama)
+        element.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return
+          event.preventDefault()
+          openSheet(poi.identifier)
+        })
+      })
       markers.current.addLayer(marker)
     }
   }, [pois, selected, categoryRoute, orderedIds, visited, openSheet])

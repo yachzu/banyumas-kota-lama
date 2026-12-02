@@ -37,7 +37,7 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 - Kontainer peta memakai `isolate` agar z-index internal Leaflet (pane 200–700, kontrol 800–1000) tidak menutupi overlay.
 - Kontrol zoom bawaan dimatikan (`zoomControl: false`); prefix "Leaflet" pada atribusi dihapus (`setPrefix(false)`), teks "© OpenStreetMap contributors" **tetap** (syarat tile usage policy OSM).
 - Dua tombol bulat 50×50 di kanan atas, inset **15px**, gap 10: cari dan locate. `bg-surface-raised`, border `border-line`, `rounded-pill`, ikon lucide 24 `text-muted`.
-- Marker POI memakai `L.divIcon` **pin teardrop gaya Google Maps**: SVG 28×40, ujung bawah = koordinat (`iconAnchor [14,40]`), isi `accent`, garis `surface` 2px, shadow, dot putih; terpilih naik skala 1.15 dari ujung pin. Pin biru default Leaflet tidak dipakai.
+- Marker POI memakai `L.divIcon` **gaya Google Advanced Markers**: builder `components/map/marker.ts` dengan knob `background` (merah `#EA4335`), `borderColor` (`surface`), `glyph` (default titik putih), `scale` (aktif 1.15), badge urutan di luar pin, state terkunjungi memudar; anchor di ujung pin. Tanpa popup Leaflet (drawer satu-satunya UI) dan mendukung Enter/Space untuk membuka drawer.
 - Posisi pengguna: dot 20px (`surface` ring 3px, isi `#1F6F5C`) + **kerucut arah 58px** yang berputar mengikuti `coords.heading` (disembunyikan bila heading `null`, seperti Google Maps) + lingkaran akurasi tipis bila `accuracy < 50m` (FR-MAP-003).
 
 ### Search
