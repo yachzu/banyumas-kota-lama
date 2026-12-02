@@ -134,7 +134,9 @@ describe('SpotPage', () => {
     renderPage()
     expect(screen.getByRole('alert')).toHaveTextContent('Uh oh, ada kesalahan...')
     expect(screen.getByRole('alert')).toHaveTextContent('Server sedang bermasalah. Coba lagi beberapa saat lagi.')
-    expect(screen.getByRole('alert').parentElement).toHaveClass('items-center')
+    const wrapper = screen.getByRole('alert').parentElement
+    expect(wrapper).toHaveClass('flex-1', 'justify-center')
+    expect(wrapper?.parentElement).toHaveClass('flex-col')
     fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }))
     expect(refetchPoi).toHaveBeenCalledOnce()
     expect(refetchKategori).toHaveBeenCalledOnce()

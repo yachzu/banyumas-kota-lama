@@ -121,11 +121,11 @@ export function SpotPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface-raised">
-      <div className="mx-auto w-full max-w-[800px] flex-1 pb-[15px]">
+      <div className="mx-auto flex w-full max-w-[800px] flex-1 flex-col pb-[15px]">
         {loading ? (
           <SpotSkeleton />
         ) : queryError ? (
-          <div className="flex flex-1 items-center px-[15px] pb-[15px]">
+          <div className="flex flex-1 items-center justify-center px-[15px] pb-[15px]">
             <SpotError kind={errorKind} onRetry={retryData} />
           </div>
         ) : (
