@@ -37,14 +37,14 @@ export function SingleRouteBar({
     <div
       role="group"
       aria-label={poi.nama}
-      className={`absolute inset-x-[15px] bottom-[15px] z-20 flex items-center gap-[10px] rounded-[34px] border border-line bg-surface px-[15px] py-[25px] ${
+      className={`absolute inset-x-[15px] bottom-[15px] z-20 flex items-center gap-[10px] rounded-[34px] border border-line bg-surface p-[20px] ${
         closing ? 'animate-bar-out' : 'animate-bar-in'
       }`}
     >
       <button
         type="button"
         onClick={onReopen}
-        className="flex min-w-0 flex-1 flex-col items-start gap-[5px] text-left"
+        className="flex min-w-0 flex-1 flex-col items-start gap-[10px] text-left"
       >
         <span className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</span>
         <span className="w-full truncate font-heading text-base font-semibold text-ink">
