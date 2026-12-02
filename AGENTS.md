@@ -123,6 +123,10 @@ Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 | `docs/konten-swap.md` | Prosedur swap konten seed → final UNSOED |
 | `content/boundaries/site-boundaries.geojson` | Polygon geofence (satu-satunya layer batas) |
 
+| ID | Ketentuan |
+|---|---|
+| K-DOC-001 | Spec desain dan rencana implementasi disimpan langsung di `docs/specs/` dan `docs/plans/`. **TIDAK ADA** folder `docs/superpowers/`. Nama file mengikuti pola yang sudah ada. |
+
 Branch kerja aktif: `development`; `main` = baseline rilis `v1.0.0`, belum di-merge.
 Test: `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build`
 dari `app/frontend`. Tidak ada `deploy/`, `e2e/`, `vercel.json`, atau `wrangler.*`

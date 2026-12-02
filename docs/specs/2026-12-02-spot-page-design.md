@@ -43,4 +43,4 @@ Permintaan tambahan: state loading/error beserta test, dan preview dev-only agar
 
 ## Yang tersisa untuk implementer
 
-- Eksekusi rencana di `docs/superpowers/plans/2026-12-02-spot-page.md` dengan TDD.
+- Eksekusi rencana di `docs/plans/2026-12-02-spot-page.md` dengan TDD.
