@@ -154,7 +154,7 @@ export function MapDrawer({
         <div className="flex items-center gap-[15px]">
           <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
             <p className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</p>
-            <h2 id={titleId} className="truncate font-heading text-[20px] font-medium text-ink">
+            <h2 id={titleId} className="truncate font-heading text-[18px] font-medium text-ink">
               {poi.nama}
             </h2>
             <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
@@ -177,7 +177,7 @@ export function MapDrawer({
             {playing ? (
               <Pause size={24} className="text-ink" aria-hidden="true" />
             ) : (
-              <Play size={24} className="-ml-[2px] text-ink" aria-hidden="true" />
+              <Play size={24} fill="currentColor" className="-ml-[2px] text-ink" aria-hidden="true" />
             )}
           </button>
         </div>

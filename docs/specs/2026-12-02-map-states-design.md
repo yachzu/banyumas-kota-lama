@@ -50,7 +50,7 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 ### Drawer
 
 - Muncul saat marker di-tap. Sheet 402px lebar (full), radius atas 24, `bg-surface`, border, padding 10/15, gap 10, menempel di atas `BottomNav`.
-- Isi berurutan: grabber 50×3 (`bg-muted/50`), gambar 370×250 radius 14 (fallback `bg-danger`), kategori 12px muted, judul 20px Medium truncate 1 baris, meta 12px (ikon rute + jarak, ikon timer + menit), tombol play audio bulat 45 `bg-accent` di kanan, deskripsi 12px clamp 6 baris, CTA "Mulai perjalanan" (`bg-accent-soft`) + "Detail situs" (`bg-surface-raised`), keduanya tinggi 40, radius 14.
+- Isi berurutan: grabber 50×3 (`bg-muted/50`), gambar 370×250 radius 14 (fallback `bg-danger`), kategori 12px muted, judul 18px Medium truncate 1 baris, meta 12px (ikon rute + jarak, ikon timer + menit), tombol play audio bulat 45 `bg-accent` di kanan, deskripsi 12px clamp 6 baris, CTA "Mulai perjalanan" (`bg-accent-soft`) + "Detail situs" (`bg-surface-raised`), keduanya tinggi 40, radius 14.
 - Satu mode saja (full). Ketika rute satu situs dimulai, drawer **slide keluar** lalu digantikan **Single Route Bar** (frame `Single Route Bar/Peek`: `Single Route Bar/Peek` radius 34, padding 20 (teks inset 20 dari tepi), tinggi hug konten, jarak antar teks 5px; urutan kategori → nama → baris meta berikon (rute + jarak, timer + menit), X 24).
 - Tap bar membuka kembali drawer (rute tetap), X mengakhiri rute dan kembali idle.
 - Tutup drawer: swipe ke bawah (ambang 80px) atau tap di luar sheet. Tidak ada tombol close (sesuai frame).
