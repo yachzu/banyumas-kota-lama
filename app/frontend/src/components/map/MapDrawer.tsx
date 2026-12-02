@@ -151,12 +151,22 @@ export function MapDrawer({
           )}
         </div>
 
-        <div className="flex min-w-0 items-center justify-between gap-[10px]">
-          <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-[15px]">
+          <div className="flex min-w-0 flex-1 flex-col gap-[10px]">
             <p className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</p>
             <h2 id={titleId} className="truncate font-heading text-[20px] font-medium text-ink">
               {poi.nama}
             </h2>
+            <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
+              <span className="flex items-center gap-[5px]">
+                <RouteArrowRight size={16} aria-hidden="true" />
+                {distanceM !== undefined ? formatDistance(distanceM) : '- km'}
+              </span>
+              <span className="flex items-center gap-[5px]">
+                <Timer size={16} aria-hidden="true" />
+                {distanceM !== undefined ? `${Math.max(1, Math.round(distanceM / 1.25 / 60))} m` : '- m'}
+              </span>
+            </div>
           </div>
           <button
             type="button"
@@ -172,19 +182,8 @@ export function MapDrawer({
           </button>
         </div>
 
-        <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
-          <span className="flex items-center gap-[5px]">
-            <RouteArrowRight size={16} aria-hidden="true" />
-            {distanceM !== undefined ? formatDistance(distanceM) : '- km'}
-          </span>
-          <span className="flex items-center gap-[5px]">
-            <Timer size={16} aria-hidden="true" />
-            {distanceM !== undefined ? `${Math.max(1, Math.round(distanceM / 1.25 / 60))} m` : '- m'}
-          </span>
-        </div>
-
         {narasi?.teks_narasi && (
-          <p className="line-clamp-6 font-heading text-xs font-medium leading-[14px] text-ink">
+          <p className="line-clamp-6 text-justify font-heading text-xs font-medium leading-[14px] text-ink">
             {narasi.teks_narasi}
           </p>
         )}
@@ -196,7 +195,7 @@ export function MapDrawer({
           <p className="font-heading text-xs font-medium text-muted">{t('map.routeUnavailable')}</p>
         )}
 
-        <div className="flex items-center gap-[10px] pb-[5px]">
+        <div className="flex items-center gap-[10px] py-[5px]">
           <button
             type="button"
             onClick={onStartJourney}

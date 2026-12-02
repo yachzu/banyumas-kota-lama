@@ -601,3 +601,24 @@ describe('MapPage daftar rute', () => {
     expect(within(bar).queryByText('Rute selesai')).not.toBeInTheDocument()
   })
 })
+
+describe('MapPage drawer detail', () => {
+  it('mengelompokkan kategori, judul, dan meta dalam satu blok dengan play di sampingnya', () => {
+    renderPage()
+    act(() => leaflet.markers[1].handler?.())
+    const sheet = screen.getByRole('dialog', { name: 'Sumur Mas' })
+    const title = within(sheet).getByRole('heading', { name: 'Sumur Mas' })
+    const group = title.parentElement as HTMLElement
+    expect(within(group).getByText('Kawasan Bersejarah')).toBeInTheDocument()
+    expect(group.className).toContain('gap-[10px]')
+    const play = within(sheet).getByRole('button', { name: 'Putar audio' })
+    expect(play.parentElement).toBe(group.parentElement)
+  })
+
+  it('meratakan narasi secara justified', () => {
+    renderPage()
+    act(() => leaflet.markers[1].handler?.())
+    const sheet = screen.getByRole('dialog')
+    expect(within(sheet).getByText('Sejarah alun-alun.')).toHaveClass('text-justify')
+  })
+})
