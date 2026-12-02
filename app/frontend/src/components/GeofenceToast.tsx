@@ -8,17 +8,17 @@ const EXIT_MS = 160
 export function GeofenceToast() {
   const { t } = useI18n()
   const place = useGeofence()
-  const [shown, setShown] = useState<string | null>(null)
+  const [shown, setShown] = useState<string | null>(place)
   const [leaving, setLeaving] = useState(false)
 
-  useEffect(() => {
-    if (place) {
-      setShown(place)
-      setLeaving(false)
-    } else if (shown) {
-      setLeaving(true)
-    }
-  }, [place, shown])
+  // Adjust during render (React's "state follows props" pattern) so the
+  // exit animation can start before the toast text is dropped.
+  if (place && (place !== shown || leaving)) {
+    setShown(place)
+    setLeaving(false)
+  } else if (!place && shown && !leaving) {
+    setLeaving(true)
+  }
 
   useEffect(() => {
     if (!leaving) return
