@@ -252,11 +252,12 @@ export function HomePage() {
     if (poiQuery.isError) void poiQuery.refetch()
     if (kategoriQuery.isError) void kategoriQuery.refetch()
   }
+  const errorStatus = (queryError as Error & { status?: number } | null)?.status
   const errorKind: 'network' | 'server' | 'generic' = !queryError
     ? 'generic'
     : queryError instanceof TypeError
       ? 'network'
-      : /^HTTP 5\d\d/.test(queryError.message)
+      : (errorStatus !== undefined && errorStatus >= 500) || /^HTTP 5\d\d/.test(queryError.message)
         ? 'server'
         : 'generic'
 
