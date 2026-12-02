@@ -179,11 +179,27 @@ body {
 /* Map markers: accent pin (teardrop, tip at the coordinate) and the
    user dot with a heading cone, Google Maps style. */
 .map-pin {
+  position: relative;
   display: block;
-  --pin-color: #5c6b66;
+  width: 22px;
+  height: 32px;
+  /* Idle pins are red; only de-emphasised pins turn neutral. */
+  --pin-color: #ea4335;
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
   transform-origin: 50% 100%;
   transition: transform 150ms ease-out;
+}
+
+.map-pin--active {
+  transform: scale(1.15);
+}
+
+.map-pin--muted {
+  --pin-color: #5c6b66;
+}
+
+.map-pin__pin {
+  display: block;
 }
 
 .map-pin__body {
@@ -193,54 +209,54 @@ body {
   transition: fill 200ms ease, stroke 200ms ease;
 }
 
-.map-pin__dot {
-  fill: var(--surface);
+.map-pin__glyph {
+  position: absolute;
+  left: 11px;
+  top: 11px;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
 }
 
-.map-pin__dot--visited,
-.map-pin__check {
+.map-pin__glyph-bg {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface);
   display: none;
 }
 
-.map-pin__check {
+.map-pin__glyph-dot {
+  width: 8px;
+  height: 8px;
+  fill: var(--surface);
+}
+
+.map-pin__glyph-check {
+  display: none;
+  width: 12px;
+  height: 12px;
   fill: none;
   stroke: var(--pin-color);
-  stroke-width: 1.8;
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: stroke 200ms ease;
 }
 
-.map-pin--active {
-  transform: scale(1.15);
-  --pin-color: #ea4335;
+.map-pin--visited .map-pin__glyph-bg {
+  display: block;
 }
 
-.map-pin--visited {
-  --pin-color: #ea4335;
-}
-
-/* De-emphasise the other pins while one is focused. */
-.map-pin--muted {
-  --pin-color: #5c6b66;
-}
-
-.map-pin--visited .map-pin__dot {
+.map-pin--visited .map-pin__glyph-dot {
   display: none;
 }
 
-.map-pin--visited .map-pin__dot--visited {
+.map-pin--visited .map-pin__glyph-check {
   display: block;
-}
-
-.map-pin--visited .map-pin__check {
-  display: block;
-}
-
-.map-pin-box {
-  position: relative;
-  width: 22px;
-  height: 32px;
 }
 
 .map-pin__badge {
