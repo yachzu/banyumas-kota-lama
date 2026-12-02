@@ -22,9 +22,11 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 ### Idle
 
 - Peta penuh dari tepi ke tepi, tinggi = area di atas `BottomNav` (Leaflet `100%`, tanpa margin/rounded).
+- Kontainer peta memakai `isolate` agar z-index internal Leaflet (pane 200–700, kontrol 800–1000) tidak menutupi overlay.
+- Kontrol zoom bawaan dimatikan (`zoomControl: false`); prefix "Leaflet" pada atribusi dihapus (`setPrefix(false)`), teks "© OpenStreetMap contributors" **tetap** (syarat tile usage policy OSM).
 - Dua tombol bulat 50×50 di kanan atas, inset **15px**, gap 10: cari dan locate. `bg-surface-raised`, border `border-line`, `rounded-pill`, ikon lucide 24 `text-muted`.
-- Marker POI memakai `L.divIcon` bulatan `accent` 28px (pin biru default Leaflet tidak ada di desain).
-- Posisi pengguna tampil sebagai `L.circleMarker` kecil (FR-MAP-003).
+- Marker POI memakai `L.divIcon` **pin teardrop gaya Google Maps**: SVG 28×40, ujung bawah = koordinat (`iconAnchor [14,40]`), isi `accent`, garis `surface` 2px, shadow, dot putih; terpilih naik skala 1.15 dari ujung pin. Pin biru default Leaflet tidak dipakai.
+- Posisi pengguna: dot 20px (`surface` ring 3px, isi `#1F6F5C`) + **kerucut arah 58px** yang berputar mengikuti `coords.heading` (disembunyikan bila heading `null`, seperti Google Maps) + lingkaran akurasi tipis bila `accuracy < 50m` (FR-MAP-003).
 
 ### Search
 
@@ -37,14 +39,15 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 
 - Muncul saat marker di-tap. Sheet 402px lebar (full), radius atas 24, `bg-surface`, border, padding 10/15, gap 10, menempel di atas `BottomNav`.
 - Isi berurutan: grabber 50×3 (`bg-muted/50`), gambar 370×250 radius 14 (fallback `bg-danger`), kategori 12px muted, judul 20px Medium truncate 1 baris, meta 12px (ikon rute + jarak, ikon timer + menit), tombol play audio bulat 45 `bg-accent` di kanan, deskripsi 12px clamp 6 baris, CTA "Mulai perjalanan" (`bg-accent-soft`) + "Detail situs" (`bg-surface-raised`), keduanya tinggi 35, radius 14.
-- Mode **full** dan **peek 90px** (grabber + judul + meta). Peek: tap membuka full.
+- Mode **full** dan **peek 90px** (grabber + judul + meta; baris kategori disembunyikan di peek agar tidak terpotong). Peek: tap membuka full.
 - Tutup: swipe ke bawah (ambang 80px) atau tap di luar sheet. Tidak ada tombol close (sesuai frame). Menutup = kembali idle, rute dihapus.
 
 ### Rute
 
 - Rute **tidak** lagi otomatis saat marker dipilih. "Mulai perjalanan" → sheet ke peek + rute digambar.
 - Origin = POI terdekat dari posisi pengguna yang bukan POI terpilih (backend hanya menerima 2–10 identifier POI; `GET /api/v1/rute` tidak menerima koordinat).
-- Setelah rute ada, `fitBounds` mencakup posisi pengguna, seluruh polyline, dan titik situs, dengan padding atas 24/90 dan bawah 24/114 agar tidak tertutup peek.
+- Setelah rute ada, `fitBounds` mencakup posisi pengguna, seluruh polyline, dan titik situs, dengan padding atas 24/90 dan bawah 24/114 agar tidak tertutup peek. Fit dilakukan **sekali per rute** — pergerakan GPS tidak boleh menggeser peta lagi.
+- Rute multi-POI dari Beranda (`/map?poi=a,b`) tetap menampilkan bar ringkas (nama → nama, jarak, durasi) di atas `BottomNav` dengan tombol tutup yang menghapus parameter.
 - Izin lokasi ditolak + "Mulai perjalanan" → **Route Off Warning Modal**, tanpa rute (deviasi sadar dari FR-ROUTE-002; rute multi-POI dari Beranda `/map?poi=a,b` tetap berjalan tanpa lokasi pengguna).
 
 ### Modal
@@ -53,7 +56,8 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 - **Focused Location Warning** (`map-pin-off`): tombol locate ditekan saat izin lokasi ditolak/tidak didukung.
 - **Route Off Warning** (`route-off`): "Mulai perjalanan" ditekan saat izin lokasi ditolak.
 - Scrim `rgba(0,0,0,.4)` (tidak ada di desain, ditambahkan karena dialog harus memblokir peta), kartu center horizontal + vertikal viewport, tap scrim menutup. `role="dialog"`, `aria-modal="true"`, `aria-labelledby`.
-- GPS masih *acquiring* bukan alasan modal — tombol locate cukup berputar.
+- GPS masih *acquiring* bukan alasan modal — tombol locate cukup berputar, dan "Mulai perjalanan" nonaktif sampai posisi pertama masuk.
+- Fokus dipindah ke kartu modal saat muncul, Escape menutup lapisan teratas (modal > pencarian > sheet), dan fokus kembali ke elemen sebelumnya.
 
 ### Notifikasi geofence
 
