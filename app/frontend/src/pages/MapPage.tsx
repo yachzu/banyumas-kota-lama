@@ -7,8 +7,7 @@ import { usePOI, useRute } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { MapDrawer, type RouteStatus } from '../components/map/MapDrawer'
-import { RoutePanel } from '../components/map/RoutePanel'
-import { SingleRouteBar } from '../components/map/SingleRouteBar'
+import { RouteBar } from '../components/map/RouteBar'
 import { NotificationCard } from '../components/NotificationCard'
 import { WarningModal } from '../components/map/WarningModal'
 import { useGeolocation } from '../hooks/useGeolocation'
@@ -54,7 +53,7 @@ export function MapPage() {
   const [barClosing, setBarClosing] = useState(false)
   const [sheetHeight, setSheetHeight] = useState(0)
   const [routeStarted, setRouteStarted] = useState(false)
-  const [routeExpanded, setRouteExpanded] = useState(false)
+  const [routeExpanded, setRouteExpanded] = useState(preview === 'route-list')
   const [previewDismissed, setPreviewDismissed] = useState(false)
   const [openedFromUrl, setOpenedFromUrl] = useState<string | null>(null)
   const [modal, setModal] = useState<Modal>(
@@ -80,23 +79,30 @@ export function MapPage() {
   const queryIds = Array.from(
     new Set((searchParams.get('poi') || '').split(',').filter(Boolean)),
   )
-  const queryKey = queryIds.join(',')
+  const previewRoute =
+    preview === 'route' || preview === 'route-list' || preview === 'route-done'
+  const previewIds = useMemo(
+    () => (previewRoute ? allPois.slice(0, 4).map((poi) => poi.identifier) : []),
+    [previewRoute, allPois],
+  )
+  const pageIds = previewRoute ? previewIds : queryIds
+  const queryKey = pageIds.join(',')
   const hasGeo = geo.lat !== undefined && geo.lng !== undefined
   const originCoords = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
 
   // Nearest-first from the visitor; ids keep their URL order when there is no fix.
   const orderedIds = useMemo(() => {
-    if (queryIds.length < 2 || !originCoords) return queryIds
-    const list = queryIds
+    if (pageIds.length < 2 || !originCoords) return pageIds
+    const list = pageIds
       .map((identifier) => allPois.find((poi) => poi.identifier === identifier))
       .filter((poi): poi is POI => Boolean(poi))
-    if (list.length !== queryIds.length) return queryIds
+    if (list.length !== pageIds.length) return pageIds
     return nearestPOIs(list, originCoords.lat, originCoords.lng).map((poi) => poi.identifier)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryKey, allPois, originCoords?.lat, originCoords?.lng])
 
   const categoryRoute = orderedIds.length >= 2
-  const singleFromUrl = queryIds.length === 1 ? queryIds[0] : null
+  const singleFromUrl = !previewRoute && queryIds.length === 1 ? queryIds[0] : null
 
   const routeIds = categoryRoute ? orderedIds : routeStarted && selected ? [selected] : []
   // Snapshot the starting point once per route: refetching on every GPS tick
@@ -125,7 +131,8 @@ export function MapPage() {
         .filter((poi): poi is POI => Boolean(poi)),
     [orderedIds, allPois],
   )
-  const nextStop = routeStops.find((stop) => !visited.includes(stop.identifier))
+  const visitedIds = preview === 'route-done' ? previewIds : visited
+  const nextStop = routeStops.find((stop) => !visitedIds.includes(stop.identifier))
 
   const previewPoi =
     !previewDismissed && (preview === 'drawer' || preview === 'peek') ? allPois[0] : undefined
@@ -144,6 +151,17 @@ export function MapPage() {
     setOpenedFromUrl(singleFromUrl)
     setSelected(singleFromUrl)
     setDrawerOpen(true)
+  }
+
+  if (
+    preview === 'single-route' &&
+    !previewDismissed &&
+    !selected &&
+    allPois[0]
+  ) {
+    setSelected(allPois[0].identifier)
+    setRouteStarted(true)
+    setDrawerOpen(false)
   }
 
   const distanceM =
@@ -220,6 +238,16 @@ export function MapPage() {
       return
     }
     map.current?.flyTo([geo.lat as number, geo.lng as number], 17)
+  }
+  const focusStop = (identifier: string) => {
+    const stop = allPois.find((poi) => poi.identifier === identifier)
+    if (!stop || !map.current) return
+    setRouteExpanded(false)
+    const instance = map.current
+    const zoom = Math.max(instance.getZoom(), 17)
+    const centre = instance.project([stop.latitude, stop.longitude], zoom)
+    centre.y += 40
+    instance.setView(instance.unproject(centre, zoom), zoom, { animate: true })
   }
   const closeRoute = () => {
     setRouteExpanded(false)
@@ -455,27 +483,19 @@ export function MapPage() {
           </p>
         )}
 
-        {categoryRoute && !selected && (
-          <RoutePanel
+        {categoryRoute && !selected && (nextStop || routeStops[0]) && (
+          <RouteBar
+            poi={(nextStop || routeStops[0]) as POI}
+            finished={!nextStop}
             stops={routeStops}
-            visited={visited}
+            visited={visitedIds}
             distanceM={routeData?.data.distance_m}
             durationS={routeData?.data.duration_s}
-            status={routeStatus}
             expanded={routeExpanded}
-            nextStop={nextStop}
-            onToggle={() => setRouteExpanded((open) => !open)}
+            onToggleList={() => setRouteExpanded((open) => !open)}
             onClose={closeRoute}
-            onFocusStop={(identifier) => {
-              const stop = allPois.find((poi) => poi.identifier === identifier)
-              if (!stop || !map.current) return
-              setRouteExpanded(false)
-              const instance = map.current
-              const zoom = Math.max(instance.getZoom(), 17)
-              const centre = instance.project([stop.latitude, stop.longitude], zoom)
-              centre.y += 114 / 2
-              instance.setView(instance.unproject(centre, zoom), zoom, { animate: true })
-            }}
+            onFocusStop={focusStop}
+            onClosed={() => setRouteExpanded(false)}
           />
         )}
 
@@ -494,7 +514,7 @@ export function MapPage() {
         )}
 
         {routeStarted && selectedPOI && !drawerOpen && (
-          <SingleRouteBar
+          <RouteBar
             poi={selectedPOI}
             distanceM={routeData?.data.distance_m ?? distanceM}
             durationS={routeData?.data.duration_s}

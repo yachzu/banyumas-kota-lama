@@ -439,12 +439,13 @@ describe('MapPage perilaku lapisan', () => {
     pause.mockRestore()
   })
 
-  it('menampilkan panel rute kategori dari URL dan bisa ditutup', async () => {
+  it('menampilkan bar rute kategori dari URL dan bisa ditutup', async () => {
     renderPage('/map?poi=sumur-mas,taman-sari')
-    expect(screen.getByText('Rute · 2 situs')).toBeInTheDocument()
-    expect(screen.getByText('0/2')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Tutup rute' }))
-    await waitFor(() => expect(screen.queryByText('Rute · 2 situs')).not.toBeInTheDocument())
+    const bar = screen.getByRole('group')
+    expect(within(bar).getByText('2 situs')).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveTextContent('0/2')
+    fireEvent.click(within(bar).getByRole('button', { name: 'Tutup rute' }))
+    await waitFor(() => expect(screen.queryByRole('group')).not.toBeInTheDocument())
   })
 
   it('hanya menyesuaikan peta sekali walau GPS bergerak', async () => {
@@ -525,10 +526,43 @@ describe('MapPage rute kategori dan fokus', () => {
     expect(badges[0].html).toContain('>1<')
   })
 
-  it('membuka daftar situs pada panel rute', () => {
+  it('membuka daftar situs dari tombol pill rute', () => {
     renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
-    fireEvent.click(screen.getByRole('button', { expanded: false }))
-    expect(screen.getByRole('button', { name: /Sumur Mas/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Kota Lama Banyumas/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Daftar situs rute' }))
+    const bar = screen.getByRole('group')
+    expect(within(bar).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveAttribute('aria-expanded', 'true')
+  })
+})
+
+describe('MapPage preview rute', () => {
+  it('menampilkan bar rute satu situs', () => {
+    renderPage('/map?state=single-route')
+    const bar = screen.getByRole('group')
+    expect(within(bar).getByText('Kota Lama Banyumas')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('menampilkan bar rute kategori dengan jumlah situs', () => {
+    renderPage('/map?state=route')
+    const bar = screen.getByRole('group')
+    expect(within(bar).getByText('3 situs')).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveTextContent(
+      '0/3',
+    )
+  })
+
+  it('membuka daftar situs langsung pada preview route-list', () => {
+    renderPage('/map?state=route-list')
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  })
+
+  it('menandai rute selesai pada preview route-done', () => {
+    renderPage('/map?state=route-done')
+    const bar = screen.getByRole('group')
+    expect(within(bar).getByText('Rute selesai')).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Daftar situs rute' })).toHaveTextContent(
+      '3/3',
+    )
   })
 })
