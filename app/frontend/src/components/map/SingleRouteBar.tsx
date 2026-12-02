@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { X } from 'lucide-react'
+import { RouteArrowRight, Timer, X } from 'lucide-react'
 import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
 import { formatDistance } from '../../utils/distance'
@@ -37,7 +37,7 @@ export function SingleRouteBar({
     <div
       role="group"
       aria-label={poi.nama}
-      className={`absolute inset-x-[15px] bottom-[15px] z-20 flex h-[109px] items-center gap-[10px] rounded-[34px] border border-line bg-surface px-[15px] py-[10px] ${
+      className={`absolute inset-x-[15px] bottom-[15px] z-20 flex items-center gap-[10px] rounded-[34px] border border-line bg-surface px-[15px] py-[10px] ${
         closing ? 'animate-bar-out' : 'animate-bar-in'
       }`}
     >
@@ -46,14 +46,20 @@ export function SingleRouteBar({
         onClick={onReopen}
         className="flex min-w-0 flex-1 flex-col items-start gap-[5px] text-left"
       >
-        <span className="font-heading text-xs font-medium text-muted">
-          {distanceM !== undefined ? formatDistance(distanceM) : '- km'} ·{' '}
-          {Math.max(1, Math.round((durationS || 0) / 60))} min
-        </span>
+        <span className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</span>
         <span className="w-full truncate font-heading text-base font-semibold text-ink">
           {poi.nama}
         </span>
-        <span className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</span>
+        <span className="flex items-center gap-[10px] font-heading text-xs font-medium text-muted">
+          <span className="flex items-center gap-[5px]">
+            <RouteArrowRight size={16} aria-hidden="true" />
+            {distanceM !== undefined ? formatDistance(distanceM) : '- km'}
+          </span>
+          <span className="flex items-center gap-[5px]">
+            <Timer size={16} aria-hidden="true" />
+            {Math.max(1, Math.round((durationS || 0) / 60))} m
+          </span>
+        </span>
       </button>
       <button
         type="button"
