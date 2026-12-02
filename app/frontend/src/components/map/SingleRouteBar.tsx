@@ -65,7 +65,7 @@ export function SingleRouteBar({
         type="button"
         aria-label={t('map.closeRoute')}
         onClick={onClose}
-        className="shrink-0 text-ink"
+        className="shrink-0 text-muted"
       >
         <X size={24} strokeWidth={2} aria-hidden="true" />
       </button>
