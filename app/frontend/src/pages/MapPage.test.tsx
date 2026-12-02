@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -112,7 +112,7 @@ beforeEach(() => {
   } as never)
   vi.mocked(useRute).mockReturnValue({ data: undefined } as never)
   vi.mocked(useNarasi).mockReturnValue({
-    data: { data: { teks_narasi: 'Sejarah alun-alun.', audio_url: '/audio.mp3' } },
+    data: { teks_narasi: 'Sejarah alun-alun.', audio_url: '/audio.mp3' },
   } as never)
   vi.mocked(useGeolocation).mockReturnValue({
     lat: -7.521,
@@ -165,5 +165,44 @@ describe('MapPage idle dan pencarian', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cari situs…' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
     expect(screen.getByText('Tidak ada situs cocok')).toBeInTheDocument()
+  })
+})
+
+describe('MapPage bottom drawer', () => {
+  const openMarker = (index: number) => act(() => leaflet.markers[index].handler?.())
+
+  it('membuka drawer berisi kategori, nama, audio, dan dua aksi', () => {
+    renderPage()
+    openMarker(1)
+    const sheet = screen.getByRole('dialog', { name: 'Sumur Mas' })
+    expect(within(sheet).getByText('Kawasan Bersejarah')).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Putar audio' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Mulai perjalanan' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('link', { name: 'Detail situs' })).toHaveAttribute(
+      'href',
+      '/poi/sumur-mas',
+    )
+  })
+
+  it("menutup drawer lewat tap di luar sheet", async () => {
+    renderPage()
+    openMarker(1)
+    fireEvent.click(screen.getByTestId("map-scrim"))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  })
+
+  it("swipe pendek mengembalikan sheet, swipe panjang menutupnya", async () => {
+    renderPage()
+    openMarker(1)
+    const sheet = screen.getByRole('dialog')
+    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(sheet, { clientY: 340, pointerId: 1 })
+    fireEvent.pointerUp(sheet, { clientY: 340, pointerId: 1 })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(sheet, { clientY: 460, pointerId: 1 })
+    fireEvent.pointerUp(sheet, { clientY: 460, pointerId: 1 })
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 })

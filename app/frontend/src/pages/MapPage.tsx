@@ -1,21 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LocateFixed, Search, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { usePOI, useRute } from '../api/hooks'
 import { BottomNav } from '../components/BottomNav'
+import { MapDrawer } from '../components/map/MapDrawer'
+import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
+import { distanceMeters } from '../utils/distance'
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 
 export function MapPage() {
   const { t } = useI18n()
   const [searchParams] = useSearchParams()
+  const geo = useGeolocation()
   const { data: poiData } = usePOI()
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
+  const [sheetMode, setSheetMode] = useState<'full' | 'peek'>('full')
+  const [sheetClosing, setSheetClosing] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const markers = useRef<L.LayerGroup | null>(null)
@@ -33,6 +39,26 @@ export function MapPage() {
   )
   const routeIds = queryIds.length >= 2 ? queryIds : []
   const { data: routeData } = useRute(routeIds)
+
+  const selectedPOI = useMemo(
+    () => allPois.find((poi) => poi.identifier === selected) || null,
+    [allPois, selected],
+  )
+  const distanceM =
+    selectedPOI && geo.lat !== undefined && geo.lng !== undefined
+      ? distanceMeters(selectedPOI.latitude, selectedPOI.longitude, geo.lat, geo.lng)
+      : undefined
+
+  const openSheet = (identifier: string) => {
+    setSelected(identifier)
+    setSheetMode('full')
+    setSheetClosing(false)
+  }
+  const closeSheet = () => setSheetClosing(true)
+  const finishClose = useCallback(() => {
+    setSelected(null)
+    setSheetClosing(false)
+  }, [])
 
   useEffect(() => {
     if (!container.current || map.current) return
@@ -62,7 +88,7 @@ export function MapPage() {
           iconAnchor: [14, 14],
         }),
       }).bindPopup(poi.nama)
-      marker.on('click', () => setSelected(poi.identifier))
+      marker.on('click', () => openSheet(poi.identifier))
       markers.current.addLayer(marker)
     }
   }, [pois, selected])
@@ -91,7 +117,7 @@ export function MapPage() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       if (searchOpen) setSearchOpen(false)
-      else setSelected(null)
+      else closeSheet()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -105,9 +131,9 @@ export function MapPage() {
         <div ref={container} className="absolute inset-0" />
 
         {(searchOpen || selected) && (
-          <div className="absolute inset-0 z-10" aria-hidden="true" onClick={() => {
+          <div data-testid="map-scrim" className="absolute inset-0 z-10" aria-hidden="true" onClick={() => {
             if (searchOpen) setSearchOpen(false)
-            else setSelected(null)
+            else closeSheet()
           }} />
         )}
 
@@ -135,7 +161,7 @@ export function MapPage() {
               <X size={20} strokeWidth={1.67} aria-hidden="true" />
             </button>
           </div>
-        ) : (
+        ) : selected ? null : (
           <div className="absolute right-[15px] top-[15px] z-30 flex flex-col gap-[10px]">
             <button
               type="button"
@@ -156,10 +182,23 @@ export function MapPage() {
           </div>
         )}
 
-        {noMatches && (
+        {noMatches && !selected && (
           <p className="absolute inset-x-[15px] top-[75px] z-20 rounded-[12px] border border-line bg-surface px-[15px] py-[10px] text-xs text-muted">
             {t('map.searchEmpty')}
           </p>
+        )}
+
+        {selectedPOI && (
+          <MapDrawer
+            poi={selectedPOI}
+            distanceM={distanceM}
+            mode={sheetMode}
+            closing={sheetClosing}
+            onExpand={() => setSheetMode('full')}
+            onClose={closeSheet}
+            onClosed={finishClose}
+            onStartJourney={() => {}}
+          />
         )}
       </div>
       <BottomNav />
