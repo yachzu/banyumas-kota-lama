@@ -22,6 +22,16 @@ html {
   font-family: var(--font-body);
   background: var(--surface);
   color: var(--text);
+  overscroll-behavior-y: none;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 h1, h2, h3 {
@@ -30,6 +40,7 @@ h1, h2, h3 {
 
 body {
   margin: 0;
+  overscroll-behavior-y: none;
 }
 
 @keyframes hero-fade-up {

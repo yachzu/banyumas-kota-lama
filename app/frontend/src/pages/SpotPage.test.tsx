@@ -119,8 +119,21 @@ describe('SpotPage', () => {
       data: undefined, isPending: true, isError: false, error: null, refetch: vi.fn(),
     } as never)
     renderPage()
+    expect(screen.getByRole('searchbox', { name: 'Cari situs dan tempat' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Semua' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Sumur Mas/ })).not.toBeInTheDocument()
     expect(screen.getByTestId('spot-skeleton')).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('menampilkan skeleton chip saat kategori masih dimuat', () => {
+    vi.mocked(useKategori).mockReturnValue({
+      data: undefined, isPending: true, isError: false, error: null, refetch: vi.fn(),
+    } as never)
+    renderPage()
+    expect(screen.getByRole('searchbox', { name: 'Cari situs dan tempat' })).toBeInTheDocument()
+    expect(screen.getByTestId('spot-chip-skeleton')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByTestId('spot-chip-skeleton')).toHaveClass('gap-[10px]', 'px-[5px]')
+    expect(screen.queryByRole('button', { name: 'Semua' })).not.toBeInTheDocument()
   })
 
   it('menampilkan error card dan tombol retry', () => {
@@ -137,6 +150,8 @@ describe('SpotPage', () => {
       refetch: refetchKategori,
     } as never)
     renderPage()
+    expect(screen.getByRole('searchbox', { name: 'Cari situs dan tempat' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Semua' })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Uh oh, ada kesalahan...')
     expect(screen.getByRole('alert')).toHaveTextContent('Server sedang bermasalah. Coba lagi beberapa saat lagi.')
     const wrapper = screen.getByRole('alert').parentElement
@@ -147,35 +162,45 @@ describe('SpotPage', () => {
     expect(refetchKategori).toHaveBeenCalledOnce()
   })
 
-  it('membuka state skeleton dan error lewat preview param', () => {
-    const { container } = renderPage('/spot?preview=loading')
-    expect(screen.getByTestId('spot-skeleton')).toBeInTheDocument()
-    const skeletonHeader = container.querySelector('[data-testid="spot-skeleton"] > div')
-    expect(skeletonHeader).not.toHaveClass('h-[124px]')
-    expect(skeletonHeader).toHaveClass('sticky', 'top-0', 'z-20')
-    cleanup()
-    renderPage('/spot?preview=error')
-    expect(screen.getByRole('alert')).toHaveTextContent('Gagal memuat data situs. Coba lagi.')
-  })
-
   it('menandai chip aktif dan menampilkan label nonaktif sesuai FigCraft', () => {
     renderPage()
     const semua = screen.getByRole('button', { name: 'Semua' })
     const ibadah = screen.getByRole('button', { name: 'Tempat Ibadah' })
     expect(semua).toHaveAttribute('aria-pressed', 'true')
-    expect(semua).toHaveClass('bg-accent-soft', 'px-[10px]', 'py-[5px]', 'text-[14px]', 'leading-[17px]')
+    expect(semua.parentElement).toHaveClass('gap-[10px]', 'px-[5px]', 'scrollbar-none')
+    expect(semua).toHaveClass('bg-accent-soft', 'rounded-pill', 'h-[29px]', 'items-center', 'px-[10px]', 'text-[14px]', 'leading-[17px]')
     expect(ibadah).toHaveAttribute('aria-pressed', 'false')
-    expect(ibadah).toHaveClass('text-muted', 'px-[10px]', 'py-[5px]', 'text-[14px]', 'leading-[17px]')
+    expect(ibadah).toHaveClass('bg-surface/20', 'text-muted', 'rounded-pill', 'h-[29px]', 'items-center', 'px-[10px]', 'text-[14px]', 'leading-[17px]')
     expect(ibadah).not.toHaveClass('min-w-[100px]')
+    expect(ibadah).not.toHaveClass('bg-surface')
     expect(ibadah).not.toHaveClass('bg-accent-soft')
-    expect(ibadah).not.toHaveClass('rounded-pill')
+    expect(ibadah).toHaveClass('rounded-pill')
   })
 
-  it('membiarkan header tumbuh mengikuti konten', () => {
+  it('menampilkan fade di kedua tepi baris chip', () => {
+    renderPage()
+    expect(screen.getByTestId('spot-chip-fade-left')).toBeInTheDocument()
+    expect(screen.getByTestId('spot-chip-fade-right')).toBeInTheDocument()
+  })
+
+  it('menjaga header tetap di atas tanpa ikut scroll', () => {
     const { container } = renderPage()
     const header = container.querySelector('header')
     expect(header).not.toHaveClass('h-[124px]')
-    expect(header).toHaveClass('sticky', 'top-0', 'z-20')
+    expect(header).toHaveClass('absolute', 'top-0', 'z-20')
+    expect(header).not.toHaveClass('sticky')
+    expect(header).not.toHaveClass('shrink-0')
+  })
+
+  it('memakai app shell dengan scroll internal', () => {
+    const { container } = renderPage()
+    const root = container.querySelector('.h-dvh')
+    expect(root).toHaveClass('overflow-hidden')
+    const column = root?.firstElementChild
+    expect(column).toHaveClass('min-h-0')
+    expect(column).not.toHaveClass('h-full')
+    const scroller = root?.querySelector('.overflow-y-auto')
+    expect(scroller).toHaveClass('overscroll-none', 'min-h-0', 'pt-[124px]')
   })
 
   it('menampilkan pesan saat hasil pencarian kosong', () => {
