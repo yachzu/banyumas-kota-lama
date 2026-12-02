@@ -44,7 +44,7 @@ export function SingleRouteBar({
       <button
         type="button"
         onClick={onReopen}
-        className="flex min-w-0 flex-1 flex-col items-start gap-[10px] text-left"
+        className="flex min-w-0 flex-1 flex-col items-start gap-[5px] text-left"
       >
         <span className="font-heading text-xs font-medium text-muted">
           {distanceM !== undefined ? formatDistance(distanceM) : '- km'} ·{' '}
