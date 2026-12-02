@@ -1,14 +1,34 @@
+import { useEffect, useState } from 'react'
 import { useGeofence } from '../hooks/useGeofence'
+import { useI18n } from '../i18n'
+import { NotificationCard } from './NotificationCard'
+
+const EXIT_MS = 160
 
 export function GeofenceToast() {
-  const toast = useGeofence()
-  if (!toast) return null
+  const { t } = useI18n()
+  const place = useGeofence()
+  const [shown, setShown] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState(false)
 
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-50 mx-auto w-full max-w-[402px] px-4">
-      <div role="status" className="rounded-card bg-ink px-4 py-3 text-sm text-surface shadow-lg">
-        {toast}
-      </div>
-    </div>
-  )
+  useEffect(() => {
+    if (place) {
+      setShown(place)
+      setLeaving(false)
+    } else if (shown) {
+      setLeaving(true)
+    }
+  }, [place, shown])
+
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => {
+      setShown(null)
+      setLeaving(false)
+    }, EXIT_MS)
+    return () => clearTimeout(timer)
+  }, [leaving])
+
+  if (!shown) return null
+  return <NotificationCard text={t('map.notifEnter', { nama: shown })} leaving={leaving} />
 }

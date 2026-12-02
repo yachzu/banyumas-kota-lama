@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadBoundaries, resolveVisit, type GeoFeature } from '../utils/geofence'
 import { markVisited } from '../utils/visits'
+import { playChime } from '../utils/chime'
 import { useGeolocation } from './useGeolocation'
 
 const DWELL_MS = 2000
-const TOAST_MS = 3500
+const TOAST_MS = 5000
 
 export function useGeofence() {
   const [toast, setToast] = useState<string | null>(null)
@@ -52,7 +53,8 @@ export function useGeofence() {
     if (announced.current.has(identifier)) return
     if (markVisited(identifier)) announced.current.add(identifier)
 
-    setToast(`Anda memasuki ${match.properties.nama || identifier}`)
+    setToast(match.properties.nama || identifier)
+    playChime()
     clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setToast(null), TOAST_MS)
   }, [boundaries, lat, lng, accuracy])
