@@ -39,7 +39,7 @@
 | Backend: ORS `foot-walking` + fallback OSRM/garis lurus | ✅ Selesai |
 | Frontend: Onboarding (bahasa + izin GPS) | ✅ Selesai |
 | Frontend: Beranda (terdekat, progress kunjungan, kategori, rekomendasi, like) | ✅ Selesai |
-| Frontend: Peta (idle, search, bottom drawer) | ✅ Selesai |
+| Frontend: Peta (idle, search, bottom drawer, notifikasi geofence, modal peringatan lokasi) | ✅ Selesai |
 | Frontend: Scan QR (izin, ditolak, kamera) | ✅ Selesai |
 | Frontend: Spot (katalog + pencarian + filter kategori) | ✅ Selesai |
 | Frontend: Detail Situs (narasi, galeri, audio guide) | ✅ Selesai |
