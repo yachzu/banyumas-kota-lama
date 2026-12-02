@@ -18,13 +18,14 @@ Permintaan tambahan: state loading/error beserta test, dan preview dev-only agar
 ## Goals
 
 - Header `bg-accent` 124px, `rounded-b-[32px]`, padding 15: search 50px (ikon, placeholder, tombol X) + chip filter.
-- Chip aktif `accent-soft` berbentuk pill; chip nonaktif teks polos di atas accent; scroll horizontal.
+- Chip aktif `accent-soft` berbentuk pill dengan border; chip nonaktif `bg-surface/20` dengan teks muted; gap 10px; fade kiri/kanan pada scroll horizontal.
 - Page `bg-surface-raised`; list `px/py-[15px] gap-[12px]`; kartu tetap `PoiCard`.
+- Layout app-shell: root `h-dvh overflow-hidden`; Home hero ikut scroll di dalam kontainer; header Spot/About overlay `absolute` dengan `pt` konten sesuai tinggi header; konten tengah `overflow-y-auto overscroll-none`; BottomNav tetap; body tidak ikut scroll.
 - Hapus `h1` "Spot" dan baris hitungan — keduanya tidak ada di desain.
 - i18n: perbarui `spot.search` di empat bahasa, tambah `spot.clear` untuk aria-label; parity tetap.
-- Loading: skeleton header + 3 kartu, `aria-hidden="true"`, mengikuti `Home — Loading & Error States` di FigCraft.
+- Loading: header tetap tampil (search + skeleton chip saat kategori belum tersedia) + 3 kartu skeleton, `aria-hidden="true"`, mengikuti `Home — Loading & Error States` di FigCraft.
 - Error: `role="alert"`, pakai ulang `home.loadError*` + `common.retry`; retry me-refetch kedua query.
-- Preview dev-only: `/spot?preview=loading` dan `/spot?preview=error`, mengikuti pola `?preview=truncate` di HomePage.
+- Preview dev-only: `/spot?state=loading|network|server|generic`, memakai simulasi yang sama dengan HomePage di `api/client.ts`.
 - Test: `src/pages/SpotPage.test.tsx` untuk render, query, clear, kategori, fallback geolokasi, loading, error, preview.
 
 ## Non-goals / Anti-goals
