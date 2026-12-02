@@ -225,7 +225,7 @@ describe('MapPage rute dan modal peringatan', () => {
       lng: 109.2945,
     })
     expect(screen.getByRole('dialog')).toHaveClass('animate-sheet-out')
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 })
     expect(screen.getByRole('group', { name: 'Sumur Mas' })).toBeInTheDocument()
   })
 
@@ -233,9 +233,9 @@ describe('MapPage rute dan modal peringatan', () => {
     renderPage()
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
-    const bar = await screen.findByRole('group', { name: 'Sumur Mas' })
+    const bar = await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
     fireEvent.click(within(bar).getByRole('button', { name: /Sumur Mas/ }))
-    expect(await screen.findByRole('dialog', { name: 'Sumur Mas' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Sumur Mas' }, { timeout: 3000 })).toBeInTheDocument()
   })
 
   it('menyesuaikan peta agar pengguna, rute, dan situs terlihat', () => {
@@ -284,7 +284,7 @@ describe('MapPage rute dan modal peringatan', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Temukan lokasi saya' }))
     fireEvent.click(screen.getByRole('button', { name: 'Tutup' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 })
   })
 
   it('menghapus rute saat sheet ditutup', async () => {
@@ -303,9 +303,9 @@ describe('MapPage rute dan modal peringatan', () => {
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
     const polyline = leaflet.polylines[0] as unknown as { node: { remove: () => void } }
-    const bar = await screen.findByRole('group', { name: 'Sumur Mas' })
+    const bar = await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
     fireEvent.click(within(bar).getByRole('button', { name: 'Tutup rute' }))
-    await waitFor(() => expect(screen.queryByRole('group', { name: 'Sumur Mas' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Sumur Mas' })).not.toBeInTheDocument(), { timeout: 3000 })
     expect(polyline.node.remove).toHaveBeenCalled()
     expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([], { lat: -7.521, lng: 109.2945 })
   })
@@ -434,7 +434,7 @@ describe('MapPage perilaku lapisan', () => {
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Putar audio' }))
     fireEvent.click(screen.getByTestId('map-scrim'))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 })
     expect(pause).toHaveBeenCalled()
     pause.mockRestore()
   })

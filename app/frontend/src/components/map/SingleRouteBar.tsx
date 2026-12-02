@@ -44,7 +44,7 @@ export function SingleRouteBar({
       <button
         type="button"
         onClick={onReopen}
-        className="flex min-w-0 flex-1 flex-col items-start gap-[5px] text-left"
+        className="flex min-w-0 flex-1 flex-col items-start gap-[5px] p-[10px] text-left"
       >
         <span className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</span>
         <span className="w-full truncate font-heading text-base font-semibold text-ink">
