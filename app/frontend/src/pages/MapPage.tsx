@@ -42,17 +42,20 @@ export function MapPage() {
   const urlIds = (searchParams.get('poi') || '').split(',').filter(Boolean)
   const initialSingle = !preview && urlIds.length === 1 ? urlIds[0] : null
   const initialRoute = Boolean(initialSingle) && searchParams.get('route') === '1'
+  const initialRoutePoi = initialRoute ? initialSingle : null
+  const initialView =
+    (initialRoute &&
+      (searchParams.get('view') ||
+        (searchParams.get('drawer') === '1' ? initialSingle : null))) ||
+    null
 
   const [query, setQuery] = useState('')
   const [searchPhase, setSearchPhase] = useState<SearchPhase>(preview === 'search' ? 'open' : 'closed')
-  const [selected, setSelected] = useState<string | null>(initialSingle)
+  const [selected, setSelected] = useState<string | null>(initialRoute ? initialView : initialSingle)
+  const [routePoi, setRoutePoi] = useState<string | null>(initialRoutePoi)
   const [sheetClosing, setSheetClosing] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(
-    initialSingle
-      ? initialRoute
-        ? searchParams.get('drawer') === '1'
-        : searchParams.get('drawer') !== '0'
-      : true,
+    initialSingle ? (initialRoute ? Boolean(initialView) : true) : true,
   )
   const [barClosing, setBarClosing] = useState(false)
   const [sheetHeight, setSheetHeight] = useState(0)
@@ -69,6 +72,7 @@ export function MapPage() {
   const routeLayers = useRef<L.Polyline[]>([])
   const fittedRoute = useRef('')
   const lastFocused = useRef<string | null>(null)
+  const userFocused = useRef<string | null>(null)
   const handoffToBar = useRef(false)
   const barAction = useRef<'reopen' | 'end' | null>(null)
 
@@ -106,7 +110,7 @@ export function MapPage() {
 
   const categoryRoute = orderedIds.length >= 2
 
-  const routeIds = categoryRoute ? orderedIds : routeStarted && selected ? [selected] : []
+  const routeIds = categoryRoute ? orderedIds : routeStarted && routePoi ? [routePoi] : []
   // Snapshot the starting point once per route: refetching on every GPS tick
   // would spam the API and re-fit an active route.
   const [routeOrigin, setRouteOrigin] = useState<{ lat: number; lng: number }>()
@@ -160,17 +164,18 @@ export function MapPage() {
     [allPois, selected, previewPoi],
   )
 
-  if (
-    preview === 'single-route' &&
-    !previewDismissed &&
-    !selected &&
-    allPois[0]
-  ) {
+  if (preview === 'single-route' && !previewDismissed && !selected && allPois[0]) {
     setSelected(allPois[0].identifier)
+    setRoutePoi(allPois[0].identifier)
     setRouteStarted(true)
     setDrawerOpen(false)
   }
 
+  const barPoi = useMemo(
+    () => allPois.find((poi) => poi.identifier === routePoi) || null,
+    [allPois, routePoi],
+  )
+  const navigatingDrawer = routeStarted && Boolean(selected) && selected === routePoi
   const distanceM =
     selectedPOI && hasGeo
       ? distanceMeters(selectedPOI.latitude, selectedPOI.longitude, geo.lat as number, geo.lng as number)
@@ -187,27 +192,33 @@ export function MapPage() {
       setSelected(identifier)
       setDrawerOpen(true)
       setSheetClosing(false)
-      setRouteStarted(false)
       setRouteExpanded(false)
+      if (routeStarted && routePoi) {
+        setSearchParams({ poi: routePoi, route: '1', view: identifier })
+        return
+      }
+      setRouteStarted(false)
       setSearchParams({ poi: identifier })
     },
-    [setSearchParams],
+    [routeStarted, routePoi, setSearchParams],
   )
   const closeSheet = () => setSheetClosing(true)
   const finishClose = useCallback(() => {
     setSheetClosing(false)
-    if (routeStarted && selected) {
-      // Navigating: closing the sheet returns to the route bar, route intact.
+    if (routeStarted && routePoi) {
+      // Navigating: closing the sheet returns to the route bar (destination kept).
       setDrawerOpen(false)
-      setSearchParams({ poi: selected, route: '1' })
+      setSelected(routePoi)
+      setSearchParams({ poi: routePoi, route: '1' })
       return
     }
     setSelected(null)
     setDrawerOpen(true)
     setRouteStarted(false)
+    setRoutePoi(null)
     setPreviewDismissed(true)
     setSearchParams({})
-  }, [routeStarted, selected, setSearchParams])
+  }, [routeStarted, routePoi, setSearchParams])
   const finishDrawerExit = useCallback(() => {
     if (handoffToBar.current) {
       handoffToBar.current = false
@@ -227,15 +238,19 @@ export function MapPage() {
     setBarClosing(false)
     if (action === 'reopen') {
       setDrawerOpen(true)
-      if (selected) setSearchParams({ poi: selected, route: '1', drawer: '1' })
+      if (routePoi) {
+        setSelected(routePoi)
+        setSearchParams({ poi: routePoi, route: '1', view: routePoi })
+      }
       return
     }
     setSelected(null)
     setDrawerOpen(true)
     setRouteStarted(false)
+    setRoutePoi(null)
     setPreviewDismissed(true)
     setSearchParams({})
-  }, [selected, setSearchParams])
+  }, [routePoi, setSearchParams])
 
   const startJourney = () => {
     if (geo.error) {
@@ -245,6 +260,7 @@ export function MapPage() {
     if (!originCoords) return
     setRouteOrigin(originCoords)
     setRouteStarted(true)
+    if (selected) setRoutePoi(selected)
     handoffToBar.current = true
     setSheetClosing(true)
     if (selected) setSearchParams({ poi: selected, route: '1' })
@@ -367,6 +383,7 @@ export function MapPage() {
   useEffect(() => {
     if (!map.current || !routeData?.data || routeData.data.geometry.coordinates.length < 2) return
     if (routeIds.length + (routeOrigin ? 1 : 0) < 2) return
+    if (drawerOpen) return
     if (fittedRoute.current === routeKey) return
     fittedRoute.current = routeKey
     const points = routeData.data.geometry.coordinates.map(
@@ -376,13 +393,14 @@ export function MapPage() {
       paddingTopLeft: [24, 24],
       paddingBottomRight: [24, categoryRoute ? 114 : 140],
     })
-  }, [routeData, routeKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [routeData, routeKey, drawerOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Centre the selected marker in the map area that stays visible above the sheet.
+  // While navigating, the drawer shows the visitor instead (effect below).
   useEffect(() => {
     if (!selected || !selectedPOI || !map.current) return
+    if (navigatingDrawer) return
     if (lastFocused.current === selected) return
-    if (sheetHeight <= 0) return
     lastFocused.current = selected
     const instance = map.current
     const zoom = Math.max(instance.getZoom(), 16)
@@ -391,6 +409,23 @@ export function MapPage() {
     instance.setView(instance.unproject(centre, zoom), zoom, { animate: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, selectedPOI, sheetHeight])
+
+  // Navigation keeps the visitor centred in the visible map area.
+  useEffect(() => {
+    if (!drawerOpen) {
+      userFocused.current = null
+      return
+    }
+    if (!routeStarted || !navigatingDrawer || !map.current || !hasGeo) return
+    if (userFocused.current === routePoi) return
+    userFocused.current = routePoi
+    const instance = map.current
+    const zoom = Math.max(instance.getZoom(), 16)
+    const centre = instance.project([geo.lat as number, geo.lng as number], zoom)
+    centre.y += sheetHeight / 2
+    instance.setView(instance.unproject(centre, zoom), zoom, { animate: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeStarted, drawerOpen, navigatingDrawer, sheetHeight, hasGeo, routePoi])
 
   useEffect(() => {
     if (!map.current || !hasGeo) return
@@ -545,7 +580,7 @@ export function MapPage() {
             poi={selectedPOI}
             distanceM={distanceM}
             closing={sheetClosing}
-            navigating={routeStarted}
+            navigating={navigatingDrawer}
             journeyDisabled={locating}
             routeStatus={routeStarted ? routeStatus : 'idle'}
             onHeight={setSheetHeight}
@@ -555,9 +590,9 @@ export function MapPage() {
           />
         )}
 
-        {routeStarted && selectedPOI && !drawerOpen && (
+        {routeStarted && barPoi && !drawerOpen && (
           <RouteBar
-            poi={selectedPOI}
+            poi={barPoi}
             distanceM={routeData?.data.distance_m ?? distanceM}
             durationS={routeData?.data.duration_s}
             closing={barClosing}

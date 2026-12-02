@@ -25,6 +25,9 @@ const leaflet = vi.hoisted(() => {
     node.remove = vi.fn()
     node.fitBounds = vi.fn()
     node.flyTo = vi.fn()
+    node.getZoom = vi.fn(() => 17)
+    node.project = vi.fn(() => ({ x: 0, y: 0 }))
+    node.unproject = vi.fn(() => ({ lat: 0, lng: 0 }))
     node.invalidateSize = vi.fn()
     const listeners: Record<string, (event: KeyboardEvent) => void> = {}
     const setAttribute = vi.fn()
@@ -258,7 +261,7 @@ describe('MapPage rute dan modal peringatan', () => {
     expect(await screen.findByRole('dialog', { name: 'Sumur Mas' }, { timeout: 3000 })).toBeInTheDocument()
   })
 
-  it('menyesuaikan peta agar pengguna, rute, dan situs terlihat', () => {
+  it('menyesuaikan peta agar pengguna, rute, dan situs terlihat', async () => {
     vi.mocked(useRute).mockReturnValue({
       data: {
         data: {
@@ -273,8 +276,9 @@ describe('MapPage rute dan modal peringatan', () => {
     renderPage()
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
     expect(leaflet.polylines.length).toBeGreaterThan(0)
-    expect(leaflet.mapInstance.fitBounds).toHaveBeenCalled()
+    await waitFor(() => expect(leaflet.mapInstance.fitBounds).toHaveBeenCalled(), { timeout: 3000 })
   })
 
   it('menampilkan modal rute saat izin lokasi ditolak', () => {
@@ -490,7 +494,10 @@ describe('MapPage perilaku lapisan', () => {
     const view = renderPage()
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
-    expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledTimes(1)
+    await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
+    await waitFor(() => expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    })
     expect(vi.mocked(L.latLngBounds)).toHaveBeenCalledWith([
       [-7.521, 109.2945],
       [-7.5221, 109.2951],
@@ -785,7 +792,7 @@ describe('MapPage mode navigasi', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Sumur Mas' }, { timeout: 3000 })
     expect(within(sheet).queryByRole('button', { name: 'Mulai perjalanan' })).not.toBeInTheDocument()
     expect(within(sheet).getByRole('link', { name: 'Detail situs' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('drawer=1'), { timeout: 3000 })
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('view=sumur-mas'), { timeout: 3000 })
   })
 
   it('menutup drawer saat navigasi kembali ke route bar dengan rute tetap', async () => {
@@ -804,7 +811,7 @@ describe('MapPage mode navigasi', () => {
       lng: 109.2945,
     })
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('route=1'), { timeout: 3000 })
-    expect(screen.getByTestId('location')).not.toHaveTextContent('drawer=1')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('view=')
   })
 
   it('memulihkan bar rute dari deep link tanpa drawer', async () => {
@@ -828,5 +835,59 @@ describe('MapPage mode navigasi', () => {
       { timeout: 3000 },
     )
     await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('route=1'), { timeout: 3000 })
+  })
+})
+
+describe('MapPage navigasi dan marker lain', () => {
+  const startJourney = async () => {
+    act(() => leaflet.markers[1].handler?.())
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    return screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
+  }
+
+  it('membuka situs lain saat navigasi tanpa membatalkan rute', async () => {
+    renderPage()
+    await startJourney()
+    act(() => leaflet.markers[2].handler?.())
+    const sheet = await screen.findByRole('dialog', { name: 'Taman Sari' }, { timeout: 3000 })
+    expect(within(sheet).getByRole('button', { name: 'Mulai perjalanan' })).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('view=taman-sari')
+    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(['sumur-mas'], {
+      lat: -7.521,
+      lng: 109.2945,
+    })
+  })
+
+  it('menutup drawer situs lain kembali ke bar rute tujuan lama', async () => {
+    renderPage()
+    await startJourney()
+    act(() => leaflet.markers[2].handler?.())
+    await screen.findByRole('dialog', { name: 'Taman Sari' }, { timeout: 3000 })
+    fireEvent.click(screen.getByTestId('map-scrim'))
+    await waitFor(
+      () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      { timeout: 3000 },
+    )
+    expect(await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })).toBeInTheDocument()
+    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(['sumur-mas'], {
+      lat: -7.521,
+      lng: 109.2945,
+    })
+  })
+
+  it('memusatkan peta ke posisi pengguna saat drawer navigasi terbuka', async () => {
+    renderPage()
+    const bar = await startJourney()
+    fireEvent.click(within(bar).getByRole('button', { name: /Sumur Mas/ }))
+    await screen.findByRole('dialog', { name: 'Sumur Mas' }, { timeout: 3000 })
+    await waitFor(
+      () =>
+        expect(leaflet.mapInstance.setView).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.any(Number),
+          { animate: true },
+        ),
+      { timeout: 3000 },
+    )
   })
 })
