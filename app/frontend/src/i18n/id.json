@@ -74,7 +74,8 @@
   },
   "spot": {
     "title": "Spot",
-    "search": "Cari situs…",
+    "search": "Cari situs dan tempat",
+    "clear": "Hapus pencarian",
     "all": "Semua",
     "count": "situs"
   },
