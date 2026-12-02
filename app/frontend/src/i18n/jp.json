@@ -73,7 +73,8 @@
     "routeUnavailable": "ルートを取得できません",
     "routeList": "ルートのスポット一覧",
     "routeFinishedShort": "完了",
-    "minutes": "{n} 分"
+    "minutes": "{n} 分",
+    "changeDestination": "目的地を変更"
   },
   "scan": {
     "title": "QRスキャン",

@@ -194,13 +194,20 @@ export function MapPage() {
       setSheetClosing(false)
       setRouteExpanded(false)
       if (routeStarted && routePoi) {
-        setSearchParams({ poi: routePoi, route: '1', view: identifier })
+        setSearchParams(
+          { poi: routePoi, route: '1', view: identifier },
+          { replace: true },
+        )
+        return
+      }
+      if (categoryRoute) {
+        setSearchParams({ poi: orderedIds.join(','), view: identifier }, { replace: true })
         return
       }
       setRouteStarted(false)
-      setSearchParams({ poi: identifier })
+      setSearchParams({ poi: identifier }, { replace: true })
     },
-    [routeStarted, routePoi, setSearchParams],
+    [routeStarted, routePoi, categoryRoute, orderedIds, setSearchParams],
   )
   const closeSheet = () => setSheetClosing(true)
   const finishClose = useCallback(() => {
@@ -209,7 +216,14 @@ export function MapPage() {
       // Navigating: closing the sheet returns to the route bar (destination kept).
       setDrawerOpen(false)
       setSelected(routePoi)
-      setSearchParams({ poi: routePoi, route: '1' })
+      setSearchParams({ poi: routePoi, route: '1' }, { replace: true })
+      return
+    }
+    if (categoryRoute) {
+      // Category route: closing the sheet returns to the route bar.
+      setDrawerOpen(false)
+      setSelected(null)
+      setSearchParams({ poi: orderedIds.join(',') }, { replace: true })
       return
     }
     setSelected(null)
@@ -217,8 +231,8 @@ export function MapPage() {
     setRouteStarted(false)
     setRoutePoi(null)
     setPreviewDismissed(true)
-    setSearchParams({})
-  }, [routeStarted, routePoi, setSearchParams])
+    setSearchParams({}, { replace: true })
+  }, [routeStarted, routePoi, categoryRoute, orderedIds, setSearchParams])
   const finishDrawerExit = useCallback(() => {
     if (handoffToBar.current) {
       handoffToBar.current = false
@@ -240,7 +254,7 @@ export function MapPage() {
       setDrawerOpen(true)
       if (routePoi) {
         setSelected(routePoi)
-        setSearchParams({ poi: routePoi, route: '1', view: routePoi })
+        setSearchParams({ poi: routePoi, route: '1', view: routePoi }, { replace: true })
       }
       return
     }
@@ -249,7 +263,7 @@ export function MapPage() {
     setRouteStarted(false)
     setRoutePoi(null)
     setPreviewDismissed(true)
-    setSearchParams({})
+    setSearchParams({}, { replace: true })
   }, [routePoi, setSearchParams])
 
   const startJourney = () => {
@@ -263,7 +277,7 @@ export function MapPage() {
     if (selected) setRoutePoi(selected)
     handoffToBar.current = true
     setSheetClosing(true)
-    if (selected) setSearchParams({ poi: selected, route: '1' })
+    if (selected) setSearchParams({ poi: selected, route: '1' }, { replace: true })
   }
   const locate = () => {
     if (!hasGeo) {
@@ -272,21 +286,11 @@ export function MapPage() {
     }
     map.current?.flyTo([geo.lat as number, geo.lng as number], 17)
   }
-  const focusStop = (identifier: string) => {
-    const stop = allPois.find((poi) => poi.identifier === identifier)
-    if (!stop || !map.current) return
-    setRouteExpanded(false)
-    const instance = map.current
-    const zoom = Math.max(instance.getZoom(), 17)
-    const centre = instance.project([stop.latitude, stop.longitude], zoom)
-    centre.y += 40
-    instance.setView(instance.unproject(centre, zoom), zoom, { animate: true })
-  }
   const closeRoute = () => {
     setRouteExpanded(false)
     setRouteOrigin(undefined)
     setRouteOriginFor('')
-    setSearchParams({})
+    setSearchParams({}, { replace: true })
   }
 
   useEffect(() => {
@@ -570,7 +574,7 @@ export function MapPage() {
             expanded={routeExpanded}
             onToggleList={() => setRouteExpanded((open) => !open)}
             onClose={closeRoute}
-            onFocusStop={focusStop}
+            onFocusStop={(identifier) => openSheet(identifier)}
             onClosed={() => setRouteExpanded(false)}
           />
         )}
@@ -581,6 +585,7 @@ export function MapPage() {
             distanceM={distanceM}
             closing={sheetClosing}
             navigating={navigatingDrawer}
+            changeDestination={(routeStarted || categoryRoute) && !navigatingDrawer}
             journeyDisabled={locating}
             routeStatus={routeStarted ? routeStatus : 'idle'}
             onHeight={setSheetHeight}

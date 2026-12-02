@@ -73,7 +73,8 @@
     "routeUnavailable": "路线不可用",
     "routeList": "路线景点列表",
     "routeFinishedShort": "完成",
-    "minutes": "{n} 分钟"
+    "minutes": "{n} 分钟",
+    "changeDestination": "更改目的地"
   },
   "scan": {
     "title": "扫描二维码",

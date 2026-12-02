@@ -15,6 +15,7 @@ type Props = {
   distanceM?: number
   closing?: boolean
   navigating?: boolean
+  changeDestination?: boolean
   journeyDisabled?: boolean
   routeStatus?: RouteStatus
   onHeight?: (height: number) => void
@@ -28,6 +29,7 @@ export function MapDrawer({
   distanceM,
   closing = false,
   navigating = false,
+  changeDestination = false,
   journeyDisabled = false,
   routeStatus = 'idle',
   onHeight,
@@ -208,7 +210,7 @@ export function MapDrawer({
               className="flex h-[40px] items-center gap-[7px] rounded-control border border-line bg-accent-soft px-[10px] font-heading text-sm font-medium text-ink disabled:opacity-50"
             >
               <Navigation size={20} aria-hidden="true" />
-              {t('map.startJourney')}
+              {changeDestination ? t('map.changeDestination') : t('map.startJourney')}
             </button>
           )}
           <Link

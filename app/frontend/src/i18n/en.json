@@ -73,7 +73,8 @@
     "routeUnavailable": "Route unavailable",
     "routeList": "Route stop list",
     "routeFinishedShort": "Done",
-    "minutes": "{n} min"
+    "minutes": "{n} min",
+    "changeDestination": "Change destination"
   },
   "scan": {
     "title": "Scan QR",

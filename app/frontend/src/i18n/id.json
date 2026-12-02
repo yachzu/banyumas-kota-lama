@@ -73,7 +73,8 @@
     "routeUnavailable": "Rute tidak tersedia",
     "routeList": "Daftar situs rute",
     "routeFinishedShort": "Selesai",
-    "minutes": "{n} mnt"
+    "minutes": "{n} mnt",
+    "changeDestination": "Ubah tujuan"
   },
   "scan": {
     "title": "Scan QR",

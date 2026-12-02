@@ -129,6 +129,7 @@ function renderPage(entry = '/map') {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   leaflet.markers.length = 0
   leaflet.markerNodes.length = 0
   leaflet.polylines.length = 0
@@ -850,7 +851,7 @@ describe('MapPage navigasi dan marker lain', () => {
     await startJourney()
     act(() => leaflet.markers[2].handler?.())
     const sheet = await screen.findByRole('dialog', { name: 'Taman Sari' }, { timeout: 3000 })
-    expect(within(sheet).getByRole('button', { name: 'Mulai perjalanan' })).toBeInTheDocument()
+    expect(within(sheet).getByRole('button', { name: 'Ubah tujuan' })).toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('view=taman-sari')
     expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(['sumur-mas'], {
       lat: -7.521,
@@ -889,5 +890,45 @@ describe('MapPage navigasi dan marker lain', () => {
         ),
       { timeout: 3000 },
     )
+  })
+})
+
+describe('MapPage rute kategori dan drawer', () => {
+  it('membuka drawer situs dari marker tanpa membatalkan rute kategori', async () => {
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    act(() => leaflet.markers[2].handler?.())
+    const sheet = await screen.findByRole('dialog', { name: 'Taman Sari' }, { timeout: 3000 })
+    expect(within(sheet).getByRole('button', { name: 'Ubah tujuan' })).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('view=taman-sari')
+    expect(screen.getByTestId('location')).toHaveTextContent('poi=kota-lama-banyumas%2Csumur-mas')
+  })
+
+  it('menutup drawer kembali ke bar rute kategori dengan rute utuh', async () => {
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    act(() => leaflet.markers[2].handler?.())
+    await screen.findByRole('dialog', { name: 'Taman Sari' }, { timeout: 3000 })
+    fireEvent.click(screen.getByTestId('map-scrim'))
+    await waitFor(
+      () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      { timeout: 3000 },
+    )
+    expect(screen.getByRole('group')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('view='), { timeout: 3000 })
+  })
+
+  it('membuka drawer situs berikutnya lewat badan bar multiple', async () => {
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    const bar = screen.getByRole('group')
+    fireEvent.click(within(bar).getByRole('button', { name: /Kota Lama Banyumas/ }))
+    expect(await screen.findByRole('dialog', { name: 'Kota Lama Banyumas' }, { timeout: 3000 })).toBeInTheDocument()
+  })
+
+  it('membuka drawer situs dari daftar rute', async () => {
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    fireEvent.click(screen.getByRole('button', { name: 'Daftar situs rute' }))
+    const rows = screen.getAllByRole('listitem')
+    fireEvent.click(within(rows[0]).getByRole('button'))
+    expect(await screen.findByRole('dialog', undefined, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('view=')
   })
 })
