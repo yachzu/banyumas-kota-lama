@@ -11,7 +11,7 @@ import { distanceMeters, nearestPOIs } from '../utils/distance'
 function SpotSkeleton() {
   return (
     <div data-testid="spot-skeleton" aria-hidden="true">
-      <div className="flex h-[124px] flex-col gap-[15px] rounded-b-[32px] bg-accent p-[15px]">
+      <div className="flex flex-col gap-[15px] rounded-b-[32px] bg-accent p-[15px]">
         <div className="h-[50px] rounded-[16px] border border-line bg-surface p-[16px]">
           <div className="h-full w-full rounded-[6px] bg-[#D8DFDC]" />
         </div>
@@ -130,7 +130,7 @@ export function SpotPage() {
           </div>
         ) : (
           <>
-            <header className="flex h-[124px] flex-col gap-[15px] rounded-b-[32px] bg-accent p-[15px]">
+            <header className="flex flex-col gap-[15px] rounded-b-[32px] bg-accent p-[15px]">
               <div className="flex h-[50px] items-center gap-[10px] rounded-[16px] border border-line bg-surface px-[16px]">
                 <Search size={20} aria-hidden="true" className="shrink-0 text-muted" />
                 <input
@@ -157,10 +157,10 @@ export function SpotPage() {
                   type="button"
                   aria-pressed={!kategoriId}
                   onClick={() => setSearchParams({})}
-                  className={`shrink-0 whitespace-nowrap font-heading text-sm font-medium ${
+                  className={`shrink-0 whitespace-nowrap font-heading px-[10px] py-[5px] text-[14px] font-medium leading-[17px] ${
                     !kategoriId
-                      ? 'rounded-pill border border-line bg-accent-soft px-[10px] py-[6px] text-ink'
-                      : 'min-w-[100px] text-center text-muted'
+                      ? 'rounded-pill border border-line bg-accent-soft text-ink'
+                      : 'text-muted'
                   }`}
                 >
                   {t('spot.all')}
@@ -171,10 +171,10 @@ export function SpotPage() {
                     type="button"
                     aria-pressed={kategoriId === kategori.id}
                     onClick={() => setSearchParams({ kategori: String(kategori.id) })}
-                    className={`shrink-0 whitespace-nowrap font-heading text-sm font-medium ${
+                    className={`shrink-0 whitespace-nowrap font-heading px-[10px] py-[5px] text-[14px] font-medium leading-[17px] ${
                       kategoriId === kategori.id
-                        ? 'rounded-pill border border-line bg-accent-soft px-[10px] py-[6px] text-ink'
-                        : 'min-w-[100px] text-center text-muted'
+                        ? 'rounded-pill border border-line bg-accent-soft text-ink'
+                        : 'text-muted'
                     }`}
                   >
                     {kategori.nama}

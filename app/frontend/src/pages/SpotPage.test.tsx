@@ -143,8 +143,9 @@ describe('SpotPage', () => {
   })
 
   it('membuka state skeleton dan error lewat preview param', () => {
-    renderPage('/spot?preview=loading')
+    const { container } = renderPage('/spot?preview=loading')
     expect(screen.getByTestId('spot-skeleton')).toBeInTheDocument()
+    expect(container.querySelector('[data-testid="spot-skeleton"] > div')).not.toHaveClass('h-[124px]')
     cleanup()
     renderPage('/spot?preview=error')
     expect(screen.getByRole('alert')).toHaveTextContent('Gagal memuat data situs. Coba lagi.')
@@ -155,11 +156,17 @@ describe('SpotPage', () => {
     const semua = screen.getByRole('button', { name: 'Semua' })
     const ibadah = screen.getByRole('button', { name: 'Tempat Ibadah' })
     expect(semua).toHaveAttribute('aria-pressed', 'true')
-    expect(semua).toHaveClass('bg-accent-soft', 'py-[6px]')
+    expect(semua).toHaveClass('bg-accent-soft', 'px-[10px]', 'py-[5px]', 'text-[14px]', 'leading-[17px]')
     expect(ibadah).toHaveAttribute('aria-pressed', 'false')
-    expect(ibadah).toHaveClass('text-muted', 'min-w-[100px]', 'text-center')
+    expect(ibadah).toHaveClass('text-muted', 'px-[10px]', 'py-[5px]', 'text-[14px]', 'leading-[17px]')
+    expect(ibadah).not.toHaveClass('min-w-[100px]')
     expect(ibadah).not.toHaveClass('bg-accent-soft')
     expect(ibadah).not.toHaveClass('rounded-pill')
+  })
+
+  it('membiarkan header tumbuh mengikuti konten', () => {
+    const { container } = renderPage()
+    expect(container.querySelector('header')).not.toHaveClass('h-[124px]')
   })
 
   it('menampilkan pesan saat hasil pencarian kosong', () => {
