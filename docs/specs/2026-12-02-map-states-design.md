@@ -1,0 +1,103 @@
+# Desain — Map Page: 4 state FigCraft, drawer, animasi, modal
+
+Tanggal: 2026-12-02
+Status: Disetujui
+
+## Intent
+
+`MapPage` sudah fungsional (marker, pencarian, rute via `?poi=`) tetapi tampilannya belum mengikuti frame FigCraft: peta masih di dalam kartu ber-margin, pencarian jadi baris di atas peta, tidak ada tombol mengambang, dan hasil pilih marker hanya panel teks. Selaraskan ke empat state (`Map Main/Idle`, `Map On Search Bar Open`, `Map On Bottom Drawer Open`, `Map On Notifiaction active`) plus dua modal (`Focused Location Warning`, `Route Off Warning`) yang ada di File FigCraft, tanpa mengubah kontrak API/backend.
+
+Tema gelap **tidak** dikerjakan pada sesi ini (frame dark memakai `#333333` mentah dan tidak konsisten dengan variable `Surface raised` `#1C2421`).
+
+## Approaches
+
+1. **Peta full-bleed + overlay absolute di satu halaman — dipilih.** Leaflet mengisi seluruh area di atas `BottomNav`; pill pencarian, tombol mengambang, drawer, notifikasi, dan modal adalah lapisan `absolute`/`fixed`. Paling dekat dengan frame dan tidak menambah route baru.
+2. Peta tetap di dalam kartu `rounded-card` + drawer di bawah, hanya mengganti panel teks — ditolak: frame jelas full-bleed 402×799.
+3. Pindahkan peta ke sheet terpisah dengan router state sendiri — ditolak: menambah kompleksitas tanpa manfaat, `MapPage` tetap satu halaman.
+
+Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta adalah medium pencariannya dan `SpotPage` sudah menjadi daftar.
+
+## Goals
+
+### Idle
+
+- Peta penuh dari tepi ke tepi, tinggi = area di atas `BottomNav` (Leaflet `100%`, tanpa margin/rounded).
+- Dua tombol bulat 50×50 di kanan atas, inset **15px**, gap 10: cari dan locate. `bg-surface-raised`, border `border-line`, `rounded-pill`, ikon lucide 24 `text-muted`.
+- Marker POI memakai `L.divIcon` bulatan `accent` 28px (pin biru default Leaflet tidak ada di desain).
+- Posisi pengguna tampil sebagai `L.circleMarker` kecil (FR-MAP-003).
+
+### Search
+
+- Pill 362px (full width − 15px kiri/kanan), tinggi **50**, radius **16**, `bg-surface`, border, padding 14/16, gap 10: ikon cari 20px, input 15px, tombol X 20px.
+- Dua tombol kanan **slide keluar ke kanan** saat pill terbuka, slide masuk saat tertutup (stagger 30ms).
+- Tutup lewat X, slide ke atas, atau tap di luar pill.
+- Query kosong → semua marker; tidak cocok → satu baris `map.searchEmpty` di bawah pill.
+
+### Drawer
+
+- Muncul saat marker di-tap. Sheet 402px lebar (full), radius atas 24, `bg-surface`, border, padding 10/15, gap 10, menempel di atas `BottomNav`.
+- Isi berurutan: grabber 50×3 (`bg-muted/50`), gambar 370×250 radius 14 (fallback `bg-danger`), kategori 12px muted, judul 20px Medium truncate 1 baris, meta 12px (ikon rute + jarak, ikon timer + menit), tombol play audio bulat 45 `bg-accent` di kanan, deskripsi 12px clamp 6 baris, CTA "Mulai perjalanan" (`bg-accent-soft`) + "Detail situs" (`bg-surface-raised`), keduanya tinggi 35, radius 14.
+- Mode **full** dan **peek 90px** (grabber + judul + meta). Peek: tap membuka full.
+- Tutup: swipe ke bawah (ambang 80px) atau tap di luar sheet. Tidak ada tombol close (sesuai frame). Menutup = kembali idle, rute dihapus.
+
+### Rute
+
+- Rute **tidak** lagi otomatis saat marker dipilih. "Mulai perjalanan" → sheet ke peek + rute digambar.
+- Origin = POI terdekat dari posisi pengguna yang bukan POI terpilih (backend hanya menerima 2–10 identifier POI; `GET /api/v1/rute` tidak menerima koordinat).
+- Setelah rute ada, `fitBounds` mencakup posisi pengguna, seluruh polyline, dan titik situs, dengan padding atas 24/90 dan bawah 24/114 agar tidak tertutup peek.
+- Izin lokasi ditolak + "Mulai perjalanan" → **Route Off Warning Modal**, tanpa rute (deviasi sadar dari FR-ROUTE-002; rute multi-POI dari Beranda `/map?poi=a,b` tetap berjalan tanpa lokasi pengguna).
+
+### Modal
+
+- Dua modal berbagi satu komponen: 325×237, radius 24, `bg-surface`, border, padding 20/25, gap 25, ikon 80, judul 20px Medium, body 12px Medium muted, rata tengah.
+- **Focused Location Warning** (`map-pin-off`): tombol locate ditekan saat izin lokasi ditolak/tidak didukung.
+- **Route Off Warning** (`route-off`): "Mulai perjalanan" ditekan saat izin lokasi ditolak.
+- Scrim `rgba(0,0,0,.4)` (tidak ada di desain, ditambahkan karena dialog harus memblokir peta), kartu center horizontal + vertikal viewport, tap scrim menutup. `role="dialog"`, `aria-modal="true"`, `aria-labelledby`.
+- GPS masih *acquiring* bukan alasan modal — tombol locate cukup berputar.
+
+### Notifikasi geofence
+
+- Kartu 56px, radius 16, `bg-surface`, border, padding 10/15, gap 15, ikon bell 24 + teks 14px Medium sampai 2 baris.
+- Teks `map.notifEnter` = "Anda sedang berada di kawasan {nama}". Durasi **5000ms**.
+- Bunyi dua nada via Web Audio API (tanpa file aset). Best-effort: kalau browser menolak, senyap tanpa error.
+- Tetap global di `App` (bukan map-only) karena penandaan kunjungan geofence memengaruhi progress di Beranda.
+
+### Animasi
+
+| Komponen | Masuk | Keluar |
+|---|---|---|
+| Pill pencarian | slide dari atas (-120%) + fade 200ms | slide ke atas + fade 160ms |
+| Tombol cari/locate | slide dari kanan (translateX 120%) + fade, stagger 30ms | slide ke kanan + fade 160ms |
+| Drawer | translateY(100%) → 0, 260ms `cubic-bezier(.32,.72,0,1)` | swipe ikut jari; lepas → 200ms ke bawah |
+| Peek ↔ full | 220ms | idem |
+| Modal | scrim fade 150ms; kartu scale .96→1 + translateY(4px)→0 + fade 180ms | scale → .98 + fade 140ms |
+| Notifikasi | slide -12px + fade 200ms | fade 160ms lalu unmount |
+| Marker terpilih | scale 1→1.15 150ms | kembali 150ms |
+| Tombol locate | ikon berputar + pulse ring selama GPS belum ada | — |
+| Polyline rute | fade-in 300ms | — |
+
+Semua CSS/keyframes di `src/index.css` (pola `animate-*` yang sudah ada), tanpa dependency baru. `prefers-reduced-motion` mematikan transform (durasi 1ms agar `animationend` tetap terpanggil).
+
+## Non-goals / Anti-goals
+
+- Tema gelap (frame dark tidak dipakai).
+- Perubahan `BottomNav` (64px/12px tetap; desain 75px/14px dicatat sebagai selisih global).
+- Perubahan backend, API, schema, `PoiCard`, `PoiDetailPage`.
+- Drag-to-dismiss pada modal, daftar hasil pencarian, scrim pada drawer/search.
+- Library animasi apa pun (framer-motion, vaul).
+
+## Constraints
+
+- React 19 + TypeScript + Vite 8, Tailwind v4 + token `src/styles/tokens.css`, Leaflet + OSM.
+- Empat bahasa `id`, `en`, `cn`, `jp`; parity kunci dijaga `src/i18n/index.test.ts`.
+- Mobile-first baseline 360px, container `max-w-[800px]` tetap.
+- `npm test`, `npm run lint`, `npm run build` hijau dari `app/frontend`.
+- Conventional commits, branch fitur di-PR ke `development`.
+
+## Kunci i18n baru
+
+`map.close`, `map.searchEmpty`, `map.locate`, `map.startJourney`, `map.detail`, `map.playAudio`, `map.pauseAudio`, `map.notifEnter` (`{nama}`), `map.focusedLocationTitle`, `map.focusedLocationBody`, `map.routeOffTitle`, `map.routeOffBody`.
+
+## Yang tersisa untuk implementer
+
+- Eksekusi `docs/plans/2026-12-02-map-states.md` dengan TDD.

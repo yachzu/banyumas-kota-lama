@@ -60,7 +60,19 @@
     "route": "Route",
     "distance": "Distance",
     "noRoute": "Pick two points to see a route.",
-    "searchTitle": "Search results"
+    "searchTitle": "Search results",
+    "close": "Close",
+    "searchEmpty": "No matching sites",
+    "locate": "Find my location",
+    "startJourney": "Start journey",
+    "detail": "Site detail",
+    "playAudio": "Play audio",
+    "pauseAudio": "Pause audio",
+    "notifEnter": "You are now at {nama}",
+    "focusedLocationTitle": "Oops… something is off",
+    "focusedLocationBody": "We could not find your location because location access was denied. Change the location permission in your browser tab settings to use this feature.",
+    "routeOffTitle": "I can explain…",
+    "routeOffBody": "We could not build a route because location access was denied. Change the location permission in your browser tab settings to use this feature."
   },
   "scan": {
     "title": "Scan QR",

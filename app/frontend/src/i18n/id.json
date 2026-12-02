@@ -60,7 +60,19 @@
     "route": "Rute",
     "distance": "Jarak",
     "noRoute": "Pilih dua titik untuk melihat rute.",
-    "searchTitle": "Hasil pencarian"
+    "searchTitle": "Hasil pencarian",
+    "close": "Tutup",
+    "searchEmpty": "Tidak ada situs cocok",
+    "locate": "Temukan lokasi saya",
+    "startJourney": "Mulai perjalanan",
+    "detail": "Detail situs",
+    "playAudio": "Putar audio",
+    "pauseAudio": "Jeda audio",
+    "notifEnter": "Anda sedang berada di kawasan {nama}",
+    "focusedLocationTitle": "Oopsss... ada yang janggal",
+    "focusedLocationBody": "Gagal menemukan lokasi pengguna dikarenakan izin akses lokasi ditolak. Ubah izin akses lokasi di pengaturan tab browser untuk dapat menggunakan fitur ini.",
+    "routeOffTitle": "Aku bisa jelasin...",
+    "routeOffBody": "Gagal menemukan rute lokasi situs dikarenakan izin akses lokasi ditolak. Ubah izin akses lokasi di pengaturan tab browser untuk dapat menggunakan fitur ini."
   },
   "scan": {
     "title": "Scan QR",

@@ -60,7 +60,19 @@
     "route": "ルート",
     "distance": "距離",
     "noRoute": "2点を選ぶとルートが表示されます。",
-    "searchTitle": "検索結果"
+    "searchTitle": "検索結果",
+    "close": "閉じる",
+    "searchEmpty": "一致するスポットはありません",
+    "locate": "現在地を表示",
+    "startJourney": "旅を始める",
+    "detail": "スポット詳細",
+    "playAudio": "音声を再生",
+    "pauseAudio": "音声を一時停止",
+    "notifEnter": "{nama} エリアに入りました",
+    "focusedLocationTitle": "おっと……何かおかしいです",
+    "focusedLocationBody": "位置情報のアクセスが拒否されたため、現在地を取得できません。この機能を使うにはブラウザのタブ設定で位置情報の許可を変更してください。",
+    "routeOffTitle": "説明できます……",
+    "routeOffBody": "位置情報のアクセスが拒否されたため、ルートを作成できません。この機能を使うにはブラウザのタブ設定で位置情報の許可を変更してください。"
   },
   "scan": {
     "title": "QRスキャン",

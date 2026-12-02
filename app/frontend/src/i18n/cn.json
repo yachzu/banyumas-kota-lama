@@ -60,7 +60,19 @@
     "route": "路线",
     "distance": "距离",
     "noRoute": "选择两个点查看路线。",
-    "searchTitle": "搜索结果"
+    "searchTitle": "搜索结果",
+    "close": "关闭",
+    "searchEmpty": "没有匹配的景点",
+    "locate": "定位我的位置",
+    "startJourney": "开始行程",
+    "detail": "景点详情",
+    "playAudio": "播放音频",
+    "pauseAudio": "暂停音频",
+    "notifEnter": "您已进入 {nama} 区域",
+    "focusedLocationTitle": "哎呀……有点不对",
+    "focusedLocationBody": "由于位置访问被拒绝，无法找到您的位置。请在浏览器标签页设置中更改位置权限以使用此功能。",
+    "routeOffTitle": "我可以解释……",
+    "routeOffBody": "由于位置访问被拒绝，无法生成路线。请在浏览器标签页设置中更改位置权限以使用此功能。"
   },
   "scan": {
     "title": "扫描二维码",

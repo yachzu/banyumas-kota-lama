@@ -1,0 +1,169 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { useNarasi, usePOI, useRute } from '../api/hooks'
+import { useGeolocation } from '../hooks/useGeolocation'
+import { I18nProvider } from '../i18n'
+import { MapPage } from './MapPage'
+
+const leaflet = vi.hoisted(() => {
+  const markers: { latlng: [number, number]; handler?: () => void }[] = []
+  const polylines: { options: Record<string, unknown> }[] = []
+  const mapInstance: Record<string, unknown> = {}
+
+  const chainable = () => {
+    const node: Record<string, unknown> = {}
+    for (const name of ['setView', 'addTo', 'on', 'bindPopup', 'getBounds', 'pad']) {
+      node[name] = vi.fn(() => node)
+    }
+    node.clearLayers = vi.fn(() => {
+      markers.length = 0
+    })
+    node.addLayer = vi.fn()
+    node.remove = vi.fn()
+    node.fitBounds = vi.fn()
+    node.flyTo = vi.fn()
+    node.invalidateSize = vi.fn()
+    node.getElement = vi.fn(() => ({
+      classList: { add: vi.fn(), remove: vi.fn(), toggle: vi.fn() },
+    }))
+    return node
+  }
+
+  return { markers, polylines, mapInstance, chainable }
+})
+
+vi.mock('leaflet', () => {
+  const api = {
+    map: vi.fn(() => leaflet.mapInstance),
+    tileLayer: vi.fn(() => leaflet.chainable()),
+    layerGroup: vi.fn(() => leaflet.chainable()),
+    latLngBounds: vi.fn(() => leaflet.chainable()),
+    divIcon: vi.fn((options: unknown) => options),
+    circleMarker: vi.fn(() => leaflet.chainable()),
+    polyline: vi.fn((_: unknown, options: Record<string, unknown>) => {
+      const node = leaflet.chainable()
+      leaflet.polylines.push({ options, node } as never)
+      return node
+    }),
+    marker: vi.fn((latlng: [number, number]) => {
+      const node = leaflet.chainable()
+      node.on = vi.fn((event: string, handler: () => void) => {
+        if (event === 'click') {
+          leaflet.markers.push({ latlng, handler })
+        }
+        return node
+      })
+      return node
+    }),
+  }
+  Object.assign(leaflet.mapInstance, leaflet.chainable())
+  return { default: api, ...api }
+})
+
+vi.mock('../api/hooks', () => ({
+  usePOI: vi.fn(),
+  useRute: vi.fn(),
+  useNarasi: vi.fn(),
+}))
+vi.mock('../hooks/useGeolocation', () => ({ useGeolocation: vi.fn() }))
+
+const kategori = { id: 1, nama: 'Kawasan Bersejarah' }
+const poi = (identifier: string, nama: string, latitude: number, longitude: number) => ({
+  id: identifier,
+  identifier,
+  nama,
+  kategori,
+  latitude,
+  longitude,
+  galeri_urls: [],
+  metadata: {},
+  like_count: 0,
+  liked_by_me: false,
+})
+const pois = [
+  poi('kota-lama-banyumas', 'Kota Lama Banyumas', -7.521, 109.2945),
+  poi('sumur-mas', 'Sumur Mas', -7.5221, 109.2951),
+  poi('taman-sari', 'Taman Sari', -7.5234, 109.2922),
+]
+
+function renderPage(entry = '/map') {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[entry]}>
+        <I18nProvider>
+          <MapPage />
+        </I18nProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => {
+  leaflet.markers.length = 0
+  leaflet.polylines.length = 0
+  vi.mocked(usePOI).mockReturnValue({
+    data: { data: pois },
+    isPending: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  } as never)
+  vi.mocked(useRute).mockReturnValue({ data: undefined } as never)
+  vi.mocked(useNarasi).mockReturnValue({
+    data: { data: { teks_narasi: 'Sejarah alun-alun.', audio_url: '/audio.mp3' } },
+  } as never)
+  vi.mocked(useGeolocation).mockReturnValue({
+    lat: -7.521,
+    lng: 109.2945,
+    accuracy: 8,
+    retry: vi.fn(),
+  } as never)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('MapPage idle dan pencarian', () => {
+  it('menampilkan tombol cari dan locate tanpa kolom pencarian', () => {
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Cari situs…' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Temukan lokasi saya' })).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Peta/ })).toHaveAttribute('href', '/map')
+  })
+
+  it('membuka pill pencarian dan menyembunyikan tombol mengambang', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Cari situs…' }))
+    expect(screen.getByRole('searchbox', { name: 'Cari situs…' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Temukan lokasi saya' })).not.toBeInTheDocument()
+  })
+
+  it('menutup pill lewat tombol tutup dan memunculkan tombol lagi', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Cari situs…' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup' }))
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Temukan lokasi saya' })).toBeInTheDocument()
+  })
+
+  it('menyaring marker sesuai kata kunci', () => {
+    renderPage()
+    expect(leaflet.markers).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Cari situs…' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'sumur' } })
+    expect(leaflet.markers).toHaveLength(1)
+    expect(leaflet.markers[0].latlng).toEqual([-7.5221, 109.2951])
+  })
+
+  it('memberi tahu saat pencarian tidak menemukan situs', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Cari situs…' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
+    expect(screen.getByText('Tidak ada situs cocok')).toBeInTheDocument()
+  })
+})

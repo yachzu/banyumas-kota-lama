@@ -75,10 +75,125 @@ body {
   animation: fade-in 150ms ease-out both;
 }
 
+/* Map states — slide/fade layers. Durations are the spec's, not defaults. */
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes sheet-out {
+  from { transform: none; }
+  to { transform: translateY(100%); }
+}
+
+@keyframes pill-in {
+  from { opacity: 0; transform: translateY(-120%); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pill-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-120%); }
+}
+
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(120%); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slide-out-right {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(120%); }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.96) translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes modal-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.98); }
+}
+
+@keyframes notice-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes notice-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes marker-pop {
+  from { transform: scale(1); }
+  to { transform: scale(1.15); }
+}
+
+@keyframes route-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes locate-spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-sheet-in { animation: sheet-in 260ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+.animate-sheet-out { animation: sheet-out 200ms ease-in both; }
+.animate-pill-in { animation: pill-in 200ms ease-out both; }
+.animate-pill-out { animation: pill-out 160ms ease-in both; }
+.animate-slide-in-right { animation: slide-in-right 160ms ease-out both; }
+.animate-slide-out-right { animation: slide-out-right 160ms ease-in both; }
+.animate-modal-in { animation: modal-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-modal-out { animation: modal-out 140ms ease-in both; }
+.animate-notice-in { animation: notice-in 200ms ease-out both; }
+.animate-notice-out { animation: notice-out 160ms ease-in both; }
+.animate-marker-pop { animation: marker-pop 150ms ease-out both; }
+.animate-route-in { animation: route-in 300ms ease-out both; }
+.animate-locate-spin { animation: locate-spin 1200ms linear infinite; }
+
+/* Map markers: accent dot instead of Leaflet's default blue pin. */
+.map-dot {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--surface);
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+.map-dot--active {
+  animation: marker-pop 150ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-fade-up,
   .animate-hero-fade-up-delayed,
   .animate-fade-in-150 {
+    animation: none;
+  }
+
+  /* 1ms keeps animationend firing, so exit animations still unmount. */
+  .animate-sheet-in,
+  .animate-sheet-out,
+  .animate-pill-in,
+  .animate-pill-out,
+  .animate-slide-in-right,
+  .animate-slide-out-right,
+  .animate-modal-in,
+  .animate-modal-out,
+  .animate-notice-in,
+  .animate-notice-out,
+  .animate-marker-pop,
+  .animate-route-in {
+    animation-duration: 1ms;
+    animation-timing-function: linear;
+  }
+
+  .animate-locate-spin {
     animation: none;
   }
 }
