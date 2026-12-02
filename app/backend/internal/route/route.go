@@ -31,9 +31,19 @@ var (
 	cache = map[string]cached{}
 )
 
+// Origin is an optional starting point (the visitor's position) placed
+// before the POI coordinates.
+type Origin struct {
+	Latitude  float64
+	Longitude float64
+}
+
 // Build resolves POI coordinates and returns a walking route with fallbacks.
-func Build(ctx context.Context, db *sql.DB, identifiers []string) (models.Rute, error) {
+func Build(ctx context.Context, db *sql.DB, identifiers []string, origin *Origin) (models.Rute, error) {
 	key := strings.Join(identifiers, ",")
+	if origin != nil {
+		key = fmt.Sprintf("%.6f,%.6f|%s", origin.Latitude, origin.Longitude, key)
+	}
 	mu.Lock()
 	if hit, ok := cache[key]; ok && time.Now().Before(hit.expires) {
 		mu.Unlock()
@@ -45,11 +55,18 @@ func Build(ctx context.Context, db *sql.DB, identifiers []string) (models.Rute, 
 	if err != nil {
 		return models.Rute{}, err
 	}
-	if len(positions) < 2 {
-		return models.Rute{}, fmt.Errorf("minimal dua POI diperlukan")
+	minPoints := 2
+	if origin != nil {
+		minPoints = 1
+	}
+	if len(positions) < minPoints {
+		return models.Rute{}, fmt.Errorf("minimal dua titik diperlukan")
 	}
 
-	coords := make([][]float64, 0, len(positions))
+	coords := make([][]float64, 0, len(positions)+1)
+	if origin != nil {
+		coords = append(coords, []float64{origin.Longitude, origin.Latitude})
+	}
 	for _, p := range positions {
 		coords = append(coords, []float64{p.Longitude, p.Latitude})
 	}

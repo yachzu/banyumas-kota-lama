@@ -167,17 +167,23 @@ func ListKategori(db *sql.DB) http.HandlerFunc {
 // GetRute handles GET /api/v1/rute?poi=a,b,c.
 func GetRute(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !guard(w, db) {
-			return
-		}
 		raw := r.URL.Query().Get("poi")
 		if raw == "" {
 			writeError(w, http.StatusBadRequest, "parameter poi wajib diisi")
 			return
 		}
+		origin, err := parseOrigin(r.URL.Query().Get("origin"))
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "parameter origin tidak valid")
+			return
+		}
 		ids := strings.Split(raw, ",")
-		if len(ids) < 2 || len(ids) > 10 {
-			writeError(w, http.StatusBadRequest, "jumlah POI harus 2-10")
+		minIDs := 2
+		if origin != nil {
+			minIDs = 1
+		}
+		if len(ids) < minIDs || len(ids) > 10 {
+			writeError(w, http.StatusBadRequest, "jumlah POI tidak sesuai")
 			return
 		}
 		seen := map[string]bool{}
@@ -189,7 +195,10 @@ func GetRute(db *sql.DB) http.HandlerFunc {
 			}
 			seen[id] = true
 		}
-		rute, err := route.Build(r.Context(), db, ids)
+		if !guard(w, db) {
+			return
+		}
+		rute, err := route.Build(r.Context(), db, ids, origin)
 		if err != nil {
 			if errors.Is(err, repositories.ErrNotFound) {
 				writeError(w, http.StatusNotFound, "POI tidak ditemukan")

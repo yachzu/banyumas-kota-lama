@@ -64,3 +64,28 @@ func TestWriteErrorEnvelope(t *testing.T) {
 		t.Fatalf("body = %q", rec.Body.String())
 	}
 }
+
+func TestGetRuteOriginValidasi(t *testing.T) {
+	var db *sql.DB // nil so a valid request stops at the 503 guard
+	cases := []struct {
+		name  string
+		query string
+		code  int
+	}{
+		{"origin valid satu poi", "poi=a&origin=-7.521,109.294", http.StatusServiceUnavailable},
+		{"origin valid dua poi", "poi=a,b&origin=-7.521,109.294", http.StatusServiceUnavailable},
+		{"origin tanpa dua koordinat", "poi=a&origin=-7.521", http.StatusBadRequest},
+		{"origin bukan angka", "poi=a&origin=abc,109.294", http.StatusBadRequest},
+		{"origin di luar rentang", "poi=a&origin=-91,109.294", http.StatusBadRequest},
+		{"origin kosong jatuh ke aturan lama", "poi=a&origin=", http.StatusBadRequest},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			GetRute(db)(rec, httptest.NewRequest(http.MethodGet, "/api/v1/rute?"+c.query, nil))
+			if rec.Code != c.code {
+				t.Fatalf("query %q: status = %d, want %d", c.query, rec.Code, c.code)
+			}
+		})
+	}
+}

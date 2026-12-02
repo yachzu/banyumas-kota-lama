@@ -259,11 +259,13 @@ paths:
   /api/v1/rute:
     get:
       tags: [rute]
-      summary: Geometry rute walking antar POI
+      summary: Geometry rute walking dari posisi pengguna (opsional) ke POI
       description: >
-        Backend mencari koordinat POI dari database lalu memanggil
-        OpenRouteService profil `foot-walking` dengan `ORS_API_KEY` (server-side).
-        Urutan POI ditentukan client-side; endpoint ini hanya menghubungkan titik.
+        Backend mencari koordinat POI dari database, menambahkan `origin` bila
+        dikirim, lalu memanggil OpenRouteService profil `foot-walking` dengan
+        `ORS_API_KEY` (server-side). Urutan POI tetap ditentukan client-side
+        (nearest neighbor dari posisi pengguna); endpoint ini hanya menghubungkan
+        titik-titik yang sudah berurutan.
         Jika ORS gagal/kuota habis, dicoba OSRM public demo (geometry mengikuti
         jalan, durasi dihitung ulang 4,5 km/jam). Jika tetap gagal, dikembalikan
         garis lurus. `data.source` menunjukkan sumber akhir. Cache TTL 24 jam.
@@ -274,8 +276,18 @@ paths:
           schema:
             type: string
           description: >
-            Daftar identifier POI dipisah koma, 2–10 item, tanpa duplikat.
+            Daftar identifier POI dipisah koma, 1–10 item bila `origin` dikirim,
+            2–10 item bila tidak, tanpa duplikat.
             Contoh: `kota-lama-banyumas,klenteng-boen-tek-bio`.
+        - name: origin
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Posisi pengguna dalam format `lat,lng` (mis. `-7.521,109.2945`).
+            Bila diisi, rute dimulai dari titik ini dan satu identifier POI sudah
+            cukup. Tanpa `origin`, perilaku lama (rute antar POI) dipertahankan.
       responses:
         "200":
           description: Rute dalam envelope {data, meta}
@@ -291,7 +303,7 @@ paths:
                     type: object
                     description: Metadata response (kosong pada endpoint ini).
         "400":
-          description: Identifier tidak valid / jumlah POI di luar 2–10 / duplikat
+          description: Identifier tidak valid / jumlah POI di luar rentang / duplikat / origin tidak valid
           content:
             application/json:
               schema:
