@@ -142,7 +142,7 @@ body {
 }
 
 @keyframes user-pulse {
-  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.4; }
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.5; }
   100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
 }
 
@@ -167,8 +167,8 @@ body {
 
 /* Accuracy ring follows the themed border token. */
 .accuracy-ring {
-  stroke: var(--border);
-  fill: var(--border);
+  stroke: #4285f4;
+  fill: #4285f4;
 }
 
 /* Route casing follows the themed border token. */
@@ -242,7 +242,7 @@ body {
   top: 50%;
   width: 20px;
   height: 20px;
-  border: 2px solid rgba(66, 133, 244, 0.45);
+  border: 2px solid #4285f4;
   border-radius: 999px;
   transform: translate(-50%, -50%);
   animation: user-pulse 2.4s ease-out infinite;

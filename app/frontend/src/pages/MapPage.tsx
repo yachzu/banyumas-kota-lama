@@ -391,15 +391,15 @@ export function MapPage() {
     const lat = geo.lat as number
     const lng = geo.lng as number
     const layers: L.Layer[] = []
-    if (geo.accuracy !== undefined && geo.accuracy < 50) {
+    if (geo.accuracy !== undefined && geo.accuracy >= 10 && geo.accuracy < 50) {
       layers.push(
         L.circle([lat, lng], {
           radius: geo.accuracy,
-          color: '#D8DFDC',
+          color: '#4285F4',
           weight: 1,
-          opacity: 0.5,
-          fillColor: '#D8DFDC',
-          fillOpacity: 0.1,
+          opacity: 0.35,
+          fillColor: '#4285F4',
+          fillOpacity: 0.12,
           className: 'accuracy-ring',
         }).addTo(instance),
       )

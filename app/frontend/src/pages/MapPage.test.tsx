@@ -730,8 +730,14 @@ describe('MapPage gaya garis rute', () => {
 })
 
 describe('MapPage akurasi dan bahasa', () => {
-  it('menggambar lingkaran akurasi dengan warna border netral', async () => {
+  it('menggambar lingkaran akurasi dinamis saat akurasi wajar', async () => {
     const L = (await import('leaflet')).default
+    vi.mocked(useGeolocation).mockReturnValue({
+      lat: -7.521,
+      lng: 109.2945,
+      accuracy: 30,
+      retry: vi.fn(),
+    } as never)
     renderPage()
     const calls = (
       vi.mocked(L.circle).mock.calls as unknown as [
@@ -740,7 +746,13 @@ describe('MapPage akurasi dan bahasa', () => {
       ][]
     ).map(([, options]) => options)
     expect(calls[0].className).toBe('accuracy-ring')
-    expect(calls[0].radius).toBe(8)
+    expect(calls[0].radius).toBe(30)
+  })
+
+  it('tidak menggambar lingkaran akurasi saat sudah sangat akurat', async () => {
+    const L = (await import('leaflet')).default
+    renderPage()
+    expect(vi.mocked(L.circle)).not.toHaveBeenCalled()
   })
 
   it('menerjemahkan satuan menit mengikuti bahasa', () => {
