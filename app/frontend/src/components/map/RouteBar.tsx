@@ -11,6 +11,7 @@ type Props = {
   stops?: POI[]
   visited?: string[]
   user?: { lat: number; lng: number }
+  stopDistances?: number[]
   distanceM?: number
   durationS?: number
   expanded?: boolean
@@ -28,6 +29,7 @@ export function RouteBar({
   stops,
   visited = [],
   user,
+  stopDistances,
   distanceM,
   durationS,
   expanded = false,
@@ -103,7 +105,13 @@ export function RouteBar({
                     {stop.nama}
                   </span>
                   <span className="shrink-0 font-heading text-xs font-medium text-muted">
-                    {user ? formatDistance(distanceMeters(user.lat, user.lng, stop.latitude, stop.longitude)) : '- km'}
+                    {stopDistances?.[index] !== undefined
+                      ? formatDistance(stopDistances[index])
+                      : user
+                        ? formatDistance(
+                            distanceMeters(user.lat, user.lng, stop.latitude, stop.longitude),
+                          )
+                        : '- km'}
                   </span>
                 </button>
               </li>

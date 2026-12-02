@@ -15,7 +15,7 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs } from '../utils/distance'
-import { remainingRoute } from '../utils/routeProgress'
+import { distancesToStops, remainingRoute } from '../utils/routeProgress'
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 const PILL_EXIT_MS = 160
@@ -136,6 +136,10 @@ export function MapPage() {
   const remaining = useMemo(
     () => routeCoords && remainingRoute(routeCoords, hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined),
     [routeCoords, hasGeo, geo.lat, geo.lng],
+  )
+  const stopDistances = useMemo(
+    () => (routeCoords && routeOrigin ? distancesToStops(routeCoords, routeStops) : undefined),
+    [routeCoords, routeOrigin, routeStops],
   )
   const visitedIds = preview === 'route-done' ? previewIds : visited
   const nextStop = routeStops.find((stop) => !visitedIds.includes(stop.identifier))
@@ -507,6 +511,7 @@ export function MapPage() {
             stops={routeStops}
             visited={visitedIds}
             user={hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined}
+            stopDistances={stopDistances}
             distanceM={remaining?.distanceM ?? routeData?.data.distance_m}
             durationS={remaining?.durationS ?? routeData?.data.duration_s}
             expanded={routeExpanded}

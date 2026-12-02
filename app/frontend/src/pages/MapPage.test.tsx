@@ -659,3 +659,31 @@ describe('MapPage marker gaya Google', () => {
     expect(screen.getByRole('dialog', { name: 'Sumur Mas' })).toBeInTheDocument()
   })
 })
+
+describe('MapPage jarak tempuh rute', () => {
+  it('memakai jarak kumulatif sepanjang rute, bukan garis lurus', () => {
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [109.2945, -7.521],
+              [109.2951, -7.5221],
+              [109.2922, -7.5234],
+            ],
+          },
+          distance_m: 400,
+          duration_s: 320,
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    fireEvent.click(screen.getByRole('button', { name: 'Daftar situs rute' }))
+    const rows = screen.getAllByRole('listitem')
+    expect(within(rows[0]).getByText('0.00 km')).toBeInTheDocument()
+    expect(within(rows[1]).getByText(/0\.[1-9]\d km/)).toBeInTheDocument()
+  })
+})
