@@ -1,7 +1,14 @@
 /* oxlint-disable react/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
-type GeoState = { lat?: number; lng?: number; accuracy?: number; error?: string }
+type GeoState = {
+  lat?: number
+  lng?: number
+  accuracy?: number
+  heading?: number | null
+  speed?: number | null
+  error?: string
+}
 
 type GeoContextValue = GeoState & { retry: () => void }
 
@@ -21,6 +28,8 @@ export function GeoProvider({ children }: { children: React.ReactNode }) {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
           accuracy: position.coords.accuracy,
+          heading: position.coords.heading,
+          speed: position.coords.speed,
         }),
       () => setState({ error: 'denied' }),
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 },

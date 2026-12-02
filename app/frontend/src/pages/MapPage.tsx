@@ -14,6 +14,16 @@ import { distanceMeters, nearestPOIs } from '../utils/distance'
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 
+const pinHtml = (active: boolean) => `<svg class="map-pin${active ? ' map-pin--active' : ''}" width="28" height="40" viewBox="0 0 28 40" aria-hidden="true"><path d="M14 1C6.8 1 1 6.8 1 14c0 9.6 13 25 13 25s13-15.4 13-25C27 6.8 21.2 1 14 1Z"/><circle cx="14" cy="14" r="4.5"/></svg>`
+
+const userHtml = (heading?: number | null) => {
+  const cone =
+    heading === undefined || heading === null
+      ? ''
+      : `<span class="map-user__cone" style="transform: translate(-50%, -100%) rotate(${Math.round(heading)}deg)"></span>`
+  return `<span class="map-user">${cone}<span class="map-user__dot"></span></span>`
+}
+
 export function MapPage() {
   const { t } = useI18n()
   const [searchParams] = useSearchParams()
@@ -105,7 +115,8 @@ export function MapPage() {
 
   useEffect(() => {
     if (!container.current || map.current) return
-    const instance = L.map(container.current).setView(CENTER, 17)
+    const instance = L.map(container.current, { zoomControl: false }).setView(CENTER, 17)
+    instance.attributionControl?.setPrefix(false)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
@@ -125,10 +136,11 @@ export function MapPage() {
       const active = poi.identifier === selected
       const marker = L.marker([poi.latitude, poi.longitude], {
         icon: L.divIcon({
-          className: '',
-          html: `<span class="map-dot${active ? ' map-dot--active' : ''}"></span>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
+          className: 'map-pin-wrap',
+          html: pinHtml(active),
+          iconSize: [28, 40],
+          iconAnchor: [14, 40],
+          popupAnchor: [0, -40],
         }),
       }).bindPopup(poi.nama)
       marker.on('click', () => openSheet(poi.identifier))
@@ -162,17 +174,36 @@ export function MapPage() {
 
   useEffect(() => {
     if (!map.current || geo.lat === undefined || geo.lng === undefined) return
-    const dot = L.circleMarker([geo.lat, geo.lng], {
-      radius: 7,
-      color: '#1F6F5C',
-      weight: 3,
-      fillColor: '#FFFFFF',
-      fillOpacity: 1,
-    }).addTo(map.current)
-    return () => {
-      dot.remove()
+    const instance = map.current
+    const layers: L.Layer[] = []
+    if (geo.accuracy !== undefined && geo.accuracy < 50) {
+      layers.push(
+        L.circle([geo.lat, geo.lng], {
+          radius: geo.accuracy,
+          color: '#1F6F5C',
+          weight: 1,
+          opacity: 0.35,
+          fillColor: '#1F6F5C',
+          fillOpacity: 0.1,
+        }).addTo(instance),
+      )
     }
-  }, [geo.lat, geo.lng])
+    layers.push(
+      L.marker([geo.lat, geo.lng], {
+        icon: L.divIcon({
+          className: 'map-user-wrap',
+          html: userHtml(geo.heading),
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        }),
+        interactive: false,
+        keyboard: false,
+      }).addTo(instance),
+    )
+    return () => {
+      for (const layer of layers) layer.remove()
+    }
+  }, [geo.lat, geo.lng, geo.accuracy, geo.heading])
 
   useEffect(() => {
     if (!searchOpen && !selected) return

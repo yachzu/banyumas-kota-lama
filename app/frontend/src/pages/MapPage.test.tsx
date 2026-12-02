@@ -28,6 +28,7 @@ const leaflet = vi.hoisted(() => {
     node.getElement = vi.fn(() => ({
       classList: { add: vi.fn(), remove: vi.fn(), toggle: vi.fn() },
     }))
+    node.attributionControl = { setPrefix: vi.fn() }
     return node
   }
 
@@ -42,6 +43,7 @@ vi.mock('leaflet', () => {
     latLngBounds: vi.fn(() => leaflet.chainable()),
     divIcon: vi.fn((options: unknown) => options),
     circleMarker: vi.fn(() => leaflet.chainable()),
+    circle: vi.fn(() => leaflet.chainable()),
     polyline: vi.fn((_: unknown, options: Record<string, unknown>) => {
       const node = leaflet.chainable()
       leaflet.polylines.push({ options, node } as never)
@@ -316,5 +318,53 @@ describe('MapPage preview dev-only', () => {
   it('menampilkan modal peringatan lokasi', () => {
     renderPage('/map?state=focused')
     expect(screen.getByRole('dialog', { name: 'Oopsss... ada yang janggal' })).toBeInTheDocument()
+  })
+})
+
+describe('MapPage peta dan marker', () => {
+  it('mematikan kontrol zoom bawaan dan prefix Leaflet', async () => {
+    const L = (await import('leaflet')).default
+    renderPage()
+    expect(vi.mocked(L.map)).toHaveBeenCalledWith(expect.anything(), { zoomControl: false })
+    expect(
+      (leaflet.mapInstance.attributionControl as unknown as { setPrefix: ReturnType<typeof vi.fn> })
+        .setPrefix,
+    ).toHaveBeenCalledWith(false)
+  })
+
+  it('memakai pin dengan ujung bawah sebagai titik koordinat', async () => {
+    const L = (await import('leaflet')).default
+    renderPage()
+    const pin = vi.mocked(L.divIcon).mock.calls
+      .map(([options]) => options as { html: string; iconSize: number[]; iconAnchor: number[] })
+      .find((options) => options.html.includes('map-pin'))
+    expect(pin?.iconSize).toEqual([28, 40])
+    expect(pin?.iconAnchor).toEqual([14, 40])
+  })
+
+  it('merotasi kerucut arah pengguna sesuai heading', async () => {
+    const L = (await import('leaflet')).default
+    vi.mocked(useGeolocation).mockReturnValue({
+      lat: -7.521,
+      lng: 109.2945,
+      accuracy: 8,
+      heading: 45,
+      speed: 1.2,
+      retry: vi.fn(),
+    } as never)
+    renderPage()
+    const user = vi.mocked(L.divIcon).mock.calls
+      .map(([options]) => options as { html: string })
+      .find((options) => options.html.includes('map-user'))
+    expect(user?.html).toContain('rotate(45deg)')
+  })
+
+  it('menyembunyikan kerucut arah saat heading tidak tersedia', async () => {
+    const L = (await import('leaflet')).default
+    renderPage()
+    const user = vi.mocked(L.divIcon).mock.calls
+      .map(([options]) => options as { html: string })
+      .find((options) => options.html.includes('map-user'))
+    expect(user?.html).not.toContain('map-user__cone')
   })
 })
