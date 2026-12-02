@@ -143,4 +143,9 @@ describe('AboutPage', () => {
     expect(screen.getByText('Digital Toponymy & Cultural Heritage Trail')).toBeInTheDocument()
     expect(localStorage.getItem('langPreference')).toBe('en')
   })
+
+  it('memakai sudut bawah header 32px seperti Spot', () => {
+    const { container } = renderPage()
+    expect(container.querySelector('header')).toHaveClass('rounded-b-[32px]')
+  })
 })

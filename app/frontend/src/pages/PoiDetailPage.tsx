@@ -134,8 +134,9 @@ export function PoiDetailPage() {
   if (isError || !poi) return <div className="p-6 text-sm text-danger">POI not found.</div>
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-[#F5F7F6]">
-      <div className="mx-auto flex w-full max-w-[800px] flex-1 flex-col gap-5" style={{ minHeight: 799 }}>
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#F5F7F6]">
+      <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-none">
         {/* Carousel 402x300 */}
         <div className="relative shrink-0 overflow-hidden bg-[#3F51B5]" style={{ height: 300, borderRadius: '0 0 32px 32px' }}>
           <div className="flex items-center justify-between px-[15px]" style={{ height: 68 }}>
@@ -231,6 +232,7 @@ export function PoiDetailPage() {
             <MapPin size={16} aria-hidden="true" />
             Google Maps
           </div>
+        </div>
         </div>
       </div>
       <BottomNav />

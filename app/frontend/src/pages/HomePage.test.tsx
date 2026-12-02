@@ -41,8 +41,19 @@ describe('HomePage error state', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
+    const card = screen.getByRole('alert')
+    expect(card).toHaveTextContent(
       'Server sedang bermasalah. Coba lagi beberapa saat lagi.',
     )
+    expect(card).toHaveClass('w-full', 'max-w-[372px]')
+    expect(card).not.toHaveClass('mx-[15px]', 'mt-5')
+    const wrapper = card.parentElement
+    expect(wrapper).toHaveClass('flex', 'flex-1', 'items-center', 'justify-center')
+    expect(wrapper?.parentElement).toHaveClass(
+      'flex', 'min-h-0', 'flex-1', 'flex-col', 'overflow-y-auto', 'overscroll-none',
+    )
+    expect(wrapper?.parentElement?.parentElement).toHaveClass('min-h-0')
+    expect(wrapper?.parentElement?.parentElement).not.toHaveClass('h-full')
+    expect(card.closest('.h-dvh')).toHaveClass('overflow-hidden')
   })
 })

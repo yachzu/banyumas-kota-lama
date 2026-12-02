@@ -56,8 +56,9 @@ export function ScanPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <div className="mx-auto w-full max-w-[800px] flex-1 px-4 pb-6">
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface">
+      <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 pb-6">
         <h1 className="mt-6 font-heading text-2xl font-semibold">{t('scan.title')}</h1>
         <p className="mt-2 text-sm text-muted">{t('scan.ask')}</p>
 
@@ -95,6 +96,7 @@ export function ScanPage() {
               OK
             </button>
           </div>
+        </div>
         </div>
       </div>
       <BottomNav />

@@ -15,7 +15,7 @@ export function BottomNav() {
   const { t } = useI18n()
 
   return (
-    <nav className="sticky bottom-0 z-10 grid grid-cols-5 border-t border-line bg-surface">
+    <nav className="grid shrink-0 grid-cols-5 border-t border-line bg-surface">
       {items.map((item) => {
         const Icon = item.icon
         const active =

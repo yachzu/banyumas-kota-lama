@@ -138,7 +138,7 @@ function ErrorCard({ kind, onRetry }: { kind: 'network' | 'server' | 'generic'; 
   return (
     <div
       role="alert"
-      className="mx-[15px] mt-5 flex flex-col items-center gap-[15px] rounded-card border border-line bg-surface px-[25px] py-5 text-center"
+      className="flex w-full max-w-[372px] flex-col items-center gap-[15px] rounded-card border border-line bg-surface px-[25px] py-5 text-center"
     >
       <Icon size={80} strokeWidth={2} className="text-ink" aria-hidden="true" />
       <h2 className="font-heading text-[20px] font-medium text-ink">{t('home.loadErrorTitle')}</h2>
@@ -318,10 +318,11 @@ export function HomePage() {
   })
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-surface-raised">
-      <div className="mx-auto w-full max-w-[800px] flex-1 pb-6">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-surface-raised">
+      <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none pb-[15px]">
         <div
-          className="flex flex-col rounded-b-[50px] bg-accent px-[30px] pb-[50px] pt-[15px]"
+          className="flex shrink-0 flex-col rounded-b-[50px] bg-accent px-[30px] pb-[50px] pt-[15px]"
           style={{ boxShadow: '0 4px 4px 0 rgba(0,0,0,0.25)' }}
         >
           {/* ponytail: <details> handles the language menu without extra state. */}
@@ -374,11 +375,13 @@ export function HomePage() {
           </div>
         </div>
 
-        {loading ? (
-          <HomeSkeleton />
-        ) : queryError ? (
-          <ErrorCard kind={errorKind} onRetry={retryData} />
-        ) : (
+          {loading ? (
+            <HomeSkeleton />
+          ) : queryError ? (
+            <div className="flex flex-1 items-center justify-center px-[15px]">
+              <ErrorCard kind={errorKind} onRetry={retryData} />
+            </div>
+          ) : (
           <div className="motion-safe:animate-[fade-in_200ms_ease-out]">
         <section className="mx-[15px] mt-5 rounded-card border border-line bg-white p-[15px]">
           <div className="flex items-center justify-between">
@@ -466,7 +469,7 @@ export function HomePage() {
 
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.routeCategory')} />
-          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2">
+          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none">
             {routes.map(({ kategori, pois: items, estimate }, index) => {
               const shown = items.slice(0, 5)
               const done = shown.filter((poi) => visited.includes(poi.identifier)).length
@@ -547,7 +550,7 @@ export function HomePage() {
 
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.recommended')} action={t('home.seeAll')} />
-          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2">
+          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none">
             {recommended.map((poi, index) => (
               <RecommendedCard
                 key={poi.identifier}
@@ -569,7 +572,7 @@ export function HomePage() {
 
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.popular')} action={t('home.seeAll')} />
-          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2">
+          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none">
             {popular.map((poi, index) => (
               <Link
                 key={poi.identifier}
@@ -613,6 +616,7 @@ export function HomePage() {
         </section>
           </div>
         )}
+        </div>
       </div>
       <BottomNav />
     </div>

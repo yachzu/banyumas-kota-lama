@@ -88,8 +88,9 @@ export function MapPage() {
   const selectedPOI = poiData?.data.find((poi) => poi.identifier === selected)
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <div className="mx-auto w-full max-w-[800px] px-4 pt-4">
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface">
+      <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
+        <div className="shrink-0 px-4 pt-4">
         <input
           type="search"
           value={query}
@@ -99,9 +100,9 @@ export function MapPage() {
         />
       </div>
 
-      <div ref={container} className="mx-4 mt-3 min-h-80 flex-1 rounded-card" />
+      <div ref={container} className="mx-4 mt-3 min-h-0 flex-1 rounded-card" />
 
-      <div className="mx-auto w-full max-w-[800px] px-4 py-3">
+      <div className="shrink-0 px-4 py-3">
         {selectedPOI || routePOIs.length ? (
           <div className="rounded-card border border-line bg-surface-raised p-4">
             <p className="font-heading text-sm font-semibold">
@@ -120,6 +121,7 @@ export function MapPage() {
         ) : (
           <p className="text-sm text-muted">{t('map.noRoute')}</p>
         )}
+      </div>
       </div>
       <BottomNav />
     </div>

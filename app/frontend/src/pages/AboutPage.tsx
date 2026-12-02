@@ -44,9 +44,9 @@ export function AboutPage() {
   }))
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface-raised">
-      <div className="mx-auto w-full max-w-[800px] flex-1 pb-[15px]">
-        <header className="flex h-[75px] items-center justify-between rounded-b-[30px] bg-accent px-5">
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface-raised">
+      <div className="relative mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
+        <header className="absolute inset-x-0 top-0 z-20 flex h-[75px] items-center justify-between rounded-b-[32px] bg-accent px-5">
           <h1 className="font-heading text-[20px] font-medium text-ink">{t('about.title')}</h1>
 
           <div className="flex items-center gap-[10px]">
@@ -127,7 +127,8 @@ export function AboutPage() {
           </div>
         </header>
 
-        <div className="flex flex-col gap-5 px-[15px] pt-5">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none pt-[75px]">
+        <div className="flex flex-col gap-5 px-[15px] pt-5 pb-[15px]">
           <section className="flex flex-col gap-5">
             <h2 className="font-heading text-base font-medium text-ink">{t('about.appInfo')}</h2>
             <div className="flex flex-col gap-[10px] rounded-card border border-line bg-surface p-5 text-center">
@@ -213,6 +214,7 @@ export function AboutPage() {
               {t('about.credits')}
             </p>
           </section>
+        </div>
         </div>
       </div>
       <BottomNav />
