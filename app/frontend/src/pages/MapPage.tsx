@@ -24,8 +24,8 @@ const userHtml = (heading?: number | null) => {
   const cone =
     heading === undefined || heading === null
       ? ''
-      : `<span class="map-user__cone" style="transform: translate(-50%, -100%) rotate(${Math.round(heading)}deg)"></span>`
-  return `<span class="map-user">${cone}<span class="map-user__dot"></span></span>`
+      : `<span class="user-marker-cone" style="transform: translate(-50%, -100%) rotate(${Math.round(heading)}deg)"></span>`
+  return `${cone}<span class="user-marker-ring"></span><span class="user-marker-dot"></span>`
 }
 
 type SearchPhase = 'closed' | 'open' | 'closing'
@@ -406,7 +406,7 @@ export function MapPage() {
     layers.push(
       L.marker([lat, lng], {
         icon: L.divIcon({
-          className: 'map-user-wrap',
+          className: 'user-marker',
           html: userHtml(geo.heading),
           iconSize: [20, 20],
           iconAnchor: [10, 10],

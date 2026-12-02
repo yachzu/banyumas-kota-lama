@@ -141,6 +141,11 @@ body {
   to { opacity: 1; }
 }
 
+@keyframes user-pulse {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.5; }
+  100% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+}
+
 @keyframes locate-spin {
   to { transform: rotate(360deg); }
 }
@@ -205,37 +210,51 @@ body {
   text-align: center;
 }
 
-.map-user {
+.user-marker {
   position: relative;
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
-.map-user__cone {
+.user-marker-cone {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 58px;
-  height: 58px;
+  width: 44px;
+  height: 44px;
   clip-path: polygon(50% 100%, 12% 0%, 88% 0%);
-  background: color-mix(in srgb, #1f6f5c 28%, transparent);
+  background: color-mix(in srgb, #4285f4 28%, transparent);
   transform-origin: 50% 100%;
   transition: transform 200ms ease-out;
   pointer-events: none;
 }
 
-.map-user__dot {
+.user-marker-ring {
   position: absolute;
   left: 50%;
   top: 50%;
   width: 20px;
   height: 20px;
+  border: 2px solid #4285f4;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  animation: user-pulse 2s ease-out infinite;
+  pointer-events: none;
+}
+
+.user-marker-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
   border: 3px solid var(--surface);
   border-radius: 999px;
-  background: #1f6f5c;
+  background: #4285f4;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
   transform: translate(-50%, -50%);
+  box-sizing: content-box;
 }
 
 
@@ -269,7 +288,11 @@ body {
   }
 
   .map-pin,
-  .map-user__cone {
+  .user-marker-cone {
     transition: none;
+  }
+
+  .user-marker-ring {
+    animation: none;
   }
 }

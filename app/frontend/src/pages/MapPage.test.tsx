@@ -316,8 +316,8 @@ describe('MapPage rute dan modal peringatan', () => {
     renderPage()
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
-    const polyline = leaflet.polylines[0] as unknown as { node: { remove: () => void } }
     const bar = await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
+    const polyline = leaflet.polylines[0] as unknown as { node: { remove: () => void } }
     fireEvent.click(within(bar).getByRole('button', { name: 'Tutup rute' }))
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Sumur Mas' })).not.toBeInTheDocument(), { timeout: 3000 })
     expect(polyline.node.remove).toHaveBeenCalled()
@@ -387,7 +387,7 @@ describe('MapPage peta dan marker', () => {
     renderPage()
     const user = vi.mocked(L.divIcon).mock.calls
       .map(([options]) => options as { html: string })
-      .find((options) => options.html.includes('map-user'))
+      .find((options) => options.html.includes('user-marker'))
     expect(user?.html).toContain('rotate(45deg)')
   })
 
@@ -396,8 +396,8 @@ describe('MapPage peta dan marker', () => {
     renderPage()
     const user = vi.mocked(L.divIcon).mock.calls
       .map(([options]) => options as { html: string })
-      .find((options) => options.html.includes('map-user'))
-    expect(user?.html).not.toContain('map-user__cone')
+      .find((options) => options.html.includes('user-marker'))
+    expect(user?.html).not.toContain('user-marker-cone')
   })
 })
 
