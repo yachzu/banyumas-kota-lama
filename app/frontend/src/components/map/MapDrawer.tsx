@@ -6,7 +6,10 @@ import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
 import { formatDistance } from '../../utils/distance'
 
+export const PEEK_HEIGHT = 90
 const SWIPE_CLOSE_PX = 80
+
+export type RouteStatus = 'idle' | 'loading' | 'error' | 'ready'
 
 type Props = {
   poi: POI
@@ -14,6 +17,8 @@ type Props = {
   mode: 'full' | 'peek'
   closing?: boolean
   journeyDisabled?: boolean
+  routeStatus?: RouteStatus
+  onHeight?: (height: number) => void
   onExpand: () => void
   onClose: () => void
   onClosed: () => void
@@ -26,6 +31,8 @@ export function MapDrawer({
   mode,
   closing = false,
   journeyDisabled = false,
+  routeStatus = 'idle',
+  onHeight,
   onExpand,
   onClose,
   onClosed,
@@ -34,11 +41,28 @@ export function MapDrawer({
   const { t, lang } = useI18n()
   const { data: narasi } = useNarasi(poi.identifier, lang)
   const audio = useRef<HTMLAudioElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const [contentHeight, setContentHeight] = useState<number>()
   const [playing, setPlaying] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
   const dragStart = useRef<number | null>(null)
   const [settledDrag, setSettledDrag] = useState(false)
   const [dy, setDy] = useState(0)
+
+  useEffect(() => {
+    const node = content.current
+    if (!node) return
+    const report = () => {
+      const height = node.offsetHeight
+      setContentHeight(height)
+      onHeight?.(height)
+    }
+    report()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(report)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [onHeight])
 
   // Sheet exit is a 200ms CSS animation; a timer unmounts it even when
   // animationend never fires (jsdom, reduced-motion, background tabs).
@@ -95,20 +119,22 @@ export function MapDrawer({
 
   const full = mode === 'full'
   const titleId = `map-sheet-${poi.identifier}`
+  const height = full ? contentHeight : PEEK_HEIGHT
 
   return (
     <div
       role="dialog"
       aria-labelledby={titleId}
       data-mode={mode}
-      className={`absolute inset-x-0 bottom-0 z-30 flex touch-none flex-col gap-[10px] overflow-hidden rounded-t-[24px] border border-line bg-surface px-[15px] pb-[10px] pt-[10px] ${
+      className={`absolute inset-x-0 bottom-0 z-30 overflow-hidden rounded-t-[24px] border border-line bg-surface ${
         closing ? 'animate-sheet-out' : 'animate-sheet-in'
-      } ${full ? '' : 'h-[90px]'}`}
-      style={
-        dy || settledDrag
-          ? { transform: dy ? `translateY(${dy}px)` : undefined, animation: 'none' }
-          : undefined
-      }
+      }`}
+      style={{
+        height,
+        transition: dy ? undefined : 'height 220ms ease-out',
+        transform: dy ? `translateY(${dy}px)` : undefined,
+        animation: dy || settledDrag ? 'none' : undefined,
+      }}
       onPointerDown={tie}
       onPointerMove={drag}
       onPointerUp={release}
@@ -121,9 +147,15 @@ export function MapDrawer({
         if (!full) onExpand()
       }}
     >
-      <div className="mx-auto h-[3px] w-[50px] shrink-0 rounded-pill bg-muted/50" aria-hidden="true" />
+      <div
+        ref={content}
+        className="flex touch-none flex-col gap-[10px] px-[15px] pb-[10px] pt-[10px]"
+      >
+        <div
+          className="mx-auto h-[3px] w-[50px] shrink-0 rounded-pill bg-muted/50"
+          aria-hidden="true"
+        />
 
-      {full && (
         <div className="relative h-[250px] w-full shrink-0 overflow-hidden rounded-[14px]">
           {poi.galeri_urls[0] && !imageFailed ? (
             <img
@@ -136,18 +168,14 @@ export function MapDrawer({
             <div className="h-full w-full bg-danger" aria-hidden="true" />
           )}
         </div>
-      )}
 
-      <div className="flex min-w-0 items-center justify-between gap-[10px]">
-        <div className="min-w-0 flex-1">
-          {full && (
+        <div className="flex min-w-0 items-center justify-between gap-[10px]">
+          <div className="min-w-0 flex-1">
             <p className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</p>
-          )}
-          <h2 id={titleId} className="truncate font-heading text-[20px] font-medium text-ink">
-            {poi.nama}
-          </h2>
-        </div>
-        {full && (
+            <h2 id={titleId} className="truncate font-heading text-[20px] font-medium text-ink">
+              {poi.nama}
+            </h2>
+          </div>
           <button
             type="button"
             aria-label={playing ? t('map.pauseAudio') : t('map.playAudio')}
@@ -160,32 +188,37 @@ export function MapDrawer({
               <Play size={24} className="text-ink" aria-hidden="true" />
             )}
           </button>
+        </div>
+
+        <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
+          <span className="flex items-center gap-[5px]">
+            <RouteArrowRight size={16} aria-hidden="true" />
+            {distanceM !== undefined ? formatDistance(distanceM) : '- km'}
+          </span>
+          <span className="flex items-center gap-[5px]">
+            <Timer size={16} aria-hidden="true" />
+            {distanceM !== undefined ? `${Math.max(1, Math.round(distanceM / 1.25 / 60))} m` : '- m'}
+          </span>
+        </div>
+
+        {narasi?.teks_narasi && (
+          <p className="line-clamp-6 font-heading text-xs font-medium leading-[14px] text-ink">
+            {narasi.teks_narasi}
+          </p>
         )}
-      </div>
 
-      <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
-        <span className="flex items-center gap-[5px]">
-          <RouteArrowRight size={16} aria-hidden="true" />
-          {distanceM !== undefined ? formatDistance(distanceM) : '- km'}
-        </span>
-        <span className="flex items-center gap-[5px]">
-          <Timer size={16} aria-hidden="true" />
-          {distanceM !== undefined ? `${Math.max(1, Math.round(distanceM / 1.25 / 60))} m` : '- m'}
-        </span>
-      </div>
+        {routeStatus === 'loading' && (
+          <p className="font-heading text-xs font-medium text-muted">{t('map.routeSearching')}</p>
+        )}
+        {routeStatus === 'error' && (
+          <p className="font-heading text-xs font-medium text-muted">{t('map.routeUnavailable')}</p>
+        )}
 
-      {full && narasi?.teks_narasi && (
-        <p className="line-clamp-6 font-heading text-xs font-medium leading-[14px] text-ink">
-          {narasi.teks_narasi}
-        </p>
-      )}
-
-      {full && (
         <div className="flex items-center gap-[10px] pb-[5px]">
           <button
             type="button"
             onClick={onStartJourney}
-            disabled={journeyDisabled}
+            disabled={journeyDisabled || routeStatus === 'loading'}
             className="flex h-[35px] items-center gap-[7px] rounded-control border border-line bg-accent-soft px-[10px] font-heading text-sm font-medium text-ink disabled:opacity-50"
           >
             <Navigation size={20} aria-hidden="true" />
@@ -198,14 +231,14 @@ export function MapDrawer({
             {t('map.detail')}
           </Link>
         </div>
-      )}
 
-      <audio
-        ref={audio}
-        src={narasi?.audio_url}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-      />
+        <audio
+          ref={audio}
+          src={narasi?.audio_url}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        />
+      </div>
     </div>
   )
 }

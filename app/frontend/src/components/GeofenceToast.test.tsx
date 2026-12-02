@@ -25,7 +25,7 @@ describe('GeofenceToast', () => {
     vi.mocked(useGeofence).mockReturnValue('Alun-Alun Banyumas')
     renderToast()
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Anda sedang berada di kawasan Alun-Alun Banyumas',
+      'Anda tiba di Alun-Alun Banyumas',
     )
   })
 

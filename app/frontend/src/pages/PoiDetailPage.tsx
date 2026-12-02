@@ -2,6 +2,8 @@ import { useRef, useState, type ComponentType } from 'react'
 import { ArrowLeft, Heart, Image as ImageIcon, List, MapPin } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLike, useNarasi, usePOIDetail } from '../api/hooks'
+import { useGeolocation } from '../hooks/useGeolocation'
+import { useRoutePreference } from '../hooks/useRoutePreference'
 import { BottomNav } from '../components/BottomNav'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import { markVisited } from '../utils/visits'
@@ -125,8 +127,20 @@ export function PoiDetailPage() {
   const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
   const { data: narasi } = useNarasi(identifier, lang)
   const like = useLike()
+  const geo = useGeolocation()
+  const { routeApp } = useRoutePreference()
 
   const poi = poiQuery?.data
+  const externalRoute = routeApp === 'external' || Boolean(geo.error)
+  const openRoute = () => {
+    if (!poi) return
+    if (externalRoute) {
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${poi.latitude},${poi.longitude}&travelmode=walking`
+      window.open(url, '_blank', 'noopener')
+      return
+    }
+    navigate(`/map?poi=${encodeURIComponent(poi.identifier)}`)
+  }
 
   if (poi) markVisited(poi.identifier)
 
@@ -222,16 +236,12 @@ export function PoiDetailPage() {
         <div className="mx-auto flex shrink-0 flex-col items-center justify-center gap-[10px] p-[10px]" style={{ width: 250, height: 88 }}>
           <button
             type="button"
-            onClick={() => navigate('/map')}
+            onClick={openRoute}
             className="flex items-center justify-center rounded-xl bg-accent text-sm font-semibold text-surface"
             style={{ width: 230, height: 42 }}
           >
-            {t('detail.route')}
+            {externalRoute ? t('about.routeExternal') : t('detail.route')}
           </button>
-          <div className="flex items-center justify-center gap-1 text-xs text-muted">
-            <MapPin size={16} aria-hidden="true" />
-            Google Maps
-          </div>
         </div>
         </div>
       </div>

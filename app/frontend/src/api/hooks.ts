@@ -17,11 +17,18 @@ export const useNarasi = (identifier: string, bahasa: string) =>
 export const useKategori = () =>
   useQuery({ queryKey: ['kategori'], queryFn: () => api.kategori() })
 
-export const useRute = (identifiers: string[]) =>
+export const useRute = (
+  identifiers: string[],
+  origin?: { lat: number; lng: number },
+) =>
   useQuery({
-    queryKey: ['rute', identifiers.join(',')],
-    queryFn: () => api.rute(identifiers),
-    enabled: identifiers.length >= 2,
+    queryKey: [
+      'rute',
+      identifiers.join(','),
+      origin ? `${origin.lat},${origin.lng}` : '',
+    ],
+    queryFn: () => api.rute(identifiers, origin),
+    enabled: identifiers.length + (origin ? 1 : 0) >= 2,
   })
 
 export const useLike = () => {

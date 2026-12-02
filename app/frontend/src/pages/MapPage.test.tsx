@@ -216,11 +216,14 @@ describe('MapPage bottom drawer', () => {
 describe('MapPage rute dan modal peringatan', () => {
   const openMarker = (index: number) => act(() => leaflet.markers[index].handler?.())
 
-  it('memulai rute dari POI terdekat yang bukan situs terpilih lalu mengecilkan sheet', () => {
+  it('memulai rute dari posisi pengguna ke situs terpilih lalu mengecilkan sheet', () => {
     renderPage()
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
-    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(['kota-lama-banyumas', 'sumur-mas'])
+    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(['sumur-mas'], {
+      lat: -7.521,
+      lng: 109.2945,
+    })
     expect(screen.getByRole('dialog')).toHaveAttribute('data-mode', 'peek')
   })
 
@@ -249,7 +252,7 @@ describe('MapPage rute dan modal peringatan', () => {
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
     expect(screen.getByRole('dialog', { name: 'Aku bisa jelasin...' })).toBeInTheDocument()
-    expect(vi.mocked(useRute)).not.toHaveBeenCalledWith(['kota-lama-banyumas', 'sumur-mas'])
+    expect(vi.mocked(useRute)).not.toHaveBeenCalledWith(['sumur-mas'], expect.anything())
   })
 
   it('menampilkan modal lokasi saat tombol locate ditekan tanpa izin', () => {
@@ -289,10 +292,13 @@ describe('MapPage rute dan modal peringatan', () => {
     openMarker(1)
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
     const polyline = leaflet.polylines[0] as unknown as { node: { remove: () => void } }
-    fireEvent.click(screen.getByTestId('map-scrim'))
+    const sheet = screen.getByRole('dialog')
+    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(sheet, { clientY: 460, pointerId: 1 })
+    fireEvent.pointerUp(sheet, { clientY: 460, pointerId: 1 })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(polyline.node.remove).toHaveBeenCalled()
-    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([])
+    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([], { lat: -7.521, lng: 109.2945 })
   })
 })
 
@@ -314,9 +320,7 @@ describe('MapPage preview dev-only', () => {
 
   it('menampilkan notifikasi geofence', () => {
     renderPage('/map?state=notif')
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Anda sedang berada di kawasan Kota Lama Banyumas',
-    )
+    expect(screen.getByRole('status')).toHaveTextContent('Anda tiba di Kota Lama Banyumas')
   })
 
   it('menampilkan modal peringatan lokasi', () => {
@@ -342,8 +346,8 @@ describe('MapPage peta dan marker', () => {
     const pin = vi.mocked(L.divIcon).mock.calls
       .map(([options]) => options as { html: string; iconSize: number[]; iconAnchor: number[] })
       .find((options) => options.html.includes('map-pin'))
-    expect(pin?.iconSize).toEqual([28, 40])
-    expect(pin?.iconAnchor).toEqual([14, 40])
+    expect(pin?.iconSize).toEqual([22, 32])
+    expect(pin?.iconAnchor).toEqual([11, 32])
   })
 
   it('merotasi kerucut arah pengguna sesuai heading', async () => {
@@ -425,11 +429,12 @@ describe('MapPage perilaku lapisan', () => {
     pause.mockRestore()
   })
 
-  it('menampilkan ringkasan rute dari URL dan bisa ditutup', async () => {
+  it('menampilkan panel rute kategori dari URL dan bisa ditutup', async () => {
     renderPage('/map?poi=sumur-mas,taman-sari')
-    expect(screen.getByText('Sumur Mas → Taman Sari')).toBeInTheDocument()
+    expect(screen.getByText('Rute · 2 situs')).toBeInTheDocument()
+    expect(screen.getByText('0/2')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Tutup rute' }))
-    await waitFor(() => expect(screen.queryByText('Sumur Mas → Taman Sari')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Rute · 2 situs')).not.toBeInTheDocument())
   })
 
   it('hanya menyesuaikan peta sekali walau GPS bergerak', async () => {
@@ -452,9 +457,11 @@ describe('MapPage perilaku lapisan', () => {
     expect(vi.mocked(L.latLngBounds)).toHaveBeenCalledWith([
       [-7.521, 109.2945],
       [-7.5221, 109.2951],
-      [-7.521, 109.2945],
-      [-7.5221, 109.2951],
     ])
+    expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledWith(expect.anything(), {
+      paddingTopLeft: [24, 24],
+      paddingBottomRight: [24, 114],
+    })
 
     vi.mocked(useGeolocation).mockReturnValue({
       lat: -7.5201,
@@ -466,10 +473,54 @@ describe('MapPage perilaku lapisan', () => {
     expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledTimes(1)
   })
 
-  it('menyembunyikan kategori pada mode peek agar meta tidak terpotong', () => {
+  it('mengecilkan sheet ke 90px pada mode peek dengan transisi tinggi', () => {
     renderPage('/map?state=peek')
     const sheet = screen.getByRole('dialog')
-    expect(within(sheet).queryByText('Kawasan Bersejarah')).not.toBeInTheDocument()
-    expect(within(sheet).getByRole('heading', { name: 'Kota Lama Banyumas' })).toBeInTheDocument()
+    expect(sheet).toHaveAttribute('data-mode', 'peek')
+    expect(sheet).toHaveStyle({ height: '90px' })
+    expect((sheet as HTMLElement).style.transition).toContain('height')
+  })
+})
+
+describe('MapPage rute kategori dan fokus', () => {
+  const openMarker = (index: number) => act(() => leaflet.markers[index].handler?.())
+
+  it('mengirim origin pengguna dan urutan terdekat untuk rute kategori', () => {
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(['kota-lama-banyumas', 'sumur-mas'], {
+      lat: -7.521,
+      lng: 109.2945,
+    })
+  })
+
+  it('satu poi pada URL membuka drawer tanpa memulai rute', () => {
+    renderPage('/map?poi=sumur-mas')
+    expect(screen.getByRole('dialog', { name: 'Sumur Mas' })).toBeInTheDocument()
+    expect(vi.mocked(useRute)).not.toHaveBeenCalledWith(['sumur-mas'], expect.anything())
+  })
+
+  it('tidak memasang scrim saat sheet dalam mode peek', () => {
+    renderPage()
+    openMarker(1)
+    expect(screen.getByTestId('map-scrim')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    expect(screen.queryByTestId('map-scrim')).not.toBeInTheDocument()
+  })
+
+  it('memberi badge angka pada pin rute kategori', async () => {
+    const L = (await import('leaflet')).default
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    const badges = vi.mocked(L.divIcon).mock.calls
+      .map(([options]) => options as { html: string })
+      .filter((options) => options.html.includes('map-pin__badge'))
+    expect(badges).toHaveLength(2)
+    expect(badges[0].html).toContain('>1<')
+  })
+
+  it('membuka daftar situs pada panel rute', () => {
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    expect(screen.getByRole('button', { name: /Sumur Mas/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Kota Lama Banyumas/ })).toBeInTheDocument()
   })
 })

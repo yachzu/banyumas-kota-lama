@@ -68,12 +68,18 @@
     "detail": "Detail situs",
     "playAudio": "Putar audio",
     "pauseAudio": "Jeda audio",
-    "notifEnter": "Anda sedang berada di kawasan {nama}",
+    "notifEnter": "Anda tiba di {nama}",
     "focusedLocationTitle": "Oopsss... ada yang janggal",
     "focusedLocationBody": "Gagal menemukan lokasi pengguna dikarenakan izin akses lokasi ditolak. Ubah izin akses lokasi di pengaturan tab browser untuk dapat menggunakan fitur ini.",
     "routeOffTitle": "Aku bisa jelasin...",
     "routeOffBody": "Gagal menemukan rute lokasi situs dikarenakan izin akses lokasi ditolak. Ubah izin akses lokasi di pengaturan tab browser untuk dapat menggunakan fitur ini.",
-    "closeRoute": "Tutup rute"
+    "closeRoute": "Tutup rute",
+    "nextStop": "Berikutnya",
+    "routeStops": "Rute · {n} situs",
+    "routeFinished": "Rute selesai",
+    "routeFinishedHint": "Semua situs sudah dikunjungi",
+    "routeSearching": "Mencari rute…",
+    "routeUnavailable": "Rute tidak tersedia"
   },
   "scan": {
     "title": "Scan QR",
@@ -125,7 +131,12 @@
     "language": "Bahasa",
     "theme": "Tema",
     "light": "Terang",
-    "dark": "Gelap"
+    "dark": "Gelap",
+    "preference": "Preferensi",
+    "routeApp": "Buka rute di aplikasi peta",
+    "routeInApp": "Peta aplikasi",
+    "routeExternal": "Google Maps",
+    "routeAppHint": "Rute tetap dibuka di peta aplikasi."
   },
   "detail": {
     "back": "Kembali",

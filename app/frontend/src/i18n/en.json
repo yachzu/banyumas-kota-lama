@@ -68,12 +68,18 @@
     "detail": "Site detail",
     "playAudio": "Play audio",
     "pauseAudio": "Pause audio",
-    "notifEnter": "You are now at {nama}",
+    "notifEnter": "You have arrived at {nama}",
     "focusedLocationTitle": "Oops… something is off",
     "focusedLocationBody": "We could not find your location because location access was denied. Change the location permission in your browser tab settings to use this feature.",
     "routeOffTitle": "I can explain…",
     "routeOffBody": "We could not build a route because location access was denied. Change the location permission in your browser tab settings to use this feature.",
-    "closeRoute": "Close route"
+    "closeRoute": "Close route",
+    "nextStop": "Next",
+    "routeStops": "Route · {n} sites",
+    "routeFinished": "Route finished",
+    "routeFinishedHint": "All sites visited",
+    "routeSearching": "Finding a route…",
+    "routeUnavailable": "Route unavailable"
   },
   "scan": {
     "title": "Scan QR",
@@ -125,7 +131,12 @@
     "language": "Language",
     "theme": "Theme",
     "light": "Light",
-    "dark": "Dark"
+    "dark": "Dark",
+    "preference": "Preferences",
+    "routeApp": "Open routes in a maps app",
+    "routeInApp": "In-app map",
+    "routeExternal": "Google Maps",
+    "routeAppHint": "Routes open in the in-app map."
   },
   "detail": {
     "back": "Back",

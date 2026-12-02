@@ -68,12 +68,18 @@
     "detail": "景点详情",
     "playAudio": "播放音频",
     "pauseAudio": "暂停音频",
-    "notifEnter": "您已进入 {nama} 区域",
+    "notifEnter": "您已抵达 {nama}",
     "focusedLocationTitle": "哎呀……有点不对",
     "focusedLocationBody": "由于位置访问被拒绝，无法找到您的位置。请在浏览器标签页设置中更改位置权限以使用此功能。",
     "routeOffTitle": "我可以解释……",
     "routeOffBody": "由于位置访问被拒绝，无法生成路线。请在浏览器标签页设置中更改位置权限以使用此功能。",
-    "closeRoute": "关闭路线"
+    "closeRoute": "关闭路线",
+    "nextStop": "下一站",
+    "routeStops": "路线 · {n} 个景点",
+    "routeFinished": "路线已完成",
+    "routeFinishedHint": "所有景点都已访问",
+    "routeSearching": "正在规划路线……",
+    "routeUnavailable": "路线不可用"
   },
   "scan": {
     "title": "扫描二维码",
@@ -125,7 +131,12 @@
     "language": "语言",
     "theme": "主题",
     "light": "浅色",
-    "dark": "深色"
+    "dark": "深色",
+    "preference": "偏好设置",
+    "routeApp": "在地图应用中打开路线",
+    "routeInApp": "应用内地图",
+    "routeExternal": "Google 地图",
+    "routeAppHint": "路线将在应用内地图中打开。"
   },
   "detail": {
     "back": "返回",

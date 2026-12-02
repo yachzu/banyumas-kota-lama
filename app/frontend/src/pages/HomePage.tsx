@@ -312,8 +312,8 @@ export function HomePage() {
     return {
       kategori,
       pois: sorted,
-      // ponytail: route total uses a fixed alphabetical order so it stays stable when GPS is denied.
-      estimate: routeEstimate([...inCategory].sort(byName)),
+      // Nearest-first from the visitor; alphabetical only without a GPS fix.
+      estimate: routeEstimate(sorted),
     }
   })
 
@@ -556,7 +556,7 @@ export function HomePage() {
                 key={poi.identifier}
                 poi={poi}
                 distanceM={distanceFor(poi)}
-                mapTo={`/map?poi=${nearby[0]?.identifier || poi.identifier},${poi.identifier}`}
+                mapTo={`/map?poi=${poi.identifier}`}
                 snapClass={
                   index === 0
                     ? 'snap-start'

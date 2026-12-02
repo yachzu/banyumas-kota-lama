@@ -68,12 +68,18 @@
     "detail": "スポット詳細",
     "playAudio": "音声を再生",
     "pauseAudio": "音声を一時停止",
-    "notifEnter": "{nama} エリアに入りました",
+    "notifEnter": "{nama} に到着しました",
     "focusedLocationTitle": "おっと……何かおかしいです",
     "focusedLocationBody": "位置情報のアクセスが拒否されたため、現在地を取得できません。この機能を使うにはブラウザのタブ設定で位置情報の許可を変更してください。",
     "routeOffTitle": "説明できます……",
     "routeOffBody": "位置情報のアクセスが拒否されたため、ルートを作成できません。この機能を使うにはブラウザのタブ設定で位置情報の許可を変更してください。",
-    "closeRoute": "ルートを閉じる"
+    "closeRoute": "ルートを閉じる",
+    "nextStop": "次へ",
+    "routeStops": "ルート · {n} スポット",
+    "routeFinished": "ルート完了",
+    "routeFinishedHint": "すべてのスポットを訪問済み",
+    "routeSearching": "ルートを検索中……",
+    "routeUnavailable": "ルートを取得できません"
   },
   "scan": {
     "title": "QRスキャン",
@@ -125,7 +131,12 @@
     "language": "言語",
     "theme": "テーマ",
     "light": "ライト",
-    "dark": "ダーク"
+    "dark": "ダーク",
+    "preference": "設定",
+    "routeApp": "ルートを地図アプリで開く",
+    "routeInApp": "アプリ内マップ",
+    "routeExternal": "Google マップ",
+    "routeAppHint": "ルートはアプリ内マップで開きます。"
   },
   "detail": {
     "back": "戻る",

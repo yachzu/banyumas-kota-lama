@@ -169,6 +169,33 @@ body {
   transform: scale(1.15);
 }
 
+.map-pin-box {
+  position: relative;
+  width: 22px;
+  height: 32px;
+}
+
+.map-pin-box--done {
+  opacity: 0.45;
+}
+
+.map-pin__badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
 .map-user {
   position: relative;
   display: block;

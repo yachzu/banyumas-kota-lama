@@ -45,8 +45,12 @@ export const api = {
 
   kategori: () => request<Envelope<Kategori[]>>('/kategori'),
 
-  rute: (identifiers: string[]) =>
-    request<Envelope<Rute>>(`/rute?poi=${identifiers.map(encodeURIComponent).join(',')}`),
+  rute: (identifiers: string[], origin?: { lat: number; lng: number }) =>
+    request<Envelope<Rute>>(
+      `/rute?poi=${identifiers.map(encodeURIComponent).join(',')}${
+        origin ? `&origin=${origin.lat},${origin.lng}` : ''
+      }`,
+    ),
 
   like: (identifier: string, liked: boolean) =>
     request<Envelope<LikeResult>>(`/poi/${encodeURIComponent(identifier)}/like`, {

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Moon, Sun } from 'lucide-react'
 import { BottomNav } from '../components/BottomNav'
+import { useRoutePreference } from '../hooks/useRoutePreference'
 import { useTheme } from '../hooks/useTheme'
 import { LANGUAGES, useI18n } from '../i18n'
 
 export function AboutPage() {
   const { lang, setLang, t } = useI18n()
   const { theme, toggle } = useTheme()
+  const { routeApp, setRouteApp } = useRoutePreference()
   const [openFaq, setOpenFaq] = useState(-1)
   const [spinCount, setSpinCount] = useState(0)
   const langMenu = useRef<HTMLDetailsElement>(null)
@@ -205,6 +207,32 @@ export function AboutPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-5">
+            <h2 className="font-heading text-base font-medium text-ink">{t('about.preference')}</h2>
+            <div className="flex flex-col gap-[10px] rounded-card border border-line bg-surface p-[15px]">
+              <p className="font-heading text-sm font-medium text-ink">{t('about.routeApp')}</p>
+              <div className="flex gap-[5px]" role="radiogroup" aria-label={t('about.routeApp')}>
+                {(['inapp', 'external'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={routeApp === value}
+                    onClick={() => setRouteApp(value)}
+                    className={`flex-1 rounded-control border px-[10px] py-[7px] font-heading text-sm font-medium ${
+                      routeApp === value
+                        ? 'border-line bg-accent-soft text-ink'
+                        : 'border-line bg-surface-raised text-muted'
+                    }`}
+                  >
+                    {value === 'inapp' ? t('about.routeInApp') : t('about.routeExternal')}
+                  </button>
+                ))}
+              </div>
+              <p className="font-heading text-xs font-medium text-muted">{t('about.routeAppHint')}</p>
             </div>
           </section>
 

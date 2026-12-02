@@ -1,22 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { LocateFixed, MapPinOff, RouteArrowRight, RouteOff, Search, Timer, X } from 'lucide-react'
+import { LocateFixed, MapPinOff, RouteOff, Search, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { usePOI, useRute } from '../api/hooks'
+import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
-import { MapDrawer } from '../components/map/MapDrawer'
+import { MapDrawer, PEEK_HEIGHT, type RouteStatus } from '../components/map/MapDrawer'
+import { RoutePanel } from '../components/map/RoutePanel'
 import { NotificationCard } from '../components/NotificationCard'
 import { WarningModal } from '../components/map/WarningModal'
 import { useGeolocation } from '../hooks/useGeolocation'
+import { useVisited } from '../hooks/useVisited'
 import { useI18n } from '../i18n'
-import { distanceMeters, formatDistance, nearestPOIs } from '../utils/distance'
+import { distanceMeters, nearestPOIs } from '../utils/distance'
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 const PILL_EXIT_MS = 160
 
-const pinHtml = (active: boolean) =>
-  `<svg class="map-pin${active ? ' map-pin--active' : ''}" width="28" height="40" viewBox="0 0 28 40" aria-hidden="true"><path d="M14 1C6.8 1 1 6.8 1 14c0 9.6 13 25 13 25s13-15.4 13-25C27 6.8 21.2 1 14 1Z"/><circle cx="14" cy="14" r="4.5"/></svg>`
+const pinHtml = (active: boolean, order?: number, done = false) =>
+  `<div class="map-pin-box${done ? ' map-pin-box--done' : ''}"><svg class="map-pin${
+    active ? ' map-pin--active' : ''
+  }" width="22" height="32" viewBox="0 0 28 40" aria-hidden="true"><path d="M14 1C6.8 1 1 6.8 1 14c0 9.6 13 25 13 25s13-15.4 13-25C27 6.8 21.2 1 14 1Z"/><circle cx="14" cy="14" r="4.5"/></svg>${
+    order ? `<span class="map-pin__badge">${order}</span>` : ''
+  }</div>`
 
 const userHtml = (heading?: number | null) => {
   const cone =
@@ -27,29 +34,37 @@ const userHtml = (heading?: number | null) => {
 }
 
 type SearchPhase = 'closed' | 'open' | 'closing'
+type Modal = 'focused' | 'route' | null
 
 export function MapPage() {
   const { t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const geo = useGeolocation()
   const { data: poiData } = usePOI()
+  const visited = useVisited()
   // Dev-only preview: ?state=search|drawer|peek|notif|focused|routeoff
   const preview = import.meta.env.DEV ? searchParams.get('state') : null
+
   const [query, setQuery] = useState('')
   const [searchPhase, setSearchPhase] = useState<SearchPhase>(preview === 'search' ? 'open' : 'closed')
   const [selected, setSelected] = useState<string | null>(null)
-  const [previewDismissed, setPreviewDismissed] = useState(false)
   const [sheetMode, setSheetMode] = useState<'full' | 'peek'>('full')
   const [sheetClosing, setSheetClosing] = useState(false)
-  const [started, setStarted] = useState(false)
-  const [modal, setModal] = useState<'focused' | 'route' | null>(
+  const [sheetHeight, setSheetHeight] = useState(0)
+  const [routeStarted, setRouteStarted] = useState(false)
+  const [routeExpanded, setRouteExpanded] = useState(false)
+  const [previewDismissed, setPreviewDismissed] = useState(false)
+  const [openedFromUrl, setOpenedFromUrl] = useState<string | null>(null)
+  const [modal, setModal] = useState<Modal>(
     preview === 'focused' ? 'focused' : preview === 'routeoff' ? 'route' : null,
   )
+
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const markers = useRef<L.LayerGroup | null>(null)
   const routeLayer = useRef<L.Polyline | null>(null)
   const fittedRoute = useRef('')
+  const lastFocused = useRef<string | null>(null)
 
   const allPois = useMemo(() => poiData?.data || [], [poiData])
   const pois = useMemo(() => {
@@ -61,21 +76,52 @@ export function MapPage() {
   const queryIds = Array.from(
     new Set((searchParams.get('poi') || '').split(',').filter(Boolean)),
   )
-  const origin = useMemo(() => {
-    if (geo.lat === undefined || geo.lng === undefined) return undefined
-    return nearestPOIs(allPois, geo.lat, geo.lng).find(
-      (poi) => poi.identifier !== selected,
-    )?.identifier
-  }, [allPois, geo.lat, geo.lng, selected])
-  const routeIds =
-    queryIds.length >= 2
-      ? queryIds
-      : started && selected && origin
-        ? [origin, selected]
-        : []
-  const { data: routeData } = useRute(routeIds)
-  const routeKey = routeIds.join(',')
-  const locating = geo.lat === undefined && !geo.error
+  const queryKey = queryIds.join(',')
+  const hasGeo = geo.lat !== undefined && geo.lng !== undefined
+  const originCoords = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
+
+  // Nearest-first from the visitor; ids keep their URL order when there is no fix.
+  const orderedIds = useMemo(() => {
+    if (queryIds.length < 2 || !originCoords) return queryIds
+    const list = queryIds
+      .map((identifier) => allPois.find((poi) => poi.identifier === identifier))
+      .filter((poi): poi is POI => Boolean(poi))
+    if (list.length !== queryIds.length) return queryIds
+    return nearestPOIs(list, originCoords.lat, originCoords.lng).map((poi) => poi.identifier)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryKey, allPois, originCoords?.lat, originCoords?.lng])
+
+  const categoryRoute = orderedIds.length >= 2
+  const singleFromUrl = queryIds.length === 1 ? queryIds[0] : null
+
+  const routeIds = categoryRoute ? orderedIds : routeStarted && selected ? [selected] : []
+  // Snapshot the starting point once per route: refetching on every GPS tick
+  // would spam the API and re-fit an active route.
+  const [routeOrigin, setRouteOrigin] = useState<{ lat: number; lng: number }>()
+  const [routeOriginFor, setRouteOriginFor] = useState('')
+  if (categoryRoute && (routeOriginFor !== queryKey || (!routeOrigin && originCoords))) {
+    setRouteOriginFor(queryKey)
+    setRouteOrigin(originCoords)
+  }
+  const routeKey = `${routeIds.join(',')}|${routeOrigin ? `${routeOrigin.lat},${routeOrigin.lng}` : ''}`
+  const { data: routeData, isError: routeError } = useRute(routeIds, routeOrigin)
+  const routeStatus: RouteStatus =
+    routeIds.length === 0
+      ? 'idle'
+      : routeError
+        ? 'error'
+        : !routeData
+          ? 'loading'
+          : 'ready'
+
+  const routeStops = useMemo(
+    () =>
+      orderedIds
+        .map((identifier) => allPois.find((poi) => poi.identifier === identifier))
+        .filter((poi): poi is POI => Boolean(poi)),
+    [orderedIds, allPois],
+  )
+  const nextStop = routeStops.find((stop) => !visited.includes(stop.identifier))
 
   const previewPoi =
     !previewDismissed && (preview === 'drawer' || preview === 'peek') ? allPois[0] : undefined
@@ -84,21 +130,23 @@ export function MapPage() {
     [allPois, selected, previewPoi],
   )
   const drawerMode = preview === 'peek' && !selected ? 'peek' : sheetMode
+
+  // A single `?poi=<id>` opens the drawer with that site focused (no route).
+  if (
+    singleFromUrl &&
+    !previewDismissed &&
+    openedFromUrl !== singleFromUrl &&
+    allPois.some((poi) => poi.identifier === singleFromUrl)
+  ) {
+    setOpenedFromUrl(singleFromUrl)
+    setSelected(singleFromUrl)
+    setSheetMode('full')
+  }
+
   const distanceM =
-    selectedPOI && geo.lat !== undefined && geo.lng !== undefined
-      ? distanceMeters(selectedPOI.latitude, selectedPOI.longitude, geo.lat, geo.lng)
+    selectedPOI && hasGeo
+      ? distanceMeters(selectedPOI.latitude, selectedPOI.longitude, geo.lat as number, geo.lng as number)
       : undefined
-
-  const urlRoutePOIs = queryIds
-    .map((identifier) => allPois.find((poi) => poi.identifier === identifier))
-    .filter((poi): poi is NonNullable<typeof poi> => Boolean(poi))
-
-  const latestGeo = useRef(geo)
-  const latestSelected = useRef(selectedPOI)
-  useEffect(() => {
-    latestGeo.current = geo
-    latestSelected.current = selectedPOI
-  }, [geo, selectedPOI])
 
   const openSearch = () => setSearchPhase('open')
   const closeSearch = useCallback(() => {
@@ -111,7 +159,8 @@ export function MapPage() {
       setSelected(identifier)
       setSheetMode('full')
       setSheetClosing(false)
-      setStarted(false)
+      setRouteStarted(false)
+      setRouteExpanded(false)
       if (queryIds.length >= 2) setSearchParams({})
     },
     [queryIds.length, setSearchParams],
@@ -120,24 +169,32 @@ export function MapPage() {
   const finishClose = useCallback(() => {
     setSelected(null)
     setSheetClosing(false)
-    setStarted(false)
+    setRouteStarted(false)
     setPreviewDismissed(true)
   }, [])
+
   const startJourney = () => {
     if (geo.error) {
       setModal('route')
       return
     }
-    if (!origin) return
-    setStarted(true)
+    if (!originCoords) return
+    setRouteOrigin(originCoords)
+    setRouteStarted(true)
     setSheetMode('peek')
   }
   const locate = () => {
-    if (geo.lat === undefined || geo.lng === undefined) {
+    if (!hasGeo) {
       if (geo.error) setModal('focused')
       return
     }
-    map.current?.flyTo([geo.lat, geo.lng], 17)
+    map.current?.flyTo([geo.lat as number, geo.lng as number], 17)
+  }
+  const closeRoute = () => {
+    setRouteExpanded(false)
+    setRouteOrigin(undefined)
+    setRouteOriginFor('')
+    setSearchParams({})
   }
 
   useEffect(() => {
@@ -166,20 +223,24 @@ export function MapPage() {
     if (markers.current) markers.current.clearLayers()
     if (!markers.current) return
     for (const poi of pois) {
-      const active = poi.identifier === selected
+      const index = orderedIds.indexOf(poi.identifier)
       const marker = L.marker([poi.latitude, poi.longitude], {
         icon: L.divIcon({
           className: 'map-pin-wrap',
-          html: pinHtml(active),
-          iconSize: [28, 40],
-          iconAnchor: [14, 40],
-          popupAnchor: [0, -40],
+          html: pinHtml(
+            poi.identifier === selected,
+            categoryRoute && index >= 0 ? index + 1 : undefined,
+            visited.includes(poi.identifier),
+          ),
+          iconSize: [22, 32],
+          iconAnchor: [11, 32],
+          popupAnchor: [0, -32],
         }),
       }).bindPopup(poi.nama)
       marker.on('click', () => openSheet(poi.identifier))
       markers.current.addLayer(marker)
     }
-  }, [pois, selected, openSheet])
+  }, [pois, selected, categoryRoute, orderedIds, visited, openSheet])
 
   // Draw the polyline only when the route itself changes; GPS ticks must not
   // redraw or refit an active route.
@@ -189,7 +250,7 @@ export function MapPage() {
       routeLayer.current.remove()
       routeLayer.current = null
     }
-    if (!routeData?.data || routeKey.split(',').length < 2) {
+    if (!routeData?.data || routeIds.length + (originCoords ? 1 : 0) < 2) {
       fittedRoute.current = ''
       return
     }
@@ -201,50 +262,64 @@ export function MapPage() {
       weight: 4,
       className: 'animate-route-in',
     }).addTo(map.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeData, routeKey])
 
-  // Fit once per route so panning/zooming stays with the user afterwards.
+  // Fit to the route geometry only: including a far-away GPS fix shrinks the
+  // route to a few pixels.
   useEffect(() => {
-    if (!map.current || !routeData?.data || routeKey.split(',').length < 2) return
+    if (!map.current || !routeData?.data || routeData.data.geometry.coordinates.length < 2) return
+    if (routeIds.length + (routeOrigin ? 1 : 0) < 2) return
     if (fittedRoute.current === routeKey) return
     fittedRoute.current = routeKey
     const points = routeData.data.geometry.coordinates.map(
       ([lng, lat]) => [lat, lng] as [number, number],
     )
-    const corners: [number, number][] = [...points]
-    const { lat, lng } = latestGeo.current
-    if (lat !== undefined && lng !== undefined) corners.push([lat, lng])
-    const poi = latestSelected.current
-    if (poi) corners.push([poi.latitude, poi.longitude])
-    map.current.fitBounds(L.latLngBounds(corners), {
-      paddingTopLeft: [24, 90],
-      paddingBottomRight: [24, 114],
+    map.current.fitBounds(L.latLngBounds(points), {
+      paddingTopLeft: [24, 24],
+      paddingBottomRight: [24, PEEK_HEIGHT + 24],
     })
-  }, [routeData, routeKey])
+  }, [routeData, routeKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Centre the selected marker in the map area that stays visible above the sheet.
+  useEffect(() => {
+    if (!selected || !selectedPOI || !map.current) return
+    if (lastFocused.current === selected) return
+    if (sheetHeight <= 0) return
+    lastFocused.current = selected
+    const instance = map.current
+    const zoom = Math.max(instance.getZoom(), 16)
+    const centre = instance.project([selectedPOI.latitude, selectedPOI.longitude], zoom)
+    centre.y += (drawerMode === 'peek' ? PEEK_HEIGHT : sheetHeight) / 2
+    instance.setView(instance.unproject(centre, zoom), zoom, { animate: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, selectedPOI, sheetHeight, drawerMode])
 
   useEffect(() => {
-    if (!map.current || geo.lat === undefined || geo.lng === undefined) return
+    if (!map.current || !hasGeo) return
     const instance = map.current
+    const lat = geo.lat as number
+    const lng = geo.lng as number
     const layers: L.Layer[] = []
     if (geo.accuracy !== undefined && geo.accuracy < 50) {
       layers.push(
-        L.circle([geo.lat, geo.lng], {
+        L.circle([lat, lng], {
           radius: geo.accuracy,
           color: '#1F6F5C',
           weight: 1,
-          opacity: 0.35,
+          opacity: 0.25,
           fillColor: '#1F6F5C',
-          fillOpacity: 0.1,
+          fillOpacity: 0.06,
         }).addTo(instance),
       )
     }
     layers.push(
-      L.marker([geo.lat, geo.lng], {
+      L.marker([lat, lng], {
         icon: L.divIcon({
           className: 'map-user-wrap',
           html: userHtml(geo.heading),
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
+          iconSize: [20, 20],
+          iconAnchor: [10, 10],
         }),
         interactive: false,
         keyboard: false,
@@ -253,7 +328,7 @@ export function MapPage() {
     return () => {
       for (const layer of layers) layer.remove()
     }
-  }, [geo.lat, geo.lng, geo.accuracy, geo.heading])
+  }, [hasGeo, geo.lat, geo.lng, geo.accuracy, geo.heading])
 
   // Escape closes the topmost layer only.
   useEffect(() => {
@@ -270,19 +345,21 @@ export function MapPage() {
 
   const noMatches = query.trim().length > 0 && pois.length === 0
   const searchVisible = searchPhase !== 'closed'
+  const scrimVisible = searchVisible || Boolean(selected && sheetMode === 'full' && !sheetClosing)
+  const locating = !hasGeo && !geo.error
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface">
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
         <div ref={container} className="absolute inset-0 isolate" />
 
-        {(searchPhase !== 'closed' || selected) && (
+        {scrimVisible && (
           <div
             data-testid="map-scrim"
             className="absolute inset-0 z-10"
             aria-hidden="true"
             onClick={() => {
-              if (searchPhase !== 'closed') closeSearch()
+              if (searchVisible) closeSearch()
               else closeSheet()
             }}
           />
@@ -292,9 +369,7 @@ export function MapPage() {
           <div
             role="search"
             className={`absolute inset-x-[15px] top-[15px] z-30 flex h-[50px] items-center gap-[10px] rounded-[16px] border border-line bg-surface px-[16px] ${
-              searchPhase === 'closing'
-                ? 'animate-pill-out pointer-events-none'
-                : 'animate-pill-in'
+              searchPhase === 'closing' ? 'animate-pill-out pointer-events-none' : 'animate-pill-in'
             }`}
           >
             <Search size={20} strokeWidth={2} className="shrink-0 text-muted" aria-hidden="true" />
@@ -349,34 +424,28 @@ export function MapPage() {
           </p>
         )}
 
-        {urlRoutePOIs.length >= 2 && (
-          <div className="absolute inset-x-[15px] bottom-[15px] z-20 flex items-center gap-[10px] rounded-card border border-line bg-surface p-[10px]">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-heading text-sm font-semibold text-ink">
-                {urlRoutePOIs.map((poi) => poi.nama).join(' → ')}
-              </p>
-              {routeData?.data && (
-                <div className="mt-[5px] flex items-center gap-[10px] font-heading text-xs font-medium text-muted">
-                  <span className="flex items-center gap-[5px]">
-                    <RouteArrowRight size={16} aria-hidden="true" />
-                    {formatDistance(routeData.data.distance_m)}
-                  </span>
-                  <span className="flex items-center gap-[5px]">
-                    <Timer size={16} aria-hidden="true" />
-                    {Math.round(routeData.data.duration_s / 60)} min
-                  </span>
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              aria-label={t('map.closeRoute')}
-              onClick={() => setSearchParams({})}
-              className="shrink-0 text-ink"
-            >
-              <X size={20} strokeWidth={1.67} aria-hidden="true" />
-            </button>
-          </div>
+        {categoryRoute && !selected && (
+          <RoutePanel
+            stops={routeStops}
+            visited={visited}
+            distanceM={routeData?.data.distance_m}
+            durationS={routeData?.data.duration_s}
+            status={routeStatus}
+            expanded={routeExpanded}
+            nextStop={nextStop}
+            onToggle={() => setRouteExpanded((open) => !open)}
+            onClose={closeRoute}
+            onFocusStop={(identifier) => {
+              const stop = allPois.find((poi) => poi.identifier === identifier)
+              if (!stop || !map.current) return
+              setRouteExpanded(false)
+              const instance = map.current
+              const zoom = Math.max(instance.getZoom(), 17)
+              const centre = instance.project([stop.latitude, stop.longitude], zoom)
+              centre.y += (PEEK_HEIGHT + 24) / 2
+              instance.setView(instance.unproject(centre, zoom), zoom, { animate: true })
+            }}
+          />
         )}
 
         {selectedPOI && (
@@ -386,6 +455,8 @@ export function MapPage() {
             mode={drawerMode}
             closing={sheetClosing}
             journeyDisabled={locating}
+            routeStatus={routeStarted ? routeStatus : 'idle'}
+            onHeight={setSheetHeight}
             onExpand={() => setSheetMode('full')}
             onClose={closeSheet}
             onClosed={finishClose}
