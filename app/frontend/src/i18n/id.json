@@ -72,7 +72,8 @@
     "focusedLocationTitle": "Oopsss... ada yang janggal",
     "focusedLocationBody": "Gagal menemukan lokasi pengguna dikarenakan izin akses lokasi ditolak. Ubah izin akses lokasi di pengaturan tab browser untuk dapat menggunakan fitur ini.",
     "routeOffTitle": "Aku bisa jelasin...",
-    "routeOffBody": "Gagal menemukan rute lokasi situs dikarenakan izin akses lokasi ditolak. Ubah izin akses lokasi di pengaturan tab browser untuk dapat menggunakan fitur ini."
+    "routeOffBody": "Gagal menemukan rute lokasi situs dikarenakan izin akses lokasi ditolak. Ubah izin akses lokasi di pengaturan tab browser untuk dapat menggunakan fitur ini.",
+    "closeRoute": "Tutup rute"
   },
   "scan": {
     "title": "Scan QR",

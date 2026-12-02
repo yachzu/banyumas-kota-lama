@@ -90,16 +90,20 @@ const pois = [
   poi('taman-sari', 'Taman Sari', -7.5234, 109.2922),
 ]
 
-function renderPage(entry = '/map') {
-  return render(
+function pageTree(entry = '/map') {
+  return (
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[entry]}>
         <I18nProvider>
           <MapPage />
         </I18nProvider>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+}
+
+function renderPage(entry = '/map') {
+  return render(pageTree(entry))
 }
 
 beforeEach(() => {
@@ -145,11 +149,11 @@ describe('MapPage idle dan pencarian', () => {
     expect(screen.queryByRole('button', { name: 'Temukan lokasi saya' })).not.toBeInTheDocument()
   })
 
-  it('menutup pill lewat tombol tutup dan memunculkan tombol lagi', () => {
+  it('menutup pill lewat tombol tutup dan memunculkan tombol lagi', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Cari situs…' }))
     fireEvent.click(screen.getByRole('button', { name: 'Tutup' }))
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('searchbox')).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Temukan lokasi saya' })).toBeInTheDocument()
   })
 
@@ -366,5 +370,106 @@ describe('MapPage peta dan marker', () => {
       .map(([options]) => options as { html: string })
       .find((options) => options.html.includes('map-user'))
     expect(user?.html).not.toContain('map-user__cone')
+  })
+})
+
+describe('MapPage perilaku lapisan', () => {
+  const openMarker = (index: number) => act(() => leaflet.markers[index].handler?.())
+
+  it('menutup pencarian lewat tap di luar tidak meninggalkan filter', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Cari situs…' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
+    fireEvent.click(screen.getByTestId('map-scrim'))
+    await waitFor(() => expect(screen.queryByRole('searchbox')).not.toBeInTheDocument())
+    expect(screen.queryByText('Tidak ada situs cocok')).not.toBeInTheDocument()
+    expect(leaflet.markers).toHaveLength(3)
+  })
+
+  it('tidak memunculkan modal lokasi selama GPS masih mencari', () => {
+    vi.mocked(useGeolocation).mockReturnValue({ retry: vi.fn() } as never)
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Temukan lokasi saya' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('menonaktifkan mulai perjalanan selama GPS masih mencari', () => {
+    vi.mocked(useGeolocation).mockReturnValue({ retry: vi.fn() } as never)
+    renderPage()
+    openMarker(1)
+    expect(screen.getByRole('button', { name: 'Mulai perjalanan' })).toBeDisabled()
+  })
+
+  it('Escape menutup modal lebih dulu, sheet tetap terbuka', async () => {
+    vi.mocked(useGeolocation).mockReturnValue({ error: 'denied', retry: vi.fn() } as never)
+    renderPage()
+    openMarker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    expect(screen.getByRole('dialog', { name: 'Aku bisa jelasin...' })).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Aku bisa jelasin...' })).not.toBeInTheDocument(),
+    )
+    expect(screen.getByRole('dialog', { name: 'Sumur Mas' })).toBeInTheDocument()
+  })
+
+  it('mem-pause audio saat sheet ditutup', async () => {
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    renderPage()
+    openMarker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Putar audio' }))
+    fireEvent.click(screen.getByTestId('map-scrim'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(pause).toHaveBeenCalled()
+    pause.mockRestore()
+  })
+
+  it('menampilkan ringkasan rute dari URL dan bisa ditutup', async () => {
+    renderPage('/map?poi=sumur-mas,taman-sari')
+    expect(screen.getByText('Sumur Mas → Taman Sari')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup rute' }))
+    await waitFor(() => expect(screen.queryByText('Sumur Mas → Taman Sari')).not.toBeInTheDocument())
+  })
+
+  it('hanya menyesuaikan peta sekali walau GPS bergerak', async () => {
+    const L = (await import('leaflet')).default
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: { type: 'LineString', coordinates: [[109.2945, -7.521], [109.2951, -7.5221]] },
+          distance_m: 120,
+          duration_s: 96,
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    const view = renderPage()
+    openMarker(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(L.latLngBounds)).toHaveBeenCalledWith([
+      [-7.521, 109.2945],
+      [-7.5221, 109.2951],
+      [-7.521, 109.2945],
+      [-7.5221, 109.2951],
+    ])
+
+    vi.mocked(useGeolocation).mockReturnValue({
+      lat: -7.5201,
+      lng: 109.2939,
+      accuracy: 8,
+      retry: vi.fn(),
+    } as never)
+    view.rerender(pageTree())
+    expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledTimes(1)
+  })
+
+  it('menyembunyikan kategori pada mode peek agar meta tidak terpotong', () => {
+    renderPage('/map?state=peek')
+    const sheet = screen.getByRole('dialog')
+    expect(within(sheet).queryByText('Kawasan Bersejarah')).not.toBeInTheDocument()
+    expect(within(sheet).getByRole('heading', { name: 'Kota Lama Banyumas' })).toBeInTheDocument()
   })
 })

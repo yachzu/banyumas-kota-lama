@@ -72,7 +72,8 @@
     "focusedLocationTitle": "哎呀……有点不对",
     "focusedLocationBody": "由于位置访问被拒绝，无法找到您的位置。请在浏览器标签页设置中更改位置权限以使用此功能。",
     "routeOffTitle": "我可以解释……",
-    "routeOffBody": "由于位置访问被拒绝，无法生成路线。请在浏览器标签页设置中更改位置权限以使用此功能。"
+    "routeOffBody": "由于位置访问被拒绝，无法生成路线。请在浏览器标签页设置中更改位置权限以使用此功能。",
+    "closeRoute": "关闭路线"
   },
   "scan": {
     "title": "扫描二维码",

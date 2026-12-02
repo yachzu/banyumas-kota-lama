@@ -229,4 +229,9 @@ body {
   .animate-locate-spin {
     animation: none;
   }
+
+  .map-pin,
+  .map-user__cone {
+    transition: none;
+  }
 }

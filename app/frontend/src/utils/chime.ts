@@ -8,6 +8,7 @@ export function playChime() {
     const AudioCtor = window.AudioContext
     if (!AudioCtor) return
     context = context || new AudioCtor()
+    if (context.state === 'suspended') void context.resume()
     const now = context.currentTime
     for (const [frequency, start] of [
       [880, 0],

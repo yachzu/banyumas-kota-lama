@@ -72,7 +72,8 @@
     "focusedLocationTitle": "Oops… something is off",
     "focusedLocationBody": "We could not find your location because location access was denied. Change the location permission in your browser tab settings to use this feature.",
     "routeOffTitle": "I can explain…",
-    "routeOffBody": "We could not build a route because location access was denied. Change the location permission in your browser tab settings to use this feature."
+    "routeOffBody": "We could not build a route because location access was denied. Change the location permission in your browser tab settings to use this feature.",
+    "closeRoute": "Close route"
   },
   "scan": {
     "title": "Scan QR",

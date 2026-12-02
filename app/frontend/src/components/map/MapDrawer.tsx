@@ -13,6 +13,7 @@ type Props = {
   distanceM?: number
   mode: 'full' | 'peek'
   closing?: boolean
+  journeyDisabled?: boolean
   onExpand: () => void
   onClose: () => void
   onClosed: () => void
@@ -24,6 +25,7 @@ export function MapDrawer({
   distanceM,
   mode,
   closing = false,
+  journeyDisabled = false,
   onExpand,
   onClose,
   onClosed,
@@ -35,6 +37,7 @@ export function MapDrawer({
   const [playing, setPlaying] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
   const dragStart = useRef<number | null>(null)
+  const [settledDrag, setSettledDrag] = useState(false)
   const [dy, setDy] = useState(0)
 
   // Sheet exit is a 200ms CSS animation; a timer unmounts it even when
@@ -44,6 +47,18 @@ export function MapDrawer({
     const timer = setTimeout(onClosed, 200)
     return () => clearTimeout(timer)
   }, [closing, onClosed])
+
+  // Never leave narration playing behind a hidden or shrunken sheet.
+  useEffect(() => {
+    audio.current?.pause()
+  }, [mode])
+
+  useEffect(() => {
+    const element = audio.current
+    return () => {
+      element?.pause()
+    }
+  }, [])
 
   const tie = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
@@ -60,14 +75,22 @@ export function MapDrawer({
     const distance = dy
     dragStart.current = null
     setDy(0)
-    if (distance > SWIPE_CLOSE_PX) onClose()
+    if (distance > SWIPE_CLOSE_PX) {
+      onClose()
+      return
+    }
+    setSettledDrag(distance > 4)
   }
 
   const toggleAudio = () => {
     const element = audio.current
     if (!element) return
-    if (element.paused) void element.play()
-    else element.pause()
+    if (element.paused) {
+      const result = element.play()
+      if (result && typeof result.catch === 'function') result.catch(() => {})
+    } else {
+      element.pause()
+    }
   }
 
   const full = mode === 'full'
@@ -81,12 +104,22 @@ export function MapDrawer({
       className={`absolute inset-x-0 bottom-0 z-30 flex touch-none flex-col gap-[10px] overflow-hidden rounded-t-[24px] border border-line bg-surface px-[15px] pb-[10px] pt-[10px] ${
         closing ? 'animate-sheet-out' : 'animate-sheet-in'
       } ${full ? '' : 'h-[90px]'}`}
-      style={dy ? { transform: `translateY(${dy}px)`, animation: 'none' } : undefined}
+      style={
+        dy || settledDrag
+          ? { transform: dy ? `translateY(${dy}px)` : undefined, animation: 'none' }
+          : undefined
+      }
       onPointerDown={tie}
       onPointerMove={drag}
       onPointerUp={release}
       onPointerCancel={release}
-      onClick={() => full || onExpand()}
+      onClick={() => {
+        if (settledDrag) {
+          setSettledDrag(false)
+          return
+        }
+        if (!full) onExpand()
+      }}
     >
       <div className="mx-auto h-[3px] w-[50px] shrink-0 rounded-pill bg-muted/50" aria-hidden="true" />
 
@@ -107,7 +140,9 @@ export function MapDrawer({
 
       <div className="flex min-w-0 items-center justify-between gap-[10px]">
         <div className="min-w-0 flex-1">
-          <p className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</p>
+          {full && (
+            <p className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</p>
+          )}
           <h2 id={titleId} className="truncate font-heading text-[20px] font-medium text-ink">
             {poi.nama}
           </h2>
@@ -150,7 +185,8 @@ export function MapDrawer({
           <button
             type="button"
             onClick={onStartJourney}
-            className="flex h-[35px] items-center gap-[7px] rounded-control border border-line bg-accent-soft px-[10px] font-heading text-sm font-medium text-ink"
+            disabled={journeyDisabled}
+            className="flex h-[35px] items-center gap-[7px] rounded-control border border-line bg-accent-soft px-[10px] font-heading text-sm font-medium text-ink disabled:opacity-50"
           >
             <Navigation size={20} aria-hidden="true" />
             {t('map.startJourney')}
@@ -164,7 +200,12 @@ export function MapDrawer({
         </div>
       )}
 
-      <audio ref={audio} src={narasi?.audio_url} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+      <audio
+        ref={audio}
+        src={narasi?.audio_url}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
     </div>
   )
 }

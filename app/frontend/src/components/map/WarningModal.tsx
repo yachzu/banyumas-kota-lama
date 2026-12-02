@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { useI18n } from '../../i18n'
 
 type Props = {
@@ -10,8 +10,15 @@ type Props = {
 
 export function WarningModal({ icon: Icon, title, body, onClose }: Props) {
   const { t } = useI18n()
+  const card = useRef<HTMLDivElement>(null)
   const [closing, setClosing] = useState(false)
   const titleId = 'warning-modal-title'
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    card.current?.focus()
+    return () => previous?.focus?.()
+  }, [])
 
   useEffect(() => {
     if (!closing) return
@@ -33,6 +40,8 @@ export function WarningModal({ icon: Icon, title, body, onClose }: Props) {
         className="animate-fade-in-150 absolute inset-0 bg-black/40"
       />
       <div
+        ref={card}
+        tabIndex={-1}
         className={`relative flex w-full max-w-[325px] flex-col items-center gap-[25px] rounded-card border border-line bg-surface px-[25px] py-[20px] text-center ${
           closing ? 'animate-modal-out' : 'animate-modal-in'
         }`}
