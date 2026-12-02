@@ -610,7 +610,7 @@ describe('MapPage drawer detail', () => {
     const title = within(sheet).getByRole('heading', { name: 'Sumur Mas' })
     const group = title.parentElement as HTMLElement
     expect(within(group).getByText('Kawasan Bersejarah')).toBeInTheDocument()
-    expect(group.className).toContain('gap-[10px]')
+    expect(group.className).toContain('gap-[5px]')
     const play = within(sheet).getByRole('button', { name: 'Putar audio' })
     expect(play.parentElement).toBe(group.parentElement)
   })

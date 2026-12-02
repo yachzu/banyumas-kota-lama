@@ -152,7 +152,7 @@ export function MapDrawer({
         </div>
 
         <div className="flex items-center gap-[15px]">
-          <div className="flex min-w-0 flex-1 flex-col gap-[10px]">
+          <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
             <p className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</p>
             <h2 id={titleId} className="truncate font-heading text-[20px] font-medium text-ink">
               {poi.nama}
@@ -200,14 +200,14 @@ export function MapDrawer({
             type="button"
             onClick={onStartJourney}
             disabled={journeyDisabled || routeStatus === 'loading'}
-            className="flex h-[35px] items-center gap-[7px] rounded-control border border-line bg-accent-soft px-[10px] font-heading text-sm font-medium text-ink disabled:opacity-50"
+            className="flex h-[40px] items-center gap-[7px] rounded-control border border-line bg-accent-soft px-[10px] font-heading text-sm font-medium text-ink disabled:opacity-50"
           >
             <Navigation size={20} aria-hidden="true" />
             {t('map.startJourney')}
           </button>
           <Link
             to={`/poi/${poi.identifier}`}
-            className="flex h-[35px] items-center rounded-control border border-line bg-surface-raised px-[10px] font-heading text-sm font-medium text-ink"
+            className="flex h-[40px] items-center rounded-control border border-line bg-surface-raised px-[10px] font-heading text-sm font-medium text-ink"
           >
             {t('map.detail')}
           </Link>
