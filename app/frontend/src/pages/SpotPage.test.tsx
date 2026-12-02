@@ -145,7 +145,9 @@ describe('SpotPage', () => {
   it('membuka state skeleton dan error lewat preview param', () => {
     const { container } = renderPage('/spot?preview=loading')
     expect(screen.getByTestId('spot-skeleton')).toBeInTheDocument()
-    expect(container.querySelector('[data-testid="spot-skeleton"] > div')).not.toHaveClass('h-[124px]')
+    const skeletonHeader = container.querySelector('[data-testid="spot-skeleton"] > div')
+    expect(skeletonHeader).not.toHaveClass('h-[124px]')
+    expect(skeletonHeader).toHaveClass('sticky', 'top-0', 'z-20')
     cleanup()
     renderPage('/spot?preview=error')
     expect(screen.getByRole('alert')).toHaveTextContent('Gagal memuat data situs. Coba lagi.')
@@ -166,7 +168,9 @@ describe('SpotPage', () => {
 
   it('membiarkan header tumbuh mengikuti konten', () => {
     const { container } = renderPage()
-    expect(container.querySelector('header')).not.toHaveClass('h-[124px]')
+    const header = container.querySelector('header')
+    expect(header).not.toHaveClass('h-[124px]')
+    expect(header).toHaveClass('sticky', 'top-0', 'z-20')
   })
 
   it('menampilkan pesan saat hasil pencarian kosong', () => {
