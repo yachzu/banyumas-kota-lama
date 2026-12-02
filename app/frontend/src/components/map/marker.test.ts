@@ -2,13 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { PIN_NEUTRAL, PIN_RED, pinHtml } from './marker'
 
 describe('pinHtml', () => {
-  it('membangun pin dengan wrapper glyph, dot, cakram, dan centang lucide', () => {
+  it('membangun pin dengan dot, dot terkunjungi, dan centang', () => {
     const html = pinHtml()
-    expect(html).toContain('class="map-pin"')
-    expect(html).toContain('map-pin__glyph-bg')
-    expect(html).toContain('map-pin__glyph-dot')
-    expect(html).toContain('map-pin__glyph-check')
-    expect(html).toContain('m9 12 2 2 4-4')
+    expect(html).toContain('map-pin__body')
+    expect(html).toContain('map-pin__dot map-pin__dot--visited')
+    expect(html).toContain('map-pin__check')
     expect(html).toContain('map-pin__badge')
   })
 
@@ -21,6 +19,6 @@ describe('pinHtml', () => {
 
   it('menaruh badge urutan saat diberikan', () => {
     expect(pinHtml(3)).toContain('map-pin__badge">3<')
-    expect(pinHtml()).toContain('map-pin__badge"></span>'.replace('span', 'div'))
+    expect(pinHtml()).toContain('map-pin__badge"></span>')
   })
 })
