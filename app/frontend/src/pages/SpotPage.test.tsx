@@ -45,6 +45,7 @@ function renderPage(entry = '/spot') {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   localStorage.clear()
   vi.mocked(usePOI).mockReturnValue({
     data: { data: pois }, isPending: false, isError: false, error: null, refetch: vi.fn(),
@@ -81,22 +82,26 @@ describe('SpotPage', () => {
     expect(screen.getByRole('link', { name: /Taman Sari/ })).toBeInTheDocument()
   })
 
-  it('mengabaikan kategori tidak valid dan menggabungkan query dengan kategori', () => {
-    vi.mocked(usePOI).mockImplementation((id) => ({
-      data: { data: id ? pois.filter((item) => item.kategori.id === id) : pois },
-      isPending: false, isError: false, error: null, refetch: vi.fn(),
-    } as never))
+  it('memfilter kategori dari data awal tanpa query baru', () => {
     renderPage('/spot?kategori=abc')
     expect(screen.getByRole('button', { name: 'Semua' })).toHaveClass('bg-accent-soft')
-    expect(vi.mocked(usePOI)).toHaveBeenCalledWith(undefined)
+    expect(vi.mocked(usePOI)).toHaveBeenCalledWith()
 
     fireEvent.click(screen.getByRole('button', { name: 'Tempat Ibadah' }))
     expect(screen.getByTestId('location')).toHaveTextContent('?kategori=2')
-    expect(vi.mocked(usePOI)).toHaveBeenCalledWith(2)
-
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'sumur' } })
+    expect(vi.mocked(usePOI).mock.calls.every((args) => args.length === 0)).toBe(true)
     expect(screen.getByRole('link', { name: /Sumur Mas/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Kota Lama Banyumas/ })).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'taman' } })
+    expect(screen.queryByRole('link', { name: /Sumur Mas/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Belum ada POI.')).toBeInTheDocument()
+
+    cleanup()
+    renderPage('/spot?kategori=2')
+    expect(screen.getByRole('button', { name: 'Tempat Ibadah' })).toHaveClass('bg-accent-soft')
+    expect(screen.getByRole('link', { name: /Sumur Mas/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Taman Sari/ })).not.toBeInTheDocument()
   })
 
   it('memakai urutan abjad bila geolokasi tidak tersedia', () => {
@@ -181,13 +186,4 @@ describe('SpotPage', () => {
     expect(screen.getByText('Belum ada POI.')).toBeInTheDocument()
   })
 
-  it('tidak menampilkan skeleton saat kategori baru masih dimuat', () => {
-    vi.mocked(usePOI).mockReturnValue({
-      data: { data: pois }, isPending: true, isError: false, error: null,
-      refetch: vi.fn(), isPlaceholderData: true,
-    } as never)
-    renderPage()
-    expect(screen.queryByTestId('spot-skeleton')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Sumur Mas/ })).toBeInTheDocument()
-  })
 })

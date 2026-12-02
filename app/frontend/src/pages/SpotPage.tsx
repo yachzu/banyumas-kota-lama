@@ -83,7 +83,7 @@ export function SpotPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const param = Number(searchParams.get('kategori'))
   const kategoriId = Number.isInteger(param) && param > 0 ? param : undefined
-  const poiQuery = usePOI(kategoriId)
+  const poiQuery = usePOI()
   const kategoriQuery = useKategori()
   const { data: poiData } = poiQuery
   const { data: kategoriData } = kategoriQuery
@@ -114,10 +114,14 @@ export function SpotPage() {
       const needle = query.trim().toLowerCase()
       list = list.filter((poi) => poi.nama.toLowerCase().includes(needle))
     }
+    // ponytail: kategori difilter dari data yang sudah di-fetch; tanpa query key baru.
+    if (kategoriId !== undefined) {
+      list = list.filter((poi) => poi.kategori.id === kategoriId)
+    }
     return hasGeo
       ? nearestPOIs(list, geo.lat!, geo.lng!)
       : [...list].sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
-  }, [poiData, query, hasGeo, geo.lat, geo.lng])
+  }, [poiData, query, kategoriId, hasGeo, geo.lat, geo.lng])
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface-raised">
