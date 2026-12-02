@@ -142,8 +142,8 @@ body {
 }
 
 @keyframes user-pulse {
-  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.5; }
-  100% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.4; }
+  100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
 }
 
 @keyframes locate-spin {
@@ -242,10 +242,10 @@ body {
   top: 50%;
   width: 20px;
   height: 20px;
-  border: 2px solid #4285f4;
+  border: 2px solid rgba(66, 133, 244, 0.45);
   border-radius: 999px;
   transform: translate(-50%, -50%);
-  animation: user-pulse 2s ease-out infinite;
+  animation: user-pulse 2.4s ease-out infinite;
   pointer-events: none;
 }
 

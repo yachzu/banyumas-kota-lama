@@ -455,7 +455,7 @@ describe('MapPage perilaku lapisan', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Putar audio' }))
     fireEvent.click(screen.getByTestId('map-scrim'))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 })
-    expect(pause).toHaveBeenCalled()
+    await waitFor(() => expect(pause).toHaveBeenCalled(), { timeout: 3000 })
     pause.mockRestore()
   })
 
