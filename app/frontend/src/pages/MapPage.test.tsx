@@ -572,6 +572,12 @@ describe('MapPage rute kategori dan fokus', () => {
     })
   })
 
+  it('menampilkan locate tanpa search saat route bar kategori tampil', () => {
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    expect(screen.getByRole('button', { name: 'Temukan lokasi saya' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cari situs…' })).not.toBeInTheDocument()
+  })
+
   it('satu poi pada URL membuka drawer tanpa memulai rute', () => {
     renderPage('/map?poi=sumur-mas')
     expect(screen.getByRole('dialog', { name: 'Sumur Mas' })).toBeInTheDocument()
@@ -880,6 +886,22 @@ describe('MapPage mode navigasi', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
     return screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
   }
+
+  it('menampilkan locate saja saat route bar single tampil', async () => {
+    renderPage()
+    await startJourney()
+    expect(screen.getByRole('button', { name: 'Temukan lokasi saya' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cari situs…' })).not.toBeInTheDocument()
+  })
+
+  it('menyembunyikan kedua tombol saat drawer dibuka di tengah rute', async () => {
+    renderPage()
+    const bar = await startJourney()
+    fireEvent.click(within(bar).getByRole('button', { name: /Sumur Mas/ }))
+    await screen.findByRole('dialog', { name: 'Sumur Mas' }, { timeout: 3000 })
+    expect(screen.queryByRole('button', { name: 'Temukan lokasi saya' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cari situs…' })).not.toBeInTheDocument()
+  })
 
   it('membuka drawer mode navigasi dari route bar tanpa tombol mulai perjalanan', async () => {
     renderPage()

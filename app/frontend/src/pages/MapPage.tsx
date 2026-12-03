@@ -688,16 +688,18 @@ export function MapPage() {
               <X size={20} strokeWidth={1.67} aria-hidden="true" />
             </button>
           </div>
-        ) : selected ? null : (
+        ) : selected && drawerOpen ? null : (
           <div className="absolute right-[15px] top-[15px] z-30 flex flex-col gap-[10px]">
-            <button
-              type="button"
-              aria-label={t('map.search')}
-              onClick={openSearch}
-              className="animate-slide-in-right flex h-[50px] w-[50px] items-center justify-center rounded-pill border border-line bg-surface-raised"
-            >
-              <Search size={24} strokeWidth={2} className="text-muted" aria-hidden="true" />
-            </button>
+            {!(routeStarted || categoryRoute) && (
+              <button
+                type="button"
+                aria-label={t('map.search')}
+                onClick={openSearch}
+                className="animate-slide-in-right flex h-[50px] w-[50px] items-center justify-center rounded-pill border border-line bg-surface-raised"
+              >
+                <Search size={24} strokeWidth={2} className="text-muted" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               aria-label={t('map.locate')}
