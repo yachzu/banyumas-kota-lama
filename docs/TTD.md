@@ -75,7 +75,7 @@
 
 ## 3. Skema Data (Database)
 
-Skema **4 tabel**: `kategori`, `poi`, `narasi`, `poi_like`. Tidak ada tabel `rute`, `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, atau `poi_like_count` — galeri disimpan sebagai array path/URL langsung di tabel `poi`; rute wisata dihitung dinamis client-side dari data POI; `like_count`/`liked_by_me` adalah turunan query dari `poi_like`. Sumber kebenaran DDL: `app/backend/migrations/0001`–`0003`, pendamping `docs/db-schema.sql`.
+Skema **4 tabel**: `kategori`, `poi`, `narasi`, `poi_like`. Tidak ada tabel `rute`, `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, atau `poi_like_count` — galeri disimpan sebagai array path/URL langsung di tabel `poi`; rute wisata dihitung dinamis client-side dari data POI; `like_count`/`liked_by_me` adalah turunan query dari `poi_like`. Sumber kebenaran DDL: `app/backend/migrations/0001`–`0004`, pendamping `docs/db-schema.sql`.
 
 ```
 kategori

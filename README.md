@@ -35,7 +35,7 @@ app/
 │   │   ├── route/              # ORS directions → OSRM → garis lurus
 │   │   ├── matrix/             # ORS matrix → haversine (jarak per situs)
 │   │   └── server/             # ServeMux + 8 path
-│   └── migrations/             # 0001 schema, 0002 seed, 0003 poi_like, embed.go
+│   └── migrations/             # 0001 schema, 0002 seed, 0003 poi_like, 0004 constraints, embed.go
 └── frontend/                   # React 19 + Vite 8 + TypeScript PWA
     ├── src/
     │   ├── api/                # client, types, hooks (TanStack Query)
