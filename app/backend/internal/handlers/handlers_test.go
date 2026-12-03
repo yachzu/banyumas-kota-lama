@@ -5,7 +5,26 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/xos/banyumas-kota-tua/internal/db"
 )
+
+func TestParseRouteIDs(t *testing.T) {
+	got, err := parseRouteIDs(" kota-lama-banyumas , museum-wayang-sendang-mas ")
+	if err != nil {
+		t.Fatalf("parseRouteIDs: %v", err)
+	}
+	want := []string{"kota-lama-banyumas", "museum-wayang-sendang-mas"}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+
+	for _, raw := range []string{"a,", "a,a", "a, ,b"} {
+		if _, err := parseRouteIDs(raw); err == nil {
+			t.Errorf("parseRouteIDs(%q) should fail", raw)
+		}
+	}
+}
 
 func TestGetRuteValidasi(t *testing.T) {
 	db := new(sql.DB) // only to satisfy the guard; validation happens before the query
@@ -109,5 +128,20 @@ func TestGetRuteOriginValidasi(t *testing.T) {
 				t.Fatalf("query %q: status = %d, want %d", c.query, rec.Code, c.code)
 			}
 		})
+	}
+}
+
+func TestGetRuteMissingPOI404(t *testing.T) {
+	conn, _, err := db.Open()
+	if err != nil {
+		t.Skipf("database lokal tidak tersedia: %v", err)
+	}
+	defer conn.Close()
+
+	rec := httptest.NewRecorder()
+	GetRute(conn)(rec, httptest.NewRequest(http.MethodGet,
+		"/api/v1/rute?poi=kota-lama-banyumas,tidak-ada-poi", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404 (body %s)", rec.Code, rec.Body.String())
 	}
 }
