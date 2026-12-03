@@ -187,6 +187,21 @@ describe('MapPage idle dan pencarian', () => {
     expect(screen.getByRole('link', { name: /Peta/ })).toHaveAttribute('href', '/map')
   })
 
+  it('memusatkan /map bersih ke centroid POI, bukan konstanta lama', async () => {
+    renderPage()
+    await waitFor(() => {
+      const setView = leaflet.mapInstance.setView as unknown as {
+        mock: { calls: unknown[][] }
+      }
+      const last = setView.mock.calls.at(-1)
+      expect(last?.[1]).toBe(16)
+      expect(last?.[0] as [number, number]).toEqual([
+        expect.closeTo(-7.52217, 4),
+        expect.closeTo(109.29393, 4),
+      ])
+    })
+  })
+
   it('membuka pill pencarian dan menyembunyikan tombol mengambang', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Cari situs…' }))

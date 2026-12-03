@@ -35,6 +35,7 @@ Hasil pencarian: **filter marker live** (opsi A), tanpa sheet daftar — peta ad
 ### Idle
 
 - Peta penuh dari tepi ke tepi, tinggi = area di atas `BottomNav` (Leaflet `100%`, tanpa margin/rounded).
+- Masuk `/map` bersih memusatkan peta ke **centroid koordinat POI** pada zoom 16 (sekali, setelah layout); konstanta `CENTER` hanya fallback sebelum data POI tersedia.
 - Kontainer peta memakai `isolate` agar z-index internal Leaflet (pane 200–700, kontrol 800–1000) tidak menutupi overlay.
 - Kontrol zoom bawaan dimatikan (`zoomControl: false`); prefix "Leaflet" pada atribusi dihapus (`setPrefix(false)`), teks "© OpenStreetMap contributors" **tetap** (syarat tile usage policy OSM).
 - Dua tombol bulat 50×50 di kanan atas, inset **15px**, gap 10: cari dan locate. `bg-surface-raised`, border `border-line`, `rounded-pill`, ikon lucide 24 `text-muted`.

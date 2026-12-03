@@ -17,7 +17,9 @@ import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
 import { remainingDistancesToStops, remainingFromStopDistances } from '../utils/routeProgress'
 
-const CENTER: [number, number] = [-7.521, 109.2945]
+// Fallback only; once POIs load the map centres on their centroid.
+const CENTER: [number, number] = [-7.51358, 109.29392]
+const DEFAULT_ZOOM = 16
 const PILL_EXIT_MS = 160
 const FITTED_KEY = 'map-fitted:'
 
@@ -93,8 +95,21 @@ export function MapPage() {
   const lastFocused = useRef<{ id: string; sheetHeight: number } | null>(null)
   const handoffToBar = useRef(false)
   const barAction = useRef<'reopen' | 'end' | null>(null)
+  const initialCentered = useRef(false)
 
   const allPois = useMemo(() => poiData?.data || [], [poiData])
+  // The seed POIs sit north of the old hard-coded centre, so derive the
+  // default view from the data instead of a stale constant.
+  const defaultCenter = useMemo<[number, number]>(() => {
+    if (!allPois.length) return CENTER
+    let lat = 0
+    let lng = 0
+    for (const poi of allPois) {
+      lat += poi.latitude
+      lng += poi.longitude
+    }
+    return [lat / allPois.length, lng / allPois.length]
+  }, [allPois])
   const pois = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return allPois
@@ -368,7 +383,7 @@ export function MapPage() {
 
   useEffect(() => {
     if (!container.current || map.current) return
-    const instance = L.map(container.current, { zoomControl: false }).setView(CENTER, 17)
+    const instance = L.map(container.current, { zoomControl: false }).setView(CENTER, DEFAULT_ZOOM)
     instance.attributionControl?.setPrefix(false)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
@@ -382,10 +397,11 @@ export function MapPage() {
     }
   }, [])
 
-  // A clean /map entry always starts in Banyumas Old Town. Re-assert it after
-  // layout so a zero-sized first paint cannot leave the map elsewhere.
+  // A clean /map entry centres on the POI cluster once, after layout, so the
+  // first paint cannot leave the map outside Banyumas Old Town.
   useEffect(() => {
-    if (!map.current) return
+    if (initialCentered.current) return
+    if (!map.current || allPois.length === 0) return
     const clean =
       urlIds.length === 0 &&
       !urlOrigin &&
@@ -393,12 +409,14 @@ export function MapPage() {
       !searchParams.get('state')
     if (!clean) return
     const timer = setTimeout(() => {
+      if (initialCentered.current) return
+      initialCentered.current = true
       map.current?.invalidateSize()
-      map.current?.setView(CENTER, 17)
+      map.current?.setView(defaultCenter, DEFAULT_ZOOM)
     }, 0)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [allPois, defaultCenter, urlIds.length, urlOrigin, searchParams])
 
   // Markers are created once; state changes only toggle classes so the fill
   // colour can transition instead of flashing a rebuilt icon.
