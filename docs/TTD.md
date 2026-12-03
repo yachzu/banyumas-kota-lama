@@ -4,7 +4,7 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 (disinkronkan 1 Desember 2026) |
+| Tanggal | 16 Agustus 2026 (disinkronkan 3 Desember 2026) |
 | Referensi | PRD.md v1.0, AGENTS.md v1.0 |
 | Status | Implemented di branch `development` — menunggu deploy produksi & konten final UNSOED |
 
@@ -35,18 +35,19 @@
             |                   |
             v                   v
       [ PostgreSQL ]    [ OpenRouteService ]
-      4 tabel             foot-walking / ORS_API_KEY
-      (term. poi_like)    fallback OSRM → garis lurus
+      4 tabel             directions + matrix / ORS_API_KEY
+      (term. poi_like)    fallback OSRM → garis lurus / haversine
 ```
 
 **Prinsip arsitektur:**
 - Public Web Application dan static assets (gambar, audio) di-deploy bersama pada static hosting (Cloudflare).
 - **Urutan rute (nearest neighbor) dihitung client-side** dari posisi pengguna; koordinat itu dikirim sebagai `origin` agar geometry dimulai dari pengguna. Geometry walking diambil backend dari OpenRouteService profil `foot-walking` memakai `ORS_API_KEY`. API key tidak pernah dikirim ke browser.
+- **Metadata jarak/waktu per situs** (card, drawer) diambil dari satu request ORS Matrix `origin → semua POI`; route bar memakai `distance_m`/`duration_s` dari ORS Directions yang sama dengan polyline. Bila matrix gagal, backend menghitung haversine 4,5 km/jam dan menandai `source: "straight"` — frontend menampilkan `≈` hanya untuk data fallback ini.
 - Backend API ditargetkan deploy ke **Vercel** (fungsi Go serverless). **Hybrid setup:** jalur alternatif VPS + **Nginx** reverse proxy di depan Go `net/http` (+ Docker) tersedia untuk migrasi/scale-up. Belum ada `vercel.json`/`wrangler.*` atau folder `deploy/` di repo saat ini — konfigurasi deploy masih tertunda.
 - Backend bersifat read-only **kecuali** like anonim (CR-001): `PUT`/`DELETE /api/v1/poi/:identifier/like` memakai `X-Visitor-Id`, tanpa auth. `like_count`/`liked_by_me` adalah hasil query, bukan kolom tersimpan.
 - Database **PostgreSQL** tidak diekspos langsung ke publik — hanya diakses oleh backend.
 - **Tidak ada** komponen CMS, Object Storage terpisah, atau QR Code Generator dalam arsitektur ini.
-- State peta disimpan di URL agar tahan refresh/back: `?poi=<id>` (drawer situs), `?poi=<id>&route=1` (navigasi satu situs), `?poi=a,b,c` (rute kategori), dan `&view=<id>` saat drawer menampilkan situs lain di tengah rute.
+- State peta disimpan di URL agar tahan refresh/back: `?poi=<id>` (drawer situs), `?poi=<id>&route=1` (navigasi satu situs), `?poi=a,b,c` (rute kategori), `&view=<id>` saat drawer menampilkan situs lain di tengah rute, dan `&origin=lat,lng` sebagai snapshot titik awal rute kategori dari Beranda.
 
 ## 2. Technology Stack
 
@@ -55,7 +56,7 @@
 | Frontend | React + Vite + **TypeScript**, PWA | Mobile-first (baseline 360px); desktop sekunder — cukup centered container |
 | Peta | Leaflet + OpenStreetMap | Zero-license fee, ringan |
 | Scanner QR | **html5-qrcode** | Scanner QR built-in (FR-QR-003) untuk membuka detail POI dari perangkat pengguna |
-| Routing | **OpenRouteService** `foot-walking` via backend | `ORS_API_KEY` hanya di server; kuota Standard 2.000 directions/hari. Fallback: OSRM public demo (geometry mengikuti jalan, durasi dihitung ulang 4,5 km/jam), terakhir garis lurus |
+| Routing | **OpenRouteService** `foot-walking` via backend | `ORS_API_KEY` hanya di server; kuota Standard Directions 2.000/hari dan Matrix 500/hari. Fallback: OSRM public demo (geometry mengikuti jalan, durasi dihitung ulang 4,5 km/jam) lalu garis lurus; matrix jatuh ke haversine |
 | Static Assets | Gambar, galeri, audio guide — dideploy **bersama** frontend | Bukan Object Storage terpisah; lazy loading & caching agar tidak membebani initial load |
 | Content Source | `content/<identifier>/narasi/*.md` | Sumber narasi untuk seed; tidak di-serve ke publik |
 | Backend | Go **`net/http`** standar (`ServeMux`) | Langsung jadi handler Vercel tanpa adaptor; read-only + like (CR-001), tanpa dependency framework |
@@ -70,7 +71,7 @@
 | Internationalization | i18n custom ringan (JSON + helper `t()`) | Mendukung 4 bahasa: id, en, cn, jp |
 | Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang/gelap, tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
 
-> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`.
+> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`. Endpoint matrix memakai host yang sama dengan path `.../v2/matrix/foot-walking`; hasil ORS di-cache 1 jam, sedangkan fallback haversine tidak di-cache agar ORS dicoba lagi pada permintaan berikutnya.
 
 ## 3. Skema Data (Database)
 
@@ -115,7 +116,7 @@ poi_like
 | K-DATA-005 | `poi_like` menyimpan satu baris per pasangan (poi, visitor); seed `0003` berisi like fiktif untuk development, bukan data lapangan UNSOED |
 | K-DATA-006 | `like_count` = `count(*)` dari `poi_like` per POI; `liked_by_me` = EXISTS untuk `X-Visitor-Id` yang dikirim (atau `false` bila tidak ada header). Keduanya tidak disimpan sebagai kolom |
 
-## 4. Kontrak API (Tanpa Autentikasi; CR-001 menambah endpoint like)
+## 4. Kontrak API (Tanpa Autentikasi; CR-001 menambah endpoint like, CR-002 menambah matrix)
 
 | ID | Method | Endpoint | Deskripsi |
 |---|---|---|---|
@@ -127,10 +128,16 @@ poi_like
 | API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...&origin=<lat>,<lng>` | Geometry rute walking. `poi` 2–10 identifier tanpa duplikat; bila `origin` (posisi pengguna, opsional) dikirim, 1–10 identifier sudah cukup dan rute dimulai dari `origin`. Rantai: ORS `foot-walking` (8 s) → OSRM public demo (5 s, durasi dihitung ulang 4,5 km/jam) → garis lurus. `data.source` = `ors`/`osrm`/`straight`, `data.fallback` = `true` kecuali `ors`; cache TTL 24 jam |
 | API-006 | PUT | `/api/v1/poi/:identifier/like` | Menyukai POI. Wajib header `X-Visitor-Id` (UUID anonim). Idempoten. Respons `{data:{liked, like_count}, meta}` |
 | API-007 | DELETE | `/api/v1/poi/:identifier/like` | Membatalkan like. Header `X-Visitor-Id` wajib. Respons sama dengan API-006 |
+| API-008 | GET | `/api/v1/rute/matrix?origin=<lat>,<lng>` | Jarak/waktu jalan kaki dari `origin` ke **setiap** POI dalam satu request ORS Matrix. `origin` wajib dan tervalidasi. Response `{data:{pois:[{identifier,distance_m,duration_s}],source},meta}`; `source` = `ors`/`straight`. Bila ORS gagal, backend memakai haversine 4,5 km/jam. Cache TTL 1 jam untuk hasil ORS; fallback tidak di-cache. Kuota ORS Standard: Directions 2.000/hari, Matrix 500/hari |
 
 > **CR-001:** kontrak read-only dimodifikasi hanya untuk API-006/007 dan field
 > `like_count`/`liked_by_me` pada API-001/002. `liked_by_me` dihitung dari header
 > `X-Visitor-Id` bila dikirim, jika tidak `false`. Tidak ada autentikasi.
+
+> **CR-002:** menambah API-008 (matrix) agar card, drawer, dan header kategori
+> memakai jarak/waktu jalan kaki yang konsisten tanpa N+1 request. Endpoint tetap
+> GET/read-only; tidak menambah tabel atau dependency. Detail desain:
+> `docs/specs/2026-12-03-walk-matrix-design.md`.
 
 > **Envelope & error:** semua response list/detail/kategori/rute ber-envelope `{data, meta}`;
 > narasi mengembalikan objek langsung; SEMUA error mengikuti kontrak
@@ -214,10 +221,10 @@ poi_like
 
 | ID | Jenis | Cakupan |
 |---|---|---|
-| TEST-001 | Functional Testing | Seluruh 7 path / 8 operasi API (`GET /health`, 5 GET, `PUT`/`DELETE like`) dan fitur frontend (peta, detail POI, bahasa, audio, scanner QR, rute, geofence, like) |
-| TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus |
+| TEST-001 | Functional Testing | Seluruh 8 path / 9 operasi API (`GET /health`, 6 GET, `PUT`/`DELETE like`) dan fitur frontend (peta, detail POI, bahasa, audio, scanner QR, rute, matrix jarak, geofence, like) |
+| TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus; matrix: ORS sukses dan fallback haversine |
 | TEST-003 | Responsive Testing | Tampilan di berbagai ukuran layar mobile |
-| TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 7 path aktif, ORS dapat dijangkau dari backend |
+| TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 8 path aktif, ORS directions & matrix dapat dijangkau dari backend |
 | TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build` dari `app/frontend` — semuanya hijau di `development` |
 
 > Belum ada Playwright/E2E di repo; TEST-003 masih manual dan TEST-004 tertunda

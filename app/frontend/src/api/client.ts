@@ -1,4 +1,4 @@
-import type { Envelope, Kategori, LikeResult, Narasi, POI, Rute } from './types'
+import type { Envelope, Kategori, LikeResult, Narasi, POI, Rute, WalkMatrix } from './types'
 import { getVisitorId } from '../utils/visitor'
 
 const BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1'
@@ -51,6 +51,9 @@ export const api = {
         origin ? `&origin=${origin.lat},${origin.lng}` : ''
       }`,
     ),
+
+  walkMatrix: (origin: { lat: number; lng: number }) =>
+    request<Envelope<WalkMatrix>>(`/rute/matrix?origin=${origin.lat},${origin.lng}`),
 
   like: (identifier: string, liked: boolean) =>
     request<Envelope<LikeResult>>(`/poi/${encodeURIComponent(identifier)}/like`, {

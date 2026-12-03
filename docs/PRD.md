@@ -4,7 +4,7 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 (disinkronkan 1 Desember 2026) |
+| Tanggal | 16 Agustus 2026 (disinkronkan 3 Desember 2026) |
 | Status | Implemented di branch `development` — menunggu deploy produksi & konten final UNSOED |
 
 ---
@@ -98,7 +98,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-MAP-006 | Sistem HARUS menampilkan polyline rute wisata di peta sesuai rute aktif | Must Have |
 | FR-MAP-007 | Sistem HARUS menampilkan jarak total dan sisa jarak rute wisata | Must Have |
 | FR-MAP-008 | Sistem HARUS menandai kunjungan dan menampilkan notifikasi "Anda tiba di …" saat pengguna berada di dalam polygon geofence POI (`content/boundaries/site-boundaries.geojson`). Tidak ada zona notifikasi terpisah; akurasi GPS harus ≤12 m dan posisi stabil ~2 detik | Should Have |
-| FR-MAP-009 | Sistem HARUS menampilkan bar progres rute: jumlah situs, situs berikutnya, sisa jarak/waktu, pill `n/total`, badge urutan pada pin, daftar situs berurutan dengan jarak tempuh, serta status "Selesai" saat semua situs terkunjungi | Should Have |
+| FR-MAP-009 | Sistem HARUS menampilkan bar progres rute: total jarak/waktu tetap di meta bar, pill `n/total`, badge urutan pada pin, daftar situs berurutan dengan **sisa jarak ke tiap situs** mengikuti rute dari posisi pengguna, serta status "Selesai" saat semua situs terkunjungi | Should Have |
 
 ### 5.3 Detail POI, Galeri, dan Audio Guide
 
@@ -150,6 +150,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-API-005 | Kecuali like (CR-001), backend TIDAK memerlukan endpoint tulis (create/update/delete) publik — data konten dikelola langsung di database oleh developer | Must Have |
 | FR-API-006 | Backend TIDAK memerlukan sistem autentikasi/login pada MVP ini | - |
 | FR-API-007 | Backend HARUS menyediakan endpoint read-only `GET /api/v1/rute?poi=...` (parameter opsional `origin=lat,lng` sebagai titik awal rute) untuk mengambil geometry rute walking dari OpenRouteService; API key tidak boleh dikirim ke frontend | Must Have |
+| FR-API-008 | Backend HARUS menyediakan endpoint read-only `GET /api/v1/rute/matrix?origin=lat,lng` yang mengembalikan jarak dan waktu jalan kaki ke setiap POI dari satu request ORS Matrix; bila ORS gagal, backend memakai haversine 4,5 km/jam dengan penanda sumber | Must Have |
 | FR-API-008 | Backend TIDAK menyediakan endpoint pencarian POI terdekat — nearest neighbor dihitung client-side | - |
 | FR-API-009 | Backend HARUS menyediakan `PUT /api/v1/poi/:identifier/like` (CR-001) dengan header `X-Visitor-Id` wajib; idempoten untuk visitor yang sama | Must Have |
 | FR-API-010 | Backend HARUS menyediakan `DELETE /api/v1/poi/:identifier/like` (CR-001) dengan header `X-Visitor-Id` wajib untuk membatalkan like | Must Have |
@@ -185,7 +186,7 @@ Karena tidak ada CMS pada MVP ini, pengelolaan konten dilakukan dengan cara beri
 | NFR-005 | Rate limiting diterapkan pada seluruh endpoint publik (terminologi global 60 req/menit; CR-001: like anonim dapat dimanipulasi dengan visitor baru — risiko diterima untuk MVP) |
 | NFR-006 | Security headers standar diterapkan pada seluruh response HTTP |
 | NFR-007 | Dependency (library) diperbarui secara berkala untuk mitigasi kerentanan keamanan |
-| NFR-008 | Kontrak API aktual: 7 path / 8 operasi (`GET /health` + 5 GET + `PUT`/`DELETE like`), 4 tabel database — rujuk `docs/openapi.yaml` dan `docs/db-schema.sql` |
+| NFR-008 | Kontrak API aktual: 8 path / 9 operasi (`GET /health` + 6 GET + `PUT`/`DELETE like`), 4 tabel database — rujuk `docs/openapi.yaml` dan `docs/db-schema.sql` |
 
 ## 8. Data yang Harus Disediakan Klien (UNSOED)
 

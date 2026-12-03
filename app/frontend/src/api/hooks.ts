@@ -31,6 +31,14 @@ export const useRute = (
     enabled: identifiers.length + (origin ? 1 : 0) >= 2,
   })
 
+export const useWalkMatrix = (origin?: { lat: number; lng: number }) =>
+  useQuery({
+    queryKey: ['walk-matrix', origin ? `${origin.lat},${origin.lng}` : ''],
+    queryFn: () => api.walkMatrix(origin as { lat: number; lng: number }),
+    enabled: Boolean(origin),
+    staleTime: 5 * 60 * 1000,
+  })
+
 export const useLike = () => {
   const queryClient = useQueryClient()
   return useMutation({

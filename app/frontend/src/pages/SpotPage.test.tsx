@@ -2,12 +2,16 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { useKategori, usePOI } from '../api/hooks'
+import { useKategori, usePOI, useWalkMatrix } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { I18nProvider } from '../i18n'
 import { SpotPage } from './SpotPage'
 
-vi.mock('../api/hooks', () => ({ usePOI: vi.fn(), useKategori: vi.fn() }))
+vi.mock('../api/hooks', () => ({
+  usePOI: vi.fn(),
+  useKategori: vi.fn(),
+  useWalkMatrix: vi.fn(),
+}))
 vi.mock('../hooks/useGeolocation', () => ({ useGeolocation: vi.fn() }))
 
 const kategori = [
@@ -54,6 +58,7 @@ beforeEach(() => {
     data: { data: kategori }, isPending: false, isError: false, error: null, refetch: vi.fn(),
   } as never)
   vi.mocked(useGeolocation).mockReturnValue({ retry: vi.fn() } as never)
+  vi.mocked(useWalkMatrix).mockReturnValue({ data: undefined } as never)
 })
 
 afterEach(() => {

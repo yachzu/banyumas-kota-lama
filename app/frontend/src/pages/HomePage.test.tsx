@@ -1,21 +1,114 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
-import { useKategori, usePOI } from '../api/hooks'
+import { useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { I18nProvider } from '../i18n'
 import { HomePage } from './HomePage'
 
-vi.mock('../api/hooks', () => ({ usePOI: vi.fn(), useKategori: vi.fn() }))
+vi.mock('../api/hooks', () => ({
+  usePOI: vi.fn(),
+  useKategori: vi.fn(),
+  useNarasi: vi.fn(),
+  useWalkMatrix: vi.fn(),
+}))
 vi.mock('../hooks/useGeolocation', () => ({ useGeolocation: vi.fn() }))
 vi.mock('../hooks/useVisited', () => ({ useVisited: vi.fn() }))
+
+describe('HomePage jarak dari matriks', () => {
+  const poi = {
+    id: 'sumur-mas',
+    identifier: 'sumur-mas',
+    nama: 'Sumur Mas',
+    kategori: { id: 1, nama: 'Kawasan Bersejarah' },
+    latitude: -7.5141785,
+    longitude: 109.2938199,
+    galeri_urls: [],
+    metadata: {},
+    like_count: 3,
+    liked_by_me: false,
+  }
+
+  const renderHome = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <I18nProvider>
+            <HomePage />
+          </I18nProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+  beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(useGeolocation).mockReturnValue({
+      lat: -7.521,
+      lng: 109.2945,
+      accuracy: 8,
+      retry: vi.fn(),
+    } as never)
+    vi.mocked(useVisited).mockReturnValue([] as never)
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: [poi] },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useKategori).mockReturnValue({
+      data: { data: [] },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useNarasi).mockReturnValue({ data: undefined } as never)
+  })
+
+  afterEach(() => {
+    cleanup()
+    localStorage.clear()
+  })
+
+  it('memakai jarak dan waktu ORS tanpa ≈', () => {
+    vi.mocked(useWalkMatrix).mockReturnValue({
+      data: {
+        data: {
+          pois: [{ identifier: 'sumur-mas', distance_m: 1500, duration_s: 720 }],
+          source: 'ors',
+        },
+      },
+    } as never)
+    renderHome()
+    expect(screen.getAllByText('1.50 km').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('12 mnt').length).toBeGreaterThan(0)
+  })
+
+  it('menandai ≈ saat matriks memakai fallback', () => {
+    vi.mocked(useWalkMatrix).mockReturnValue({
+      data: {
+        data: {
+          pois: [{ identifier: 'sumur-mas', distance_m: 1500, duration_s: 720 }],
+          source: 'straight',
+        },
+      },
+    } as never)
+    renderHome()
+    expect(screen.getAllByText('≈1.50 km').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('≈12 mnt').length).toBeGreaterThan(0)
+  })
+})
 
 describe('HomePage error state', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.mocked(useGeolocation).mockReturnValue({ retry: vi.fn() } as never)
     vi.mocked(useVisited).mockReturnValue([] as never)
+    vi.mocked(useWalkMatrix).mockReturnValue({ data: undefined } as never)
+    vi.mocked(useNarasi).mockReturnValue({ data: undefined } as never)
   })
 
   afterEach(() => {
@@ -34,11 +127,13 @@ describe('HomePage error state', () => {
     } as never)
 
     render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <I18nProvider>
+            <HomePage />
+          </I18nProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     )
 
     const card = screen.getByRole('alert')

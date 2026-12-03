@@ -24,7 +24,7 @@
 - Katalog POI (pencarian + filter kategori) dan progress kunjungan (lokal per perangkat)
 - Halaman Tentang: info aplikasi, panduan pengguna, cara kerja, kredit
 - Pilihan tema terang/gelap, tersimpan per perangkat
-- Backend REST API (Go `net/http`) — 7 path / 8 operasi (5 GET + `PUT`/`DELETE like` CR-001), tanpa autentikasi
+- Backend REST API (Go `net/http`) — 8 path / 9 operasi (6 GET + `PUT`/`DELETE like` CR-001), tanpa autentikasi
 - Database PostgreSQL — 4 tabel: `kategori`, `poi`, `narasi`, `poi_like`
 - Ikon UI memakai `lucide-react`; logo UNSOED memakai `unsoed.svg`
 
@@ -35,16 +35,16 @@
 | Dokumentasi (PRD, TTD, db-schema, openapi, roadmap) | ✅ Selesai & tersinkron |
 | Desain acuan FigCraft (13 layar + komponen + variable tema) | ✅ Selesai; UI final mengikuti penyesuaian, bukan frame 402×874 tetap |
 | Database schema & seed data (migrasi `0001`–`0003`) | ✅ Selesai |
-| Backend API (7 path / 8 operasi) | ✅ Selesai |
-| Backend: ORS `foot-walking` + fallback OSRM/garis lurus | ✅ Selesai |
+| Backend API (8 path / 9 operasi) | ✅ Selesai |
+| Backend: ORS `foot-walking` + fallback OSRM/garis lurus, ORS Matrix + haversine (CR-002) | ✅ Selesai |
 | Frontend: Onboarding (bahasa + izin GPS) | ✅ Selesai |
 | Frontend: Beranda (terdekat, progress kunjungan, kategori, rekomendasi, like) | ✅ Selesai |
-| Frontend: Peta (idle, search, bottom drawer, route bar single/multiple, badge urutan, sisa jarak, notifikasi "tiba", modal peringatan lokasi) | ✅ Selesai |
+| Frontend: Peta (idle, search, bottom drawer, route bar single/multiple dengan total tetap + sisa jarak per situs, badge urutan, metadata ORS Matrix, notifikasi "tiba", modal peringatan lokasi) | ✅ Selesai |
 | Frontend: Scan QR (izin, ditolak, kamera) | ✅ Selesai |
 | Frontend: Spot (katalog + pencarian + filter kategori) | ✅ Selesai |
 | Frontend: Detail Situs (narasi, galeri, audio guide) | ✅ Selesai |
 | Frontend: Tentang (panduan, cara kerja, bahasa, tema, preferensi rute) | ✅ Selesai |
-| Frontend: Rute Wisata (user → situs dan user → terdekat → terjauh; polyline dua lapis; sisa jarak; preferensi rute) | ✅ Selesai |
+| Frontend: Rute Wisata (user → situs dan user → terdekat → terjauh; polyline dua lapis; total statis; sisa jarak per situs; preferensi rute) | ✅ Selesai |
 | Frontend: i18n (4 bahasa) | ✅ Selesai |
 | Frontend: PWA manifest & service worker | ✅ Selesai |
 | Frontend: Lucide icons + Topography background | ✅ Selesai |
@@ -55,7 +55,7 @@
 | Deployment production (Cloudflare + Vercel) | ⏳ Menunggu kredensial & konfigurasi deploy |
 | E2E/Playwright | ⏳ Tidak ada di scope saat ini |
 
-Test saat ini: `go test ./...` (backend), `npm test` (124 test), `npm run lint`, `npm run build` (frontend) — hijau di `feat/map-states`, belum di-merge ke `development`.
+Test saat ini: `go test ./...` (backend), `npm test` (134 test), `npm run lint`, `npm run build` (frontend) — hijau di `feat/map-states`, belum di-merge ke `development`.
 
 ---
 
@@ -85,7 +85,7 @@ Fitur yang sengaja tidak masuk MVP dan akan dipertimbangkan berdasarkan kebutuha
 | Frontend | React 19 + TypeScript + Vite 8, PWA |
 | Peta | Leaflet + OpenStreetMap (gratis, ringan) |
 | Routing | OpenRouteService `foot-walking` via backend (`ORS_API_KEY`); OSRM → garis lurus sebagai fallback; nearest neighbor client-side |
-| Backend | Go 1.26.10 `net/http` standar, REST API read-only + like (CR-001), 7 path / 8 operasi |
+| Backend | Go 1.26.10 `net/http` standar, REST API read-only + like (CR-001) + matrix (CR-002), 8 path / 9 operasi |
 | Database | PostgreSQL 4 tabel: `kategori`, `poi`, `narasi`, `poi_like` |
 | Static assets | Deploy bersama frontend (tanpa object storage) |
 | Auth | Tidak ada (identitas like = `X-Visitor-Id` anonim) |

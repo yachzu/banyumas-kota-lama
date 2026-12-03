@@ -65,6 +65,28 @@ func TestWriteErrorEnvelope(t *testing.T) {
 	}
 }
 
+func TestGetWalkMatrixValidasi(t *testing.T) {
+	cases := []struct {
+		name  string
+		query string
+		code  int
+	}{
+		{"tanpa origin", "", http.StatusBadRequest},
+		{"origin bukan angka", "origin=abc,109.2", http.StatusBadRequest},
+		{"origin di luar rentang", "origin=-91,109.2", http.StatusBadRequest},
+		{"origin valid db nil", "origin=-7.521,109.294", http.StatusServiceUnavailable},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			GetWalkMatrix(nil)(rec, httptest.NewRequest(http.MethodGet, "/api/v1/rute/matrix?"+c.query, nil))
+			if rec.Code != c.code {
+				t.Fatalf("query %q: status = %d, want %d", c.query, rec.Code, c.code)
+			}
+		})
+	}
+}
+
 func TestGetRuteOriginValidasi(t *testing.T) {
 	var db *sql.DB // nil so a valid request stops at the 503 guard
 	cases := []struct {

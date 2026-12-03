@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useNarasi } from '../../api/hooks'
 import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
-import { formatDistance } from '../../utils/distance'
+import { formatDistance, walkMinutes } from '../../utils/distance'
 
 const SWIPE_CLOSE_PX = 80
 
@@ -13,6 +13,8 @@ export type RouteStatus = 'idle' | 'loading' | 'error' | 'ready'
 type Props = {
   poi: POI
   distanceM?: number
+  durationS?: number
+  estimate?: boolean
   closing?: boolean
   navigating?: boolean
   changeDestination?: boolean
@@ -27,6 +29,8 @@ type Props = {
 export function MapDrawer({
   poi,
   distanceM,
+  durationS,
+  estimate = false,
   closing = false,
   navigating = false,
   changeDestination = false,
@@ -162,14 +166,22 @@ export function MapDrawer({
               {poi.nama}
             </h2>
             <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
-              <span className="flex items-center gap-[5px]">
+              <span
+                className="flex items-center gap-[5px]"
+                title={estimate ? t('home.walkEstimate') : undefined}
+              >
                 <RouteArrowRight size={16} aria-hidden="true" />
-                {distanceM !== undefined ? formatDistance(distanceM) : '- km'}
-              </span>
-              <span className="flex items-center gap-[5px]">
-                <Timer size={16} aria-hidden="true" />
                 {distanceM !== undefined
-                  ? t('map.minutes', { n: Math.max(1, Math.round(distanceM / 1.25 / 60)) })
+                  ? `${estimate ? '≈' : ''}${formatDistance(distanceM)}`
+                  : '- km'}
+              </span>
+              <span
+                className="flex items-center gap-[5px]"
+                title={estimate ? t('home.walkEstimate') : undefined}
+              >
+                <Timer size={16} aria-hidden="true" />
+                {durationS !== undefined
+                  ? `${estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(durationS) })}`
                   : '-'}
               </span>
             </div>

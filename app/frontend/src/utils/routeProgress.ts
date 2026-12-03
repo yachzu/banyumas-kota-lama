@@ -1,37 +1,16 @@
 import { distanceMeters } from './distance'
 
-const WALKING_MPS = 1.25 // 4.5 km/h, same as the backend fallback
-
-// Distance left on an active route: from the vertex closest to the visitor to
-// the last stop. Without a position the whole route counts as remaining.
-export function remainingRoute(
-  coords: [number, number][],
-  user?: { lat: number; lng: number },
-) {
-  if (coords.length < 2) return { distanceM: 0, durationS: 0 }
-
-  let start = 0
-  if (user) {
-    let best = Infinity
-    coords.forEach(([lat, lng], index) => {
-      const distance = distanceMeters(user.lat, user.lng, lat, lng)
-      if (distance < best) {
-        best = distance
-        start = index
-      }
-    })
-  }
-
-  let distanceM = 0
-  for (let i = start + 1; i < coords.length; i++) {
-    distanceM += distanceMeters(
-      coords[i - 1][0],
-      coords[i - 1][1],
-      coords[i][0],
-      coords[i][1],
-    )
-  }
-  return { distanceM, durationS: distanceM / WALKING_MPS }
+function nearestIndex(coords: [number, number][], target: { lat: number; lng: number }) {
+  let best = Infinity
+  let index = 0
+  coords.forEach(([lat, lng], i) => {
+    const distance = distanceMeters(target.lat, target.lng, lat, lng)
+    if (distance < best) {
+      best = distance
+      index = i
+    }
+  })
+  return index
 }
 
 export function cumulativeDistances(coords: [number, number][]) {
@@ -47,24 +26,19 @@ export function cumulativeDistances(coords: [number, number][]) {
   return out
 }
 
-// Travel distance from the route start to each stop, taking the polyline
-// vertex closest to that stop.
-export function distancesToStops(
+// Remaining distance from the visitor to each stop, following the route
+// polyline. Stops already passed report zero. Without a visitor position the
+// whole route from its start counts.
+export function remainingDistancesToStops(
   coords: [number, number][],
   stops: { latitude: number; longitude: number }[],
+  user?: { lat: number; lng: number },
 ) {
   if (coords.length < 2) return stops.map(() => 0)
   const cumulative = cumulativeDistances(coords)
+  const start = user ? cumulative[nearestIndex(coords, user)] : 0
   return stops.map((stop) => {
-    let best = Infinity
-    let index = 0
-    coords.forEach(([lat, lng], i) => {
-      const distance = distanceMeters(stop.latitude, stop.longitude, lat, lng)
-      if (distance < best) {
-        best = distance
-        index = i
-      }
-    })
-    return cumulative[index]
+    const index = nearestIndex(coords, { lat: stop.latitude, lng: stop.longitude })
+    return Math.max(0, cumulative[index] - start)
   })
 }

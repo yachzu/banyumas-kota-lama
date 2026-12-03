@@ -7,10 +7,11 @@ info:
     `PUT`/`DELETE /api/v1/poi/{identifier}/like` memakai header `X-Visitor-Id`.
     Tidak ada autentikasi/akun pengguna (FR-API-006). Response daftar dan detail
     POI, kategori, dan rute mengikuti envelope `{data, meta}`; response narasi
-    mengembalikan objek Narasi langsung. Selain `/health`, tersedia 6 path API
-    (8 operasi: 5 GET + PUT/DELETE like) tanpa path tambahan. Urutan POI
-    (nearest neighbor) dihitung client-side; backend hanya mengambil geometry
-    rute walking dari OpenRouteService (fallback OSRM → garis lurus).
+    mengembalikan objek Narasi langsung. Selain `/health`, tersedia 7 path API
+    (8 operasi: 6 GET + PUT/DELETE like); total 8 path / 9 operasi. Urutan POI
+    (nearest neighbor) dihitung client-side; backend mengambil geometry rute
+    walking (directions) dan metadata jarak/waktu per situs (matrix) dari
+    OpenRouteService, dengan fallback OSRM/garis lurus dan haversine.
     Menyesuaikan domain institusi jika tersedia (DEPLOY-005).
   version: "1.0.0-mvp"
 
@@ -321,6 +322,60 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /api/v1/rute/matrix:
+    get:
+      tags: [rute]
+      summary: Jarak dan waktu jalan kaki dari origin ke setiap POI
+      description: >
+        Satu request ORS Matrix (`foot-walking`) menghitung jarak dan durasi dari
+        `origin` ke seluruh POI. Dipakai card, drawer, dan header kategori agar
+        angka konsisten tanpa N+1 request. Bila ORS gagal (tanpa key, timeout,
+        non-200, atau sel matriks kosong), backend menghitung haversine 4,5 km/jam
+        dan mengembalikan `source: "straight"`; frontend menandai nilai fallback
+        dengan `≈`. Hasil ORS di-cache 1 jam; fallback tidak di-cache.
+      parameters:
+        - name: origin
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Posisi pengguna `lat,lng` (mis. `-7.521,109.2945`).
+      responses:
+        "200":
+          description: Matriks satu baris dalam envelope {data, meta}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/WalkMatrix"
+                  meta:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        description: Jumlah POI pada response.
+        "400":
+          description: Parameter origin tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Gagal membaca POI dari database
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Database tidak tersedia
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
 components:
   schemas:
     Kategori:
@@ -402,7 +457,7 @@ components:
         duration_s:
           type: number
           format: double
-          description: Estimasi durasi jalan kaki dalam detik (selalu 4,5 km/jam).
+          description: Durasi jalan kaki dalam detik dari ORS; fallback OSRM/garis lurus dihitung ulang 4,5 km/jam.
         source:
           type: string
           enum: [ors, osrm, straight]
@@ -410,6 +465,35 @@ components:
         fallback:
           type: boolean
           description: true bila `source` bukan `ors` (rute perkiraan).
+
+    WalkEntry:
+      type: object
+      required: [identifier, distance_m, duration_s]
+      properties:
+        identifier:
+          type: string
+          example: sumur-mas
+        distance_m:
+          type: number
+          format: double
+          description: Jarak jalan kaki dari origin ke POI ini dalam meter.
+        duration_s:
+          type: number
+          format: double
+          description: Durasi jalan kaki dari origin ke POI ini dalam detik.
+
+    WalkMatrix:
+      type: object
+      required: [pois, source]
+      properties:
+        pois:
+          type: array
+          items:
+            $ref: "#/components/schemas/WalkEntry"
+        source:
+          type: string
+          enum: [ors, straight]
+          description: ors = ORS Matrix; straight = fallback haversine 4,5 km/jam.
 
     LineString:
       type: object

@@ -3,8 +3,9 @@
 PWA yang menampilkan informasi toponimi/sejarah Kota Lama Banyumas kepada
 wisatawan, diakses melalui kode QR fisik. Fitur: peta Leaflet + OpenStreetMap,
 narasi dan audio guide 4 bahasa (`id`, `en`, `cn`, `jp`), rute jalan kaki dari
-posisi pengguna via OpenRouteService dengan fallback, route bar single/multiple
-dengan progres kunjungan, scanner QR, geofence kunjungan, like anonim per
+posisi pengguna via OpenRouteService dengan fallback, metadata jarak/waktu per
+situs dari ORS Matrix, route bar single/multiple dengan progres kunjungan,
+scanner QR, geofence kunjungan, like anonim per
 perangkat (CR-001), sapaan berbasis terbit/terbenam matahari, preferensi rute di
 Tentang, dan state loading/error pada Beranda.
 
@@ -30,8 +31,9 @@ app/
 │   │   ├── middleware/         # CORS, rate limit, security headers, recovery
 │   │   ├── models/             # struct response
 │   │   ├── repositories/       # query SQL
-│   │   ├── route/              # ORS → OSRM → garis lurus
-│   │   └── server/             # ServeMux + 7 path
+│   │   ├── route/              # ORS directions → OSRM → garis lurus
+│   │   ├── matrix/             # ORS matrix → haversine (jarak per situs)
+│   │   └── server/             # ServeMux + 8 path
 │   └── migrations/             # 0001 schema, 0002 seed, 0003 poi_like, embed.go
 └── frontend/                   # React 19 + Vite 8 + TypeScript PWA
     ├── src/
@@ -102,9 +104,10 @@ cd app/frontend && npm test && npm run lint && npm run build
 
 ## Kontrak API
 
-7 path / 8 operasi: `GET /health`; `GET /api/v1/poi`;
+8 path / 9 operasi: `GET /health`; `GET /api/v1/poi`;
 `GET /api/v1/poi/:identifier`; `GET /api/v1/poi/:identifier/narasi?lang=`;
 `GET /api/v1/kategori`; `GET /api/v1/rute?poi=...&origin=lat,lng` (origin opsional);
+`GET /api/v1/rute/matrix?origin=lat,lng` (CR-002, jarak per situs);
 `PUT`/`DELETE /api/v1/poi/:identifier/like` (CR-001, header `X-Visitor-Id`).
 Spesifikasi lengkap ada di `docs/openapi.yaml`.
 

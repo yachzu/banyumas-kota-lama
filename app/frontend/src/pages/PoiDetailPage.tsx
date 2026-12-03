@@ -1,11 +1,12 @@
 import { useRef, useState, type ComponentType } from 'react'
 import { ArrowLeft, Heart, Image as ImageIcon, List, MapPin } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useLike, useNarasi, usePOIDetail } from '../api/hooks'
+import { useLike, useNarasi, usePOIDetail, useWalkMatrix } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useRoutePreference } from '../hooks/useRoutePreference'
 import { BottomNav } from '../components/BottomNav'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
+import { distanceMeters, formatDistance, WALKING_MPS, walkMinutes } from '../utils/distance'
 import { markVisited } from '../utils/visits'
 
 type Tab = 'narration' | 'gallery' | 'other'
@@ -129,8 +130,28 @@ export function PoiDetailPage() {
   const like = useLike()
   const geo = useGeolocation()
   const { routeApp } = useRoutePreference()
+  const origin =
+    geo.lat !== undefined && geo.lng !== undefined
+      ? { lat: geo.lat, lng: geo.lng }
+      : undefined
+  const walkQuery = useWalkMatrix(origin)
 
   const poi = poiQuery?.data
+  const walkHit = (walkQuery.data?.data.pois || []).find(
+    (entry) => entry.identifier === poi?.identifier,
+  )
+  const walk: { distanceM?: number; durationS?: number; estimate?: boolean } = (() => {
+    if (!poi || !origin) return {}
+    if (walkHit) {
+      return {
+        distanceM: walkHit.distance_m,
+        durationS: walkHit.duration_s,
+        estimate: walkQuery.data?.data.source !== 'ors',
+      }
+    }
+    const distance = distanceMeters(origin.lat, origin.lng, poi.latitude, poi.longitude)
+    return { distanceM: distance, durationS: distance / WALKING_MPS, estimate: true }
+  })()
   const externalRoute = routeApp === 'external' || Boolean(geo.error)
   const openRoute = () => {
     if (!poi) return
@@ -185,10 +206,21 @@ export function PoiDetailPage() {
             <div className="px-5 pt-5">
               <p className="text-sm font-medium text-ink">{poi.kategori.nama}</p>
               <h1 className="mt-[3px] font-heading text-lg font-medium leading-[22px] text-ink">{poi.nama}</h1>
-              <div className="mt-1 flex gap-3 text-xs font-medium text-ink">
-                <span>5,2 km</span>
-                <span>11 m</span>
-              </div>
+              {walk.distanceM !== undefined && walk.durationS !== undefined && (
+                <div
+                  className="mt-1 flex gap-3 text-xs font-medium text-ink"
+                  title={walk.estimate ? t('home.walkEstimate') : undefined}
+                >
+                  <span>
+                    {walk.estimate ? '≈' : ''}
+                    {formatDistance(walk.distanceM)}
+                  </span>
+                  <span>
+                    {walk.estimate ? '≈' : ''}
+                    {t('map.minutes', { n: walkMinutes(walk.durationS) })}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>

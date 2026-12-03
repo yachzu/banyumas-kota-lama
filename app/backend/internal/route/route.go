@@ -19,7 +19,7 @@ import (
 
 const orsURL = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson"
 const defaultOSRM = "https://router.project-osrm.org"
-const walkingSpeed = 1.25 // meters per second (~4.5 km/h)
+const WalkingSpeed = 1.25 // meters per second (~4.5 km/h)
 
 type cached struct {
 	route   models.Rute
@@ -180,7 +180,7 @@ func fromOSRM(ctx context.Context, coords [][]float64) (models.Rute, error) {
 	return models.Rute{
 		Geometry:  models.LineString{Type: "LineString", Coordinates: r.Geometry.Coordinates},
 		DistanceM: r.Distance,
-		DurationS: r.Distance / walkingSpeed,
+		DurationS: r.Distance / WalkingSpeed,
 		Source:    "osrm",
 		Fallback:  true,
 	}, nil
@@ -196,7 +196,7 @@ func straight(coords [][]float64) models.Rute {
 	return models.Rute{
 		Geometry:  models.LineString{Type: "LineString", Coordinates: [][]float64{{points[0].Lng, points[0].Lat}, {points[len(points)-1].Lng, points[len(points)-1].Lat}}},
 		DistanceM: distance,
-		DurationS: distance / walkingSpeed,
+		DurationS: distance / WalkingSpeed,
 		Source:    "straight",
 		Fallback:  true,
 	}
@@ -212,6 +212,11 @@ func toLatLng(coords [][]float64) []float64Pair {
 		}
 	}
 	return out
+}
+
+// Haversine returns the great-circle distance in meters between two points.
+func Haversine(lat1, lng1, lat2, lng2 float64) float64 {
+	return haversine(lat1, lng1, lat2, lng2)
 }
 
 func haversine(lat1, lng1, lat2, lng2 float64) float64 {

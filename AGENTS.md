@@ -4,7 +4,7 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 1 Desember 2026 (terakhir disinkronkan dengan kode) |
+| Tanggal | 3 Desember 2026 (terakhir disinkronkan dengan kode) |
 | Tujuan | Konteks wajib dibaca AI agent sebelum membantu development |
 | Status | MVP terimplementasi di branch `development`; menunggu deploy produksi & konten final UNSOED |
 
@@ -34,7 +34,7 @@
 | K-STACK-008 | Hosting Backend | Vercel (fungsi Go serverless) — **hybrid**: jalur VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
 | K-STACK-009 | Autentikasi | Tidak ada di MVP |
 | K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, cn, jp |
-| K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Rute dimulai dari `origin` (posisi pengguna) bila dikirim, jika tidak dari POI pertama. Nearest neighbor tetap client-side |
+| K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Rute dimulai dari `origin` (posisi pengguna) bila dikirim, jika tidak dari POI pertama. Metadata jarak/waktu per situs memakai ORS Matrix (satu request untuk semua POI; fallback haversine). Nearest neighbor tetap client-side |
 | K-STACK-012 | Styling | Tailwind v4 dengan CSS custom properties sebagai token desain |
 | K-STACK-013 | Data fetching | TanStack Query (cache per bahasa, retry, refetch) |
 
@@ -51,6 +51,7 @@
 | K-DEC-007 | Backend read-only — dikecualikan oleh **CR-001** (disetujui 2026-11-30): `PUT`/`DELETE /api/v1/poi/:identifier/like` + field `like_count`/`liked_by_me`. Endpoint lain tetap GET saja |
 | K-DEC-008 | Docker opsional, bukan wajib |
 | K-DEC-009 | Fitur Rute Wisata (polyline + jarak realtime) adalah bagian scope MVP — urutan POI (nearest neighbor) dihitung client-side, geometry rute walking diambil backend dari OpenRouteService |
+| K-DEC-010 | **CR-002** (disetujui 2026-12-03): endpoint read-only `GET /api/v1/rute/matrix?origin=lat,lng` menambah 1 path/1 operasi (total 8 path / 9 operasi) untuk metadata jarak/waktu per situs dari ORS Matrix. Tidak menambah tabel, auth, atau dependency |
 
 > **Ekspansi masa depan (belum dibangun):** CMS, auth, dan admin dashboard adalah
 > kemungkinan pengembangan setelah MVP — TIDAK ditolak permanen. Butuh Change
@@ -83,14 +84,18 @@ Sumber kebenaran DDL: `app/backend/migrations/0001`–`0003`, pendamping `docs/d
 | `/api/v1/poi/:identifier/narasi?lang=` | GET | Tidak perlu |
 | `/api/v1/kategori` | GET | Tidak perlu |
 | `/api/v1/rute?poi=...&origin=lat,lng` | GET | Tidak perlu |
+| `/api/v1/rute/matrix?origin=lat,lng` | GET | Tidak perlu |
 | `/api/v1/poi/:identifier/like` | PUT, DELETE | `X-Visitor-Id` wajib (CR-001) |
 
-7 path / 8 operasi. Tidak ada endpoint lain. Tidak ada header Authorization di MVP.
+8 path / 9 operasi. Tidak ada endpoint lain. Tidak ada header Authorization di MVP.
 Endpoint rute menerima 2–10 identifier POI, atau 1–10 bila parameter opsional
 `origin=lat,lng` (posisi pengguna) dikirim. Geometry diambil backend dari
-OpenRouteService dengan `ORS_API_KEY` (fallback OSRM → garis lurus). Urutan POI
-(nearest neighbor) tetap dihitung client-side. Semua response memakai envelope
-`{data, meta}` kecuali narasi; error memakai `{"message":"..."}`.
+OpenRouteService dengan `ORS_API_KEY` (fallback OSRM → garis lurus). Endpoint
+matrix (CR-002) mengembalikan jarak/waktu jalan kaki `origin → setiap POI` dari
+satu request ORS Matrix; bila ORS gagal, backend memakai haversine 4,5 km/jam
+dan menandai `source: "straight"`. Urutan POI (nearest neighbor) tetap dihitung
+client-side. Semua response memakai envelope `{data, meta}` kecuali narasi;
+error memakai `{"message":"..."}`.
 
 Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 `/assets/audio/<identifier>/<kode>-<identifier>.mp3` atau `.m4a`.

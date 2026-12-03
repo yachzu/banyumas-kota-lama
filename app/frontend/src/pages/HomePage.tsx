@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPin, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
+import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { useKategori, useNarasi, usePOI } from '../api/hooks'
+import { useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
+import { api } from '../api/client'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { SportShoeIcon } from '../components/icons/SportShoeIcon'
@@ -10,25 +12,36 @@ import { useGreeting } from '../hooks/useGreeting'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
-import { distanceMeters, formatDistance, nearestPOIs } from '../utils/distance'
+import { distanceMeters, formatDistance, nearestPOIs, WALKING_MPS, walkMinutes } from '../utils/distance'
 import { progressPhases, routeEstimate, topPopular } from '../utils/home'
 
-function Meta({ poi, distanceM, showLikes = true, showDistance = true }: { poi: POI; distanceM: number; showLikes?: boolean; showDistance?: boolean }) {
+type WalkMetric = { distanceM?: number; durationS?: number; estimate?: boolean }
+
+function MetricValue({ metric }: { metric: WalkMetric }) {
   const { t } = useI18n()
+  const title = metric.estimate ? t('home.walkEstimate') : undefined
+  return (
+    <>
+      <span className="flex items-center gap-[5px]" title={title}>
+        <RouteIcon size={16} aria-hidden="true" />
+        {metric.distanceM !== undefined
+          ? `${metric.estimate ? '≈' : ''}${formatDistance(metric.distanceM)}`
+          : '- km'}
+      </span>
+      <span className="flex items-center gap-[5px]" title={title}>
+        <Timer size={16} aria-hidden="true" />
+        {metric.durationS !== undefined
+          ? `${metric.estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(metric.durationS) })}`
+          : '-'}
+      </span>
+    </>
+  )
+}
+
+function Meta({ poi, metric, showLikes = true, showDistance = true }: { poi: POI; metric: WalkMetric; showLikes?: boolean; showDistance?: boolean }) {
   return (
     <div className="flex items-center gap-[5px] text-xs font-medium text-muted">
-      {showDistance && (
-        <span className="flex items-center gap-[5px]">
-          <RouteIcon size={16} aria-hidden="true" />
-          {formatDistance(distanceM)}
-        </span>
-      )}
-      {showDistance && (
-        <span className="flex items-center gap-[5px]" title={t('home.walkEstimate')}>
-          <Timer size={16} aria-hidden="true" />
-          {Math.max(1, Math.round(distanceM / 1.25 / 60))} m
-        </span>
-      )}
+      {showDistance && <MetricValue metric={metric} />}
       {showLikes && (
         <span className="flex items-center gap-[5px] text-ink">
           <Heart size={16} aria-hidden="true" />
@@ -156,13 +169,13 @@ function ErrorCard({ kind, onRetry }: { kind: 'network' | 'server' | 'generic'; 
 
 function RecommendedCard({
   poi,
-  distanceM,
+  metric,
   mapTo,
   snapClass,
   delayMs,
 }: {
   poi: POI
-  distanceM: number
+  metric: WalkMetric
   mapTo: string
   snapClass: string
   delayMs: number
@@ -188,7 +201,7 @@ function RecommendedCard({
         <h3 className="truncate font-heading text-base font-medium text-ink">{poi.nama}</h3>
         <div className="flex items-center justify-between gap-[10px]">
           <p className="font-heading text-sm font-medium text-ink">{poi.kategori.nama}</p>
-          <Meta poi={poi} distanceM={distanceM} showLikes={false} />
+          <Meta poi={poi} metric={metric} showLikes={false} />
         </div>
         {isPending ? (
           <div className="flex flex-col gap-[5px]" aria-hidden="true">
@@ -266,10 +279,25 @@ export function HomePage() {
   const visitedCount = Math.min(visited.length, pois.length)
   const total = pois.length
   const hasGeo = geo.lat !== undefined && geo.lng !== undefined
-  const distanceFor = (poi: POI) =>
-    hasGeo
-      ? distanceMeters(geo.lat!, geo.lng!, poi.latitude, poi.longitude)
-      : distanceMeters(-7.521, 109.2945, poi.latitude, poi.longitude)
+  const origin = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
+  const walkQuery = useWalkMatrix(origin)
+  const walkById = useMemo(
+    () => new Map((walkQuery.data?.data.pois || []).map((entry) => [entry.identifier, entry])),
+    [walkQuery.data],
+  )
+  const metricFor = (poi: POI): WalkMetric => {
+    if (!origin) return {}
+    const hit = walkById.get(poi.identifier)
+    if (hit) {
+      return {
+        distanceM: hit.distance_m,
+        durationS: hit.duration_s,
+        estimate: walkQuery.data?.data.source !== 'ors',
+      }
+    }
+    const distance = distanceMeters(origin.lat, origin.lng, poi.latitude, poi.longitude)
+    return { distanceM: distance, durationS: distance / WALKING_MPS, estimate: true }
+  }
   const byName = (a: POI, b: POI) => a.nama.localeCompare(b.nama, 'id')
   const ordered = hasGeo ? nearestPOIs(pois, geo.lat!, geo.lng!) : [...pois].sort(byName)
   const nearby = ordered.slice(0, 3)
@@ -313,8 +341,22 @@ export function HomePage() {
       kategori,
       pois: sorted,
       // Nearest-first from the visitor; alphabetical only without a GPS fix.
-      estimate: routeEstimate(sorted),
+      estimate: routeEstimate(sorted, origin),
     }
+  })
+
+  // One route request per category card, sharing the map's query key so the
+  // header and the route bar use exactly the same numbers.
+  const routeQueries = useQueries({
+    queries: routes.map(({ pois: items }) => {
+      const ids = items.map((poi) => poi.identifier)
+      return {
+        queryKey: ['rute', ids.join(','), origin ? `${origin.lat},${origin.lng}` : ''],
+        queryFn: () => api.rute(ids, origin),
+        enabled: Boolean(origin) && ids.length >= 2,
+        staleTime: 5 * 60 * 1000,
+      }
+    }),
   })
 
   return (
@@ -453,15 +495,7 @@ export function HomePage() {
           <SectionHeader title={t('home.nearby')} action={t('home.seeAll')} />
           <div className="flex flex-col gap-[12px] px-[15px]">
             {nearby.map((poi) => (
-              <PoiCard
-                key={poi.identifier}
-                poi={poi}
-                distance={
-                  hasGeo
-                    ? distanceMeters(geo.lat!, geo.lng!, poi.latitude, poi.longitude)
-                    : undefined
-                }
-              />
+              <PoiCard key={poi.identifier} poi={poi} {...metricFor(poi)} />
             ))}
             {!pois.length && <p className="text-sm text-muted">{t('home.empty')}</p>}
           </div>
@@ -473,6 +507,20 @@ export function HomePage() {
             {routes.map(({ kategori, pois: items, estimate }, index) => {
               const shown = items.slice(0, 5)
               const done = shown.filter((poi) => visited.includes(poi.identifier)).length
+              const route = routeQueries[index]?.data?.data
+              const headerMetric: WalkMetric = route
+                ? {
+                    distanceM: route.distance_m,
+                    durationS: route.duration_s,
+                    estimate: route.fallback,
+                  }
+                : origin
+                  ? {
+                      distanceM: estimate.distanceM,
+                      durationS: estimate.durationS,
+                      estimate: true,
+                    }
+                  : {}
               return (
                 <div
                   key={kategori.id}
@@ -484,14 +532,7 @@ export function HomePage() {
                     <div>
                       <p className="font-heading text-base font-medium text-ink">{kategori.nama}</p>
                       <div className="mt-[10px] flex items-center gap-[5px] font-heading text-xs font-medium text-ink">
-                        <span className="flex items-center gap-[5px]">
-                          <RouteIcon size={16} aria-hidden="true" />
-                          {formatDistance(estimate.distanceM)}
-                        </span>
-                        <span className="flex items-center gap-[5px]" title={t('home.walkEstimate')}>
-                          <Timer size={16} aria-hidden="true" />
-                          {Math.max(1, Math.round(estimate.durationS / 60))} m
-                        </span>
+                        <MetricValue metric={headerMetric} />
                         <span className="flex items-center gap-[5px]">
                           <MapPin size={16} aria-hidden="true" />
                           {items.length} {t('spot.count')}
@@ -499,34 +540,37 @@ export function HomePage() {
                       </div>
                     </div>
                     <Link
-                      to={`/map?poi=${estimate.identifiers.join(',')}`}
+                      to={`/map?poi=${estimate.identifiers.join(',')}${
+                        origin ? `&origin=${origin.lat},${origin.lng}` : ''
+                      }`}
                       className="flex h-[34px] items-center rounded-[50px] border border-line bg-accent-soft px-[15px] font-heading text-sm font-medium text-ink"
                     >
                       {t('home.startRoute')}
                     </Link>
                   </div>
                   <div className="flex flex-col gap-[2px] bg-[#D8DFDC]/50">
-                    {shown.map((poi, index) => (
-                      <Link
-                        key={poi.identifier}
-                        to={`/poi/${poi.identifier}`}
-                        className="flex h-[44px] items-center gap-[10px] bg-white px-[10px]"
-                      >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft font-heading text-sm font-medium text-ink">
-                          {index + 1}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium text-ink">
-                          {poi.nama}
-                        </span>
-                        <span className="shrink-0 font-heading text-xs font-medium text-muted">
-                          {hasGeo
-                            ? formatDistance(
-                                distanceMeters(geo.lat!, geo.lng!, poi.latitude, poi.longitude),
-                              )
-                            : '- km'}
-                        </span>
-                      </Link>
-                    ))}
+                    {shown.map((poi, index) => {
+                      const rowMetric = metricFor(poi)
+                      return (
+                        <Link
+                          key={poi.identifier}
+                          to={`/poi/${poi.identifier}`}
+                          className="flex h-[44px] items-center gap-[10px] bg-white px-[10px]"
+                        >
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft font-heading text-sm font-medium text-ink">
+                            {index + 1}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium text-ink">
+                            {poi.nama}
+                          </span>
+                          <span className="shrink-0 font-heading text-xs font-medium text-muted">
+                            {rowMetric.distanceM !== undefined
+                              ? `${rowMetric.estimate ? '≈' : ''}${formatDistance(rowMetric.distanceM)}`
+                              : '- km'}
+                          </span>
+                        </Link>
+                      )
+                    })}
                     <div className="flex min-h-[37px] items-center justify-between bg-white px-[10px] py-[10px]">
                       {items.length > shown.length && (
                         <Link
@@ -555,7 +599,7 @@ export function HomePage() {
               <RecommendedCard
                 key={poi.identifier}
                 poi={poi}
-                distanceM={distanceFor(poi)}
+                metric={metricFor(poi)}
                 mapTo={`/map?poi=${poi.identifier}`}
                 snapClass={
                   index === 0
@@ -603,7 +647,7 @@ export function HomePage() {
                   >
                     <div className="flex items-center justify-between gap-[10px]">
                       <span className="font-heading text-sm font-medium text-ink">{poi.kategori.nama}</span>
-                      <Meta poi={poi} distanceM={distanceFor(poi)} showDistance={false} />
+                      <Meta poi={poi} metric={metricFor(poi)} showDistance={false} />
                     </div>
                     <h3 className="line-clamp-2 font-heading text-[20px] font-medium leading-[27px] text-ink">
                       {poi.nama}

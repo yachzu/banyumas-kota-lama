@@ -1,5 +1,8 @@
 import type { POI } from '../api/types'
 
+// Walking speed used whenever ORS data is unavailable, matching the backend fallback.
+export const WALKING_MPS = 1.25
+
 export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number) {
   const R = 6371000
   const rad = (degrees: number) => (degrees * Math.PI) / 180
@@ -21,4 +24,8 @@ export function nearestPOIs(pois: POI[], lat: number, lng: number) {
 
 export function formatDistance(meters: number) {
   return `${(meters / 1000).toFixed(2)} km`
+}
+
+export function walkMinutes(seconds: number) {
+  return Math.max(1, Math.round(seconds / 60))
 }

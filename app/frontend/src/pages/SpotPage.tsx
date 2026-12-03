@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OctagonAlert, Search, ServerCrash, WifiOff, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { useKategori, usePOI } from '../api/hooks'
+import { useKategori, usePOI, useWalkMatrix } from '../api/hooks'
+import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { PoiCard } from '../components/PoiCard'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
-import { distanceMeters, nearestPOIs } from '../utils/distance'
+import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
 
 function SpotSkeleton() {
   return (
@@ -71,6 +72,25 @@ export function SpotPage() {
   const { t } = useI18n()
   const geo = useGeolocation()
   const hasGeo = geo.lat !== undefined && geo.lng !== undefined
+  const origin = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
+  const walkQuery = useWalkMatrix(origin)
+  const walkById = useMemo(
+    () => new Map((walkQuery.data?.data.pois || []).map((entry) => [entry.identifier, entry])),
+    [walkQuery.data],
+  )
+  const metricFor = (poi: POI) => {
+    if (!origin) return {}
+    const hit = walkById.get(poi.identifier)
+    if (hit) {
+      return {
+        distanceM: hit.distance_m,
+        durationS: hit.duration_s,
+        estimate: walkQuery.data?.data.source !== 'ors',
+      }
+    }
+    const distance = distanceMeters(origin.lat, origin.lng, poi.latitude, poi.longitude)
+    return { distanceM: distance, durationS: distance / WALKING_MPS, estimate: true }
+  }
   const [query, setQuery] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
   const param = Number(searchParams.get('kategori'))
@@ -226,15 +246,7 @@ export function SpotPage() {
         ) : (
           <div className="flex flex-col gap-[12px] px-[15px] py-[15px]">
             {pois.map((poi) => (
-              <PoiCard
-                key={poi.identifier}
-                poi={poi}
-                distance={
-                  hasGeo
-                    ? distanceMeters(geo.lat!, geo.lng!, poi.latitude, poi.longitude)
-                    : undefined
-                }
-              />
+              <PoiCard key={poi.identifier} poi={poi} {...metricFor(poi)} />
             ))}
             {!pois.length && <p className="text-sm text-muted">{t('home.empty')}</p>}
           </div>

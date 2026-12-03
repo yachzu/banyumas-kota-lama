@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/xos/banyumas-kota-tua/internal/matrix"
 	"github.com/xos/banyumas-kota-tua/internal/repositories"
 	"github.com/xos/banyumas-kota-tua/internal/route"
 )
@@ -161,6 +162,30 @@ func ListKategori(db *sql.DB) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, envelope(kategori, len(kategori)))
+	}
+}
+
+// GetWalkMatrix handles GET /api/v1/rute/matrix?origin=lat,lng.
+func GetWalkMatrix(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		origin, err := parseOrigin(r.URL.Query().Get("origin"))
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "parameter origin tidak valid")
+			return
+		}
+		if origin == nil {
+			writeError(w, http.StatusBadRequest, "parameter origin wajib diisi")
+			return
+		}
+		if !guard(w, db) {
+			return
+		}
+		result, err := matrix.Build(r.Context(), db, origin)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "matriks tidak tersedia")
+			return
+		}
+		writeJSON(w, http.StatusOK, envelope(result, len(result.POIs)))
 	}
 }
 

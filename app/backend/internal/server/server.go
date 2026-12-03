@@ -23,5 +23,6 @@ func New(db *sql.DB) http.Handler {
 	mux.HandleFunc("DELETE /api/v1/poi/{identifier}/like", handlers.SetLike(db))
 	mux.HandleFunc("GET /api/v1/kategori", handlers.ListKategori(db))
 	mux.HandleFunc("GET /api/v1/rute", handlers.GetRute(db))
+	mux.HandleFunc("GET /api/v1/rute/matrix", handlers.GetWalkMatrix(db))
 	return middleware.Wrap(mux)
 }

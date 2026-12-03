@@ -51,4 +51,14 @@ describe('routeEstimate', () => {
     expect(result.distanceM).toBeCloseTo(expected, 6)
     expect(result.durationS).toBeCloseTo(expected / 1.25, 6)
   })
+
+  it('menambahkan kaki origin ke situs pertama', () => {
+    const list = [poi('a', 0, -7.5, 109.2), poi('b', 0, -7.51, 109.21)]
+    const origin = { lat: -7.49, lng: 109.19 }
+    const firstLeg = distanceMeters(origin.lat, origin.lng, -7.5, 109.2)
+    const between = distanceMeters(-7.5, 109.2, -7.51, 109.21)
+    const result = routeEstimate(list, origin)
+    expect(result.distanceM).toBeCloseTo(firstLeg + between, 6)
+    expect(result.durationS).toBeCloseTo((firstLeg + between) / 1.25, 6)
+  })
 })

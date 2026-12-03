@@ -1,7 +1,5 @@
 import type { POI } from '../api/types'
-import { distanceMeters } from './distance'
-
-const WALKING_MPS = 1.25 // 4.5 km/h, same as the backend fallback
+import { distanceMeters, WALKING_MPS } from './distance'
 
 // FigCraft shows three phases of five dots for 15 POIs; real totals vary.
 // ponytail: ceil for the first two phases, remainder for the last.
@@ -18,8 +16,14 @@ export function topPopular(pois: POI[], limit = 5): POI[] {
     .slice(0, limit)
 }
 
-export function routeEstimate(pois: POI[]) {
+export function routeEstimate(
+  pois: POI[],
+  origin?: { lat: number; lng: number },
+) {
   let distanceM = 0
+  if (origin && pois.length > 0) {
+    distanceM += distanceMeters(origin.lat, origin.lng, pois[0].latitude, pois[0].longitude)
+  }
   for (let i = 1; i < pois.length; i++) {
     const from = pois[i - 1]
     const to = pois[i]

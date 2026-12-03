@@ -3,11 +3,19 @@ import { RouteArrowRight, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { POI } from '../api/types'
 import { useI18n } from '../i18n'
-import { formatDistance } from '../utils/distance'
+import { formatDistance, walkMinutes } from '../utils/distance'
 
-export function PoiCard({ poi, distance }: { poi: POI; distance?: number }) {
+type Props = {
+  poi: POI
+  distanceM?: number
+  durationS?: number
+  estimate?: boolean
+}
+
+export function PoiCard({ poi, distanceM, durationS, estimate = false }: Props) {
   const { t } = useI18n()
   const [imageFailed, setImageFailed] = useState(false)
+  const title = estimate ? t('home.walkEstimate') : undefined
   return (
     <Link
       to={`/poi/${poi.identifier}`}
@@ -27,13 +35,15 @@ export function PoiCard({ poi, distance }: { poi: POI; distance?: number }) {
         <p className="truncate font-heading text-base font-medium text-ink">{poi.nama}</p>
         <p className="font-heading text-sm font-medium text-muted">{poi.kategori.nama}</p>
         <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
-          <span className="flex items-center gap-[5px]">
+          <span className="flex items-center gap-[5px]" title={title}>
             <RouteArrowRight size={16} aria-hidden="true" />
-            {distance !== undefined ? formatDistance(distance) : '- km'}
+            {distanceM !== undefined ? `${estimate ? '≈' : ''}${formatDistance(distanceM)}` : '- km'}
           </span>
-          <span className="flex items-center gap-[5px]" title={t('home.walkEstimate')}>
+          <span className="flex items-center gap-[5px]" title={title}>
             <Timer size={16} aria-hidden="true" />
-            {distance !== undefined ? `${Math.max(1, Math.round(distance / 1.25 / 60))} m` : '- m'}
+            {durationS !== undefined
+              ? `${estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(durationS) })}`
+              : '-'}
           </span>
         </div>
       </div>

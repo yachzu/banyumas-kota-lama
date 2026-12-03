@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Check, ChevronDown, ChevronUp, RouteArrowRight, Timer, X } from 'lucide-react'
 import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
-import { distanceMeters, formatDistance } from '../../utils/distance'
+import { distanceMeters, formatDistance, walkMinutes } from '../../utils/distance'
 
 const EXIT_MS = 160
 
@@ -14,6 +14,7 @@ type Props = {
   stopDistances?: number[]
   distanceM?: number
   durationS?: number
+  estimate?: boolean
   expanded?: boolean
   finished?: boolean
   closing?: boolean
@@ -32,6 +33,7 @@ export function RouteBar({
   stopDistances,
   distanceM,
   durationS,
+  estimate = false,
   expanded = false,
   finished = false,
   closing = false,
@@ -51,15 +53,20 @@ export function RouteBar({
     return () => clearTimeout(timer)
   }, [closing, onClosed])
 
+  const estimateTitle = estimate ? t('home.walkEstimate') : undefined
   const meta = (
     <span className="flex items-center gap-[10px] font-heading text-xs font-medium text-muted">
-      <span className="flex items-center gap-[5px]">
+      <span className="flex items-center gap-[5px]" title={estimateTitle}>
         <RouteArrowRight size={16} aria-hidden="true" />
-        {distanceM !== undefined ? formatDistance(distanceM) : '- km'}
+        {distanceM !== undefined
+          ? `${estimate ? '≈' : ''}${formatDistance(distanceM)}`
+          : '- km'}
       </span>
-      <span className="flex items-center gap-[5px]">
+      <span className="flex items-center gap-[5px]" title={estimateTitle}>
         <Timer size={16} aria-hidden="true" />
-        {t('map.minutes', { n: Math.max(1, Math.round((durationS || 0) / 60)) })}
+        {durationS !== undefined
+          ? `${estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(durationS) })}`
+          : '-'}
       </span>
       {finished && (
         <span className="flex items-center gap-[5px]">
@@ -108,9 +115,9 @@ export function RouteBar({
                     {stopDistances?.[index] !== undefined
                       ? formatDistance(stopDistances[index])
                       : user
-                        ? formatDistance(
+                        ? `≈${formatDistance(
                             distanceMeters(user.lat, user.lng, stop.latitude, stop.longitude),
-                          )
+                          )}`
                         : '- km'}
                   </span>
                 </button>

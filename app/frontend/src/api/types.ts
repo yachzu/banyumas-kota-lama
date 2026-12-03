@@ -36,6 +36,17 @@ export interface Rute {
   fallback: boolean
 }
 
+export interface WalkMetric {
+  identifier: string
+  distance_m: number
+  duration_s: number
+}
+
+export interface WalkMatrix {
+  pois: WalkMetric[]
+  source: string
+}
+
 export interface Envelope<T> {
   data: T
   meta: { total: number }

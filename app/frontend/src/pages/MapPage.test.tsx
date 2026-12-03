@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { useNarasi, usePOI, useRute } from '../api/hooks'
+import { useNarasi, usePOI, useRute, useWalkMatrix } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { I18nProvider } from '../i18n'
 import { MapPage } from './MapPage'
@@ -101,6 +101,7 @@ vi.mock('../api/hooks', () => ({
   usePOI: vi.fn(),
   useRute: vi.fn(),
   useNarasi: vi.fn(),
+  useWalkMatrix: vi.fn(),
 }))
 vi.mock('../hooks/useGeolocation', () => ({ useGeolocation: vi.fn() }))
 
@@ -158,6 +159,7 @@ beforeEach(() => {
     refetch: vi.fn(),
   } as never)
   vi.mocked(useRute).mockReturnValue({ data: undefined } as never)
+  vi.mocked(useWalkMatrix).mockReturnValue({ data: undefined } as never)
   vi.mocked(useNarasi).mockReturnValue({
     data: { teks_narasi: 'Sejarah alun-alun.', audio_url: '/audio.mp3' },
   } as never)
@@ -848,7 +850,9 @@ describe('MapPage mode navigasi', () => {
       lng: 109.2945,
     })
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('route=1'), { timeout: 3000 })
-    expect(screen.getByTestId('location')).not.toHaveTextContent('view=')
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).not.toHaveTextContent('view='),
+    )
   })
 
   it('memulihkan bar rute dari deep link tanpa drawer', async () => {
@@ -1085,5 +1089,66 @@ describe('MapPage fit rute kategori dari Beranda', () => {
     await waitFor(() => expect(leaflet.mapInstance.fitBounds).toHaveBeenCalled(), {
       timeout: 3000,
     })
+  })
+
+  it('memakai origin dari URL sebagai snapshot rute', async () => {
+    vi.mocked(useRute).mockReturnValue(routeData as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.5234,109.2922')
+    await waitFor(
+      () =>
+        expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(
+          ['sumur-mas', 'kota-lama-banyumas'],
+          { lat: -7.5234, lng: 109.2922 },
+        ),
+      { timeout: 3000 },
+    )
+  })
+})
+
+describe('MapPage metrik dari matriks', () => {
+  it('menampilkan jarak dan waktu matriks tanpa ≈', () => {
+    vi.mocked(useWalkMatrix).mockReturnValue({
+      data: {
+        data: {
+          pois: [{ identifier: 'sumur-mas', distance_m: 760, duration_s: 600 }],
+          source: 'ors',
+        },
+      },
+    } as never)
+    renderPage()
+    act(() => leaflet.markers[1].handler?.())
+    const sheet = screen.getByRole('dialog', { name: 'Sumur Mas' })
+    expect(within(sheet).getByText('0.76 km')).toBeInTheDocument()
+    expect(within(sheet).getByText('10 mnt')).toBeInTheDocument()
+  })
+
+  it('menjaga total route bar walau user sudah dekat akhir rute', () => {
+    vi.mocked(useGeolocation).mockReturnValue({
+      lat: -7.5234,
+      lng: 109.2922,
+      accuracy: 8,
+      retry: vi.fn(),
+    } as never)
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [109.2945, -7.521],
+              [109.2951, -7.5221],
+              [109.2922, -7.5234],
+            ],
+          },
+          distance_m: 400,
+          duration_s: 320,
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    expect(screen.getByText('0.40 km')).toBeInTheDocument()
+    expect(screen.getByText('5 mnt')).toBeInTheDocument()
   })
 })

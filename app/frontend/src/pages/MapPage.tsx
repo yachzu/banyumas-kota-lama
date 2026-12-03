@@ -3,7 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LocateFixed, MapPinOff, RouteOff, Search, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { usePOI, useRute } from '../api/hooks'
+import { usePOI, useRute, useWalkMatrix } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { MapDrawer, type RouteStatus } from '../components/map/MapDrawer'
@@ -14,11 +14,19 @@ import { WarningModal } from '../components/map/WarningModal'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { useI18n } from '../i18n'
-import { distanceMeters, nearestPOIs } from '../utils/distance'
-import { distancesToStops, remainingRoute } from '../utils/routeProgress'
+import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
+import { remainingDistancesToStops } from '../utils/routeProgress'
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 const PILL_EXIT_MS = 160
+
+function parseLatLng(raw: string | null) {
+  if (!raw) return undefined
+  const [lat, lng] = raw.split(',').map(Number)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return undefined
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return undefined
+  return { lat, lng }
+}
 
 const userHtml = (heading?: number | null) => {
   const cone =
@@ -30,6 +38,7 @@ const userHtml = (heading?: number | null) => {
 
 type SearchPhase = 'closed' | 'open' | 'closing'
 type Modal = 'focused' | 'route' | null
+type WalkMetric = { distanceM?: number; durationS?: number; estimate?: boolean }
 
 export function MapPage() {
   const { t } = useI18n()
@@ -39,6 +48,7 @@ export function MapPage() {
   const visited = useVisited()
   // Dev-only preview: ?state=search|drawer|peek|notif|focused|routeoff
   const preview = import.meta.env.DEV ? searchParams.get('state') : null
+  const urlOrigin = parseLatLng(searchParams.get('origin'))
   const urlIds = (searchParams.get('poi') || '').split(',').filter(Boolean)
   const initialSingle = !preview && urlIds.length === 1 ? urlIds[0] : null
   const initialRoute = Boolean(initialSingle) && searchParams.get('route') === '1'
@@ -102,28 +112,31 @@ export function MapPage() {
   const queryKey = pageIds.join(',')
   const hasGeo = geo.lat !== undefined && geo.lng !== undefined
   const originCoords = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
+  // A category route opened from Home carries the origin that produced the
+  // card's numbers, so the map must use the same starting point.
+  const originForSort = urlOrigin ?? originCoords
 
   // Nearest-first from the visitor; ids keep their URL order when there is no fix.
   const orderedIds = useMemo(() => {
-    if (pageIds.length < 2 || !originCoords) return pageIds
+    if (pageIds.length < 2 || !originForSort) return pageIds
     const list = pageIds
       .map((identifier) => allPois.find((poi) => poi.identifier === identifier))
       .filter((poi): poi is POI => Boolean(poi))
     if (list.length !== pageIds.length) return pageIds
-    return nearestPOIs(list, originCoords.lat, originCoords.lng).map((poi) => poi.identifier)
+    return nearestPOIs(list, originForSort.lat, originForSort.lng).map((poi) => poi.identifier)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryKey, allPois, originCoords?.lat, originCoords?.lng])
+  }, [queryKey, allPois, originForSort?.lat, originForSort?.lng])
 
   const categoryRoute = orderedIds.length >= 2
 
   const routeIds = categoryRoute ? orderedIds : routeStarted && routePoi ? [routePoi] : []
   // Snapshot the starting point once per route: refetching on every GPS tick
   // would spam the API and re-fit an active route.
-  const [routeOrigin, setRouteOrigin] = useState<{ lat: number; lng: number }>()
+  const [routeOrigin, setRouteOrigin] = useState<{ lat: number; lng: number } | undefined>(urlOrigin)
   const [routeOriginFor, setRouteOriginFor] = useState('')
-  if (categoryRoute && (routeOriginFor !== queryKey || (!routeOrigin && originCoords))) {
+  if (categoryRoute && routeOriginFor !== queryKey) {
     setRouteOriginFor(queryKey)
-    setRouteOrigin(originCoords)
+    if (!routeOrigin) setRouteOrigin(originCoords)
   } else if (routeStarted && !categoryRoute && !routeOrigin && originCoords) {
     setRouteOrigin(originCoords)
   }
@@ -152,13 +165,18 @@ export function MapPage() {
         : undefined,
     [routeData],
   )
-  const remaining = useMemo(
-    () => routeCoords && remainingRoute(routeCoords, hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined),
-    [routeCoords, hasGeo, geo.lat, geo.lng],
-  )
+  // Remaining distance per stop follows the drawn polyline from the visitor's
+  // current position; the bar's total stays fixed for the whole route.
   const stopDistances = useMemo(
-    () => (routeCoords && routeOrigin ? distancesToStops(routeCoords, routeStops) : undefined),
-    [routeCoords, routeOrigin, routeStops],
+    () =>
+      routeCoords
+        ? remainingDistancesToStops(
+            routeCoords,
+            routeStops,
+            hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined,
+          )
+        : undefined,
+    [routeCoords, routeStops, hasGeo, geo.lat, geo.lng],
   )
   const visitedIds = preview === 'route-done' ? previewIds : visited
   const nextStop = routeStops.find((stop) => !visitedIds.includes(stop.identifier))
@@ -182,12 +200,37 @@ export function MapPage() {
     [allPois, routePoi],
   )
   const navigatingDrawer = routeStarted && Boolean(selected) && selected === routePoi
-  const distanceM =
-    selectedPOI && hasGeo
-      ? distanceMeters(selectedPOI.latitude, selectedPOI.longitude, geo.lat as number, geo.lng as number)
-      : undefined
+  const walkQuery = useWalkMatrix(originCoords)
+  const walkById = useMemo(
+    () => new Map((walkQuery.data?.data.pois || []).map((entry) => [entry.identifier, entry])),
+    [walkQuery.data],
+  )
+  const originLat = originCoords?.lat
+  const originLng = originCoords?.lng
+  const selectedMetric: WalkMetric = useMemo(() => {
+    if (!selectedPOI || originLat === undefined || originLng === undefined) return {}
+    const hit = walkById.get(selectedPOI.identifier)
+    if (hit) {
+      return {
+        distanceM: hit.distance_m,
+        durationS: hit.duration_s,
+        estimate: walkQuery.data?.data.source !== 'ors',
+      }
+    }
+    const distance = distanceMeters(originLat, originLng, selectedPOI.latitude, selectedPOI.longitude)
+    return { distanceM: distance, durationS: distance / WALKING_MPS, estimate: true }
+  }, [selectedPOI, originLat, originLng, walkById, walkQuery.data])
 
   const openSearch = () => setSearchPhase('open')
+  // Keep the route's origin in the URL while sheets open/close; otherwise the
+  // category order would be recomputed from a newer GPS fix.
+  const withOrigin = useCallback(
+    (params: Record<string, string>) =>
+      routeOrigin
+        ? { ...params, origin: `${routeOrigin.lat},${routeOrigin.lng}` }
+        : params,
+    [routeOrigin],
+  )
   const closeSearch = useCallback(() => {
     setQuery('')
     setSearchPhase((phase) => (phase === 'open' ? 'closing' : phase))
@@ -202,19 +245,21 @@ export function MapPage() {
       lastFocused.current = null
       if (routeStarted && routePoi) {
         setSearchParams(
-          { poi: routePoi, route: '1', view: identifier },
+          withOrigin({ poi: routePoi, route: '1', view: identifier }),
           { replace: true },
         )
         return
       }
       if (categoryRoute) {
-        setSearchParams({ poi: orderedIds.join(','), view: identifier }, { replace: true })
+        setSearchParams(withOrigin({ poi: orderedIds.join(','), view: identifier }), {
+          replace: true,
+        })
         return
       }
       setRouteStarted(false)
       setSearchParams({ poi: identifier }, { replace: true })
     },
-    [routeStarted, routePoi, categoryRoute, orderedIds, setSearchParams],
+    [routeStarted, routePoi, categoryRoute, orderedIds, setSearchParams, withOrigin],
   )
   const closeSheet = () => setSheetClosing(true)
   const finishClose = useCallback(() => {
@@ -223,14 +268,14 @@ export function MapPage() {
       // Navigating: closing the sheet returns to the route bar (destination kept).
       setDrawerOpen(false)
       setSelected(routePoi)
-      setSearchParams({ poi: routePoi, route: '1' }, { replace: true })
+      setSearchParams(withOrigin({ poi: routePoi, route: '1' }), { replace: true })
       return
     }
     if (categoryRoute) {
       // Category route: closing the sheet returns to the route bar.
       setDrawerOpen(false)
       setSelected(null)
-      setSearchParams({ poi: orderedIds.join(',') }, { replace: true })
+      setSearchParams(withOrigin({ poi: orderedIds.join(',') }), { replace: true })
       return
     }
     setSelected(null)
@@ -239,7 +284,7 @@ export function MapPage() {
     setRoutePoi(null)
     setPreviewDismissed(true)
     setSearchParams({}, { replace: true })
-  }, [routeStarted, routePoi, categoryRoute, orderedIds, setSearchParams])
+  }, [routeStarted, routePoi, categoryRoute, orderedIds, setSearchParams, withOrigin])
   const finishDrawerExit = useCallback(() => {
     if (handoffToBar.current) {
       handoffToBar.current = false
@@ -262,7 +307,10 @@ export function MapPage() {
       lastFocused.current = null
       if (routePoi) {
         setSelected(routePoi)
-        setSearchParams({ poi: routePoi, route: '1', view: routePoi }, { replace: true })
+        setSearchParams(
+          withOrigin({ poi: routePoi, route: '1', view: routePoi }),
+          { replace: true },
+        )
       }
       return
     }
@@ -272,7 +320,7 @@ export function MapPage() {
     setRoutePoi(null)
     setPreviewDismissed(true)
     setSearchParams({}, { replace: true })
-  }, [routePoi, setSearchParams])
+  }, [routePoi, setSearchParams, withOrigin])
 
   const startJourney = () => {
     if (geo.error) {
@@ -285,7 +333,12 @@ export function MapPage() {
     if (selected) setRoutePoi(selected)
     handoffToBar.current = true
     setSheetClosing(true)
-    if (selected) setSearchParams({ poi: selected, route: '1' }, { replace: true })
+    if (selected) {
+      setSearchParams(
+        { poi: selected, route: '1', origin: `${originCoords.lat},${originCoords.lng}` },
+        { replace: true },
+      )
+    }
   }
   const locate = () => {
     if (!hasGeo) {
@@ -583,8 +636,9 @@ export function MapPage() {
             visited={visitedIds}
             user={hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined}
             stopDistances={stopDistances}
-            distanceM={remaining?.distanceM ?? routeData?.data.distance_m}
-            durationS={remaining?.durationS ?? routeData?.data.duration_s}
+            distanceM={routeData?.data.distance_m}
+            durationS={routeData?.data.duration_s}
+            estimate={routeData?.data.fallback}
             expanded={routeExpanded}
             onToggleList={() => setRouteExpanded((open) => !open)}
             onClose={closeRoute}
@@ -596,7 +650,9 @@ export function MapPage() {
         {selectedPOI && drawerOpen && (
           <MapDrawer
             poi={selectedPOI}
-            distanceM={distanceM}
+            distanceM={selectedMetric.distanceM}
+            durationS={selectedMetric.durationS}
+            estimate={selectedMetric.estimate}
             closing={sheetClosing}
             navigating={navigatingDrawer}
             changeDestination={(routeStarted || categoryRoute) && !navigatingDrawer}
@@ -612,8 +668,9 @@ export function MapPage() {
         {routeStarted && barPoi && !drawerOpen && (
           <RouteBar
             poi={barPoi}
-            distanceM={routeData?.data.distance_m ?? distanceM}
+            distanceM={routeData?.data.distance_m}
             durationS={routeData?.data.duration_s}
+            estimate={routeData?.data.fallback}
             closing={barClosing}
             onReopen={() => closeBar('reopen')}
             onClose={() => closeBar('end')}
