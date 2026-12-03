@@ -55,7 +55,13 @@ export function MapPage() {
   const [routePoi, setRoutePoi] = useState<string | null>(initialRoutePoi)
   const [sheetClosing, setSheetClosing] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(
-    initialSingle ? (initialRoute ? Boolean(initialView) : true) : true,
+    preview === 'drawer' || preview === 'peek'
+      ? true
+      : initialSingle
+        ? initialRoute
+          ? Boolean(initialView)
+          : true
+        : false,
   )
   const [barClosing, setBarClosing] = useState(false)
   const [sheetHeight, setSheetHeight] = useState(0)
@@ -404,7 +410,7 @@ export function MapPage() {
   useEffect(() => {
     if (!map.current || !routeData?.data || routeData.data.geometry.coordinates.length < 2) return
     if (routeIds.length + (routeOrigin ? 1 : 0) < 2) return
-    if (drawerOpen) return
+    if (selected && drawerOpen) return
     if (fittedRoute.current === routeKey) return
     fittedRoute.current = routeKey
     const points = routeData.data.geometry.coordinates.map(
@@ -414,7 +420,7 @@ export function MapPage() {
       paddingTopLeft: [24, 24],
       paddingBottomRight: [24, categoryRoute ? 114 : 140],
     })
-  }, [routeData, routeKey, drawerOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [routeData, routeKey, drawerOpen, selected]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Centre the selected marker in the map area that stays visible above the sheet.
   // While navigating, the drawer shows the visitor instead (effect below).

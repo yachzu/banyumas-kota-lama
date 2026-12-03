@@ -1009,3 +1009,45 @@ describe('MapPage fokus saat drawer terbuka', () => {
     )
   })
 })
+
+describe('MapPage fit rute kategori dari Beranda', () => {
+  const routeData = {
+    data: {
+      data: {
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [109.2945, -7.521],
+            [109.2951, -7.5221],
+          ],
+        },
+        distance_m: 300,
+        duration_s: 240,
+        source: 'ors',
+        fallback: false,
+      },
+    },
+  }
+
+  it('mem-fit rute kategori meski tidak ada drawer', async () => {
+    vi.mocked(useRute).mockReturnValue(routeData as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    await waitFor(
+      () =>
+        expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledWith(expect.anything(), {
+          paddingTopLeft: [24, 24],
+          paddingBottomRight: [24, 114],
+        }),
+      { timeout: 3000 },
+    )
+    expect(leaflet.mapInstance.fitBounds).toHaveBeenCalledTimes(1)
+  })
+
+  it('mem-fit preview rute kategori', async () => {
+    vi.mocked(useRute).mockReturnValue(routeData as never)
+    renderPage('/map?state=route')
+    await waitFor(() => expect(leaflet.mapInstance.fitBounds).toHaveBeenCalled(), {
+      timeout: 3000,
+    })
+  })
+})
