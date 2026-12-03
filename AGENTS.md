@@ -133,7 +133,7 @@ Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 |---|---|
 | K-DOC-001 | Spec desain dan rencana implementasi disimpan langsung di `docs/specs/` dan `docs/plans/`. **TIDAK ADA** folder `docs/superpowers/`. Nama file mengikuti pola yang sudah ada. |
 
-Branch kerja aktif: `development`; `feat/map-states` sedang berjalan (peta + rute dari posisi pengguna) dan belum di-merge; `main` = baseline rilis `v1.0.0`, belum di-merge.
+Branch kerja aktif: `development`; `feat/map-states` (peta + rute dari posisi pengguna) sudah di-merge ke `development` per 3 Desember 2026; `main` = baseline rilis `v1.0.0`, belum di-merge.
 Test: `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build`
 dari `app/frontend`. Tidak ada `deploy/`, `e2e/`, `vercel.json`, atau `wrangler.*`
 di repo saat ini — jangan diklaim sudah ada.

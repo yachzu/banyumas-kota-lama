@@ -45,6 +45,7 @@
 | Frontend: Detail Situs (narasi, galeri, audio guide) | ✅ Selesai |
 | Frontend: Tentang (panduan, cara kerja, bahasa, tema, preferensi rute) | ✅ Selesai |
 | Frontend: Rute Wisata (user → situs dan user → terdekat → terjauh; polyline dua lapis; total statis; sisa jarak per situs; preferensi rute) | ✅ Selesai |
+| Merge `feat/map-states` → `development` (peta, route bar, ORS matrix, perbaikan marker & fit) | ✅ Selesai 3 Des 2026 |
 | Frontend: i18n (4 bahasa) | ✅ Selesai |
 | Frontend: PWA manifest & service worker | ✅ Selesai |
 | Frontend: Lucide icons + Topography background | ✅ Selesai |
@@ -55,7 +56,7 @@
 | Deployment production (Cloudflare + Vercel) | ⏳ Menunggu kredensial & konfigurasi deploy |
 | E2E/Playwright | ⏳ Tidak ada di scope saat ini |
 
-Test saat ini: `go test ./...` (backend), `npm test` (146 test), `npm run lint`, `npm run build` (frontend) — hijau di `feat/map-states`, belum di-merge ke `development`.
+Test saat ini: `go test ./...` (backend), `npm test` (146 test), `npm run lint`, `npm run build` (frontend) — hijau di `development`.
 
 ---
 

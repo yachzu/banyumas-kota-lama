@@ -4,7 +4,7 @@
 |---|---|
 | Berlaku untuk | Repo `banyumas-kota-tua` |
 | Sumber kebenaran | Satu repo. Environment dipisah lewat branch + platform, bukan repo terpisah |
-| Status terkini (1 Des 2026) | Branch kerja aktif: `development` (MVP terimplementasi). `main` = baseline rilis `v1.0.0`, belum di-merge. Deploy produksi tertunda |
+| Status terkini (3 Des 2026) | Branch kerja aktif: `development` (MVP + peta/rute dari posisi pengguna; `feat/map-states` sudah di-merge). `main` = baseline rilis `v1.0.0`, belum di-merge. Deploy produksi tertunda |
 
 ## 1. Prinsip
 

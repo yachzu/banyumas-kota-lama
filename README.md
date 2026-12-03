@@ -10,8 +10,8 @@ perangkat (CR-001), sapaan berbasis terbit/terbenam matahari, preferensi rute di
 Tentang, dan state loading/error pada Beranda.
 
 > **Status (3 Desember 2026):** MVP sudah terimplementasi di branch
-> `development`; pekerjaan peta + rute dari posisi pengguna berjalan di
-> `feat/map-states` (belum di-merge). `main` masih baseline `v1.0.0`. Yang tertunda: deployment produksi (kredensial Cloudflare &
+> `development`, termasuk peta + rute dari posisi pengguna (branch
+> `feat/map-states` sudah di-merge). `main` masih baseline `v1.0.0`. Yang tertunda: deployment produksi (kredensial Cloudflare &
 > Vercel) dan konten final UNSOED (narasi tervalidasi, audio narator, foto
 > galeri). Acuan UI adalah desain FigCraft yang sudah disesuaikan dengan konten
 > final — frame 402×874 bukan ukuran tetap.

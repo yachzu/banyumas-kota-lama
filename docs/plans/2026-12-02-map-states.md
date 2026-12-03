@@ -19,7 +19,7 @@
 - Tanpa dependency baru; tanpa perubahan backend/API/schema; tanpa perubahan `BottomNav`, `PoiCard`, `PoiDetailPage`.
 - Mobile-first baseline 360px; `BottomNav` tetap 64px (frame 75px tidak diikuti).
 - Perintah verifikasi dari `app/frontend`: `npm test`, `npm run lint`, `npm run build`.
-- Conventional commits; branch `feat/map-states`, PR ke `development`.
+- Conventional commits; branch `feat/map-states`, PR ke `development`. **Selesai:** branch di-merge fast-forward ke `development` pada 3 Desember 2026.
 
 ## Review Focus
 
