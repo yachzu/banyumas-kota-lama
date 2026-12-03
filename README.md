@@ -11,7 +11,8 @@ Tentang, dan state loading/error pada Beranda.
 
 > **Status (3 Desember 2026):** MVP sudah terimplementasi di branch
 > `development`, termasuk peta + rute dari posisi pengguna (branch
-> `feat/map-states` sudah di-merge). `main` masih baseline `v1.0.0`. Yang tertunda: deployment produksi (kredensial Cloudflare &
+> `feat/map-states` sudah di-merge), termasuk efisiensi pemakaian ORS (cache
+> origin 3 desimal + rate limit per perangkat). `main` masih baseline `v1.0.0`. Yang tertunda: deployment produksi (kredensial Cloudflare &
 > Vercel) dan konten final UNSOED (narasi tervalidasi, audio narator, foto
 > galeri). Acuan UI adalah desain FigCraft yang sudah disesuaikan dengan konten
 > final — frame 402×874 bukan ukuran tetap.

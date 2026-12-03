@@ -70,8 +70,20 @@ traffic. Tiga penyebab yang saling menggandakan:
 ## Verifikasi
 
 `go test ./...`, `npm test`, `npm run lint`, `npm run build`. Manual: reload
-Beranda dalam 5 menit pada posisi yang sama tidak menambah request `/api` dan
-tidak menambah pemakaian ORS; 6 sesi tunnel tidak lagi 429.
+Beranda pada posisi yang sama **tidak menambah pemakaian ORS** (cache backend),
+meskipun `/api` tetap diminta ulang karena QueryClient tidak persisten; 6 sesi
+tunnel tidak lagi 429.
+
+## Perbaikan pasca-review
+
+- `cors` membungkus rate limiter, sehingga response 429 tetap membawa
+  `Access-Control-Allow-Origin` dan preflight `OPTIONS` tidak memakan bucket.
+  `Access-Control-Max-Age: 86400` mengurangi preflight berulang.
+- Bucket kedaluwarsa disapu saat map melewati 1024 entri, membatasi memori bila
+  klien merotasi `X-Visitor-Id`.
+- `ruteQuery()` menjadi satu-satunya sumber query key `/rute` (Home dan Map),
+  sehingga parity tidak bergantung pada dua format string yang kebetulan sama.
+- `visitorHeaders()` dihapus; `request()` men-set header untuk semua request.
 
 ## Rencana berikutnya (belum dikerjakan)
 

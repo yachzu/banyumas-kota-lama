@@ -155,7 +155,7 @@ poi_like
 > bisa memakai kuota ORS. Diterima untuk MVP; penguatan butuh identitas
 > terverifikasi atau limit tambahan di edge.
 
-> **Risiko yang diterima (CR-001):** identitas like bersifat anonim (`X-Visitor-Id` dari perangkat), jadi pengguna dapat membuat visitor baru untuk menaikkan `like_count`, atau memakai id seed yang diketahui untuk menurunkannya. Limitasi 60 req/menit per visitor/IP berlaku. Ini diterima untuk MVP karena tidak ada akun dan tidak ada analytics; proteksi berbasis akun/tanda tangan visitor perlu Change Request tersendiri bila peringkat popularitas harus anti-manipulasi.
+> **Risiko yang diterima (CR-001):** identitas like bersifat anonim (`X-Visitor-Id` dari perangkat), jadi pengguna dapat membuat visitor baru untuk menaikkan `like_count`, atau memakai id seed yang diketahui untuk menurunkannya. Rate limit per `X-Visitor-Id` hanya membatasi satu identitas dan **bukan anti-manipulasi**: klien dapat merotasi id untuk menambah like atau memakai kuota ORS. Ini diterima untuk MVP karena tidak ada akun dan tidak ada analytics; proteksi berbasis akun/tanda tangan visitor perlu Change Request tersendiri bila peringkat popularitas harus anti-manipulasi.
 
 ### Contoh Response — `GET /api/v1/poi/pendopo-si-panji`
 ```json
