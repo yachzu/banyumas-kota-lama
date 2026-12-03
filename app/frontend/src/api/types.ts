@@ -32,6 +32,7 @@ export interface Rute {
   geometry: { type: string; coordinates: number[][] }
   distance_m: number
   duration_s: number
+  stop_distances_m?: number[]
   source: string
   fallback: boolean
 }

@@ -23,7 +23,10 @@ pertamanya karena estimasi lama tidak memasukkan kaki `user → POI pertama`.
    origin itu sebagai snapshot rute.
 3. Meta route bar menampilkan **total tetap** (`distance_m`/`duration_s`).
    Daftar situs menampilkan **sisa jarak per situs** dari posisi pengguna
-   sekarang mengikuti polyline (`remainingDistancesToStops`).
+   sekarang mengikuti polyline. `GET /api/v1/rute` mengirim
+   `stop_distances_m` (jarak kumulatif dari awal rute ke tiap POI, dihitung dari
+   geometri yang sama) agar header kartu kategori, baris kategori, dan route bar
+   memakai satu sumber angka.
 4. `≈` hanya dipakai saat data berasal dari fallback (matrix `source: "straight"`
    atau rute `fallback: true`). Data ORS tidak memakai `≈`.
 

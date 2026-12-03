@@ -42,3 +42,16 @@ export function remainingDistancesToStops(
     return Math.max(0, cumulative[index] - start)
   })
 }
+
+// Remaining distance per stop using the cumulative distances computed by the
+// backend from the same route geometry.
+export function remainingFromStopDistances(
+  stopDistancesM: number[],
+  coords: [number, number][],
+  user?: { lat: number; lng: number },
+) {
+  if (!user || coords.length < 2) return stopDistancesM
+  const cumulative = cumulativeDistances(coords)
+  const start = cumulative[nearestIndex(coords, user)]
+  return stopDistancesM.map((distance) => Math.max(0, distance - start))
+}

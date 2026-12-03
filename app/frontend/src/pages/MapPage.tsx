@@ -15,7 +15,7 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
-import { remainingDistancesToStops } from '../utils/routeProgress'
+import { remainingDistancesToStops, remainingFromStopDistances } from '../utils/routeProgress'
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 const PILL_EXIT_MS = 160
@@ -167,17 +167,14 @@ export function MapPage() {
   )
   // Remaining distance per stop follows the drawn polyline from the visitor's
   // current position; the bar's total stays fixed for the whole route.
-  const stopDistances = useMemo(
-    () =>
-      routeCoords
-        ? remainingDistancesToStops(
-            routeCoords,
-            routeStops,
-            hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined,
-          )
-        : undefined,
-    [routeCoords, routeStops, hasGeo, geo.lat, geo.lng],
-  )
+  const stopDistances = useMemo(() => {
+    if (!routeCoords) return undefined
+    const user = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
+    const base = routeData?.data.stop_distances_m
+    return base
+      ? remainingFromStopDistances(base, routeCoords, user)
+      : remainingDistancesToStops(routeCoords, routeStops, user)
+  }, [routeCoords, routeStops, routeData, hasGeo, geo.lat, geo.lng])
   const visitedIds = preview === 'route-done' ? previewIds : visited
   const nextStop = routeStops.find((stop) => !visitedIds.includes(stop.identifier))
 

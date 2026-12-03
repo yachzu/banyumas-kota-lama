@@ -458,6 +458,15 @@ components:
           type: number
           format: double
           description: Durasi jalan kaki dalam detik dari ORS; fallback OSRM/garis lurus dihitung ulang 4,5 km/jam.
+        stop_distances_m:
+          type: array
+          items:
+            type: number
+            format: double
+          description: >
+            Jarak kumulatif dari awal rute ke tiap POI, urut sesuai `poi`.
+            Dihitung backend dari geometri rute yang sama; dipakai header kartu
+            kategori dan daftar route bar agar angkanya konsisten.
         source:
           type: string
           enum: [ors, osrm, straight]

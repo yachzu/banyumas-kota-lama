@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { remainingDistancesToStops } from './routeProgress'
+import { remainingDistancesToStops, remainingFromStopDistances } from './routeProgress'
 
 // ~1.11 km per 0.01 degrees of latitude at the equator.
 const line: [number, number][] = [
@@ -42,5 +42,24 @@ describe('remainingDistancesToStops', () => {
   it('tidak pernah negatif untuk situs yang sudah terlewati', () => {
     const distances = remainingDistancesToStops(line, stops, { lat: 0, lng: 0.02 })
     expect(distances).toEqual([0, 0, 0])
+  })
+})
+
+describe('remainingFromStopDistances', () => {
+  it('mengurangi jarak kumulatif backend dengan posisi user', () => {
+    const cumulativeStopDistances = [1112, 2224]
+    const atStart = remainingFromStopDistances(cumulativeStopDistances, line, {
+      lat: 0,
+      lng: 0,
+    })
+    expect(atStart).toEqual(cumulativeStopDistances)
+
+    const atMiddle = remainingFromStopDistances(cumulativeStopDistances, line, {
+      lat: 0,
+      lng: 0.01,
+    })
+    expect(atMiddle[0]).toBeLessThan(1)
+    expect(atMiddle[1]).toBeGreaterThan(1000)
+    expect(atMiddle[1]).toBeLessThan(1200)
   })
 })

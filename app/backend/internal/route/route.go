@@ -78,6 +78,7 @@ func Build(ctx context.Context, db *sql.DB, identifiers []string, origin *Origin
 	if err != nil {
 		route = straight(coords)
 	}
+	route.StopDistancesM = stopDistances(route, positions, origin)
 
 	mu.Lock()
 	cache[key] = cached{route: route, expires: time.Now().Add(24 * time.Hour)}
@@ -184,6 +185,61 @@ func fromOSRM(ctx context.Context, coords [][]float64) (models.Rute, error) {
 		Source:    "osrm",
 		Fallback:  true,
 	}, nil
+}
+
+// stopDistances returns the cumulative distance from the route start to each
+// stop. For routed geometry it snaps each stop to the closest vertex at or
+// after the previous stop; for the straight fallback it sums the ordered legs.
+func stopDistances(r models.Rute, positions []models.Position, origin *Origin) []float64 {
+	if len(positions) == 0 {
+		return nil
+	}
+	if r.Source == "straight" {
+		points := make([]float64Pair, 0, len(positions)+1)
+		if origin != nil {
+			points = append(points, float64Pair{Lat: origin.Latitude, Lng: origin.Longitude})
+		}
+		for _, p := range positions {
+			points = append(points, float64Pair{Lat: p.Latitude, Lng: p.Longitude})
+		}
+		out := make([]float64, len(positions))
+		var total float64
+		for i := 1; i < len(points); i++ {
+			total += haversine(points[i-1].Lat, points[i-1].Lng, points[i].Lat, points[i].Lng)
+			if origin != nil {
+				out[i-1] = total
+			} else if i < len(out) {
+				out[i] = total
+			}
+		}
+		return out
+	}
+
+	coords := r.Geometry.Coordinates
+	if len(coords) < 2 {
+		return nil
+	}
+	cumulative := make([]float64, len(coords))
+	for i := 1; i < len(coords); i++ {
+		cumulative[i] = cumulative[i-1] +
+			haversine(coords[i-1][1], coords[i-1][0], coords[i][1], coords[i][0])
+	}
+	out := make([]float64, len(positions))
+	search := 0
+	for i, p := range positions {
+		best := search
+		bestDistance := haversine(p.Latitude, p.Longitude, coords[search][1], coords[search][0])
+		for j := search; j < len(coords); j++ {
+			distance := haversine(p.Latitude, p.Longitude, coords[j][1], coords[j][0])
+			if distance < bestDistance {
+				best = j
+				bestDistance = distance
+			}
+		}
+		out[i] = cumulative[best]
+		search = best
+	}
+	return out
 }
 
 func straight(coords [][]float64) models.Rute {

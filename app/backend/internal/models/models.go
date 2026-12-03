@@ -49,9 +49,10 @@ type LineString struct {
 
 // Rute is the geometry and summary returned by /api/v1/rute.
 type Rute struct {
-	Geometry  LineString `json:"geometry"`
-	DistanceM float64    `json:"distance_m"`
-	DurationS float64    `json:"duration_s"`
-	Source    string     `json:"source"`
-	Fallback  bool       `json:"fallback"`
+	Geometry       LineString `json:"geometry"`
+	DistanceM      float64    `json:"distance_m"`
+	DurationS      float64    `json:"duration_s"`
+	StopDistancesM []float64  `json:"stop_distances_m,omitempty"`
+	Source         string     `json:"source"`
+	Fallback       bool       `json:"fallback"`
 }

@@ -546,7 +546,11 @@ export function HomePage() {
                   </div>
                   <div className="flex flex-col gap-[2px] bg-[#D8DFDC]/50">
                     {shown.map((poi, index) => {
-                      const rowMetric = metricFor(poi)
+                      const routeDistance = route?.stop_distances_m?.[index]
+                      const rowMetric: WalkMetric =
+                        routeDistance !== undefined
+                          ? { distanceM: routeDistance, estimate: route?.fallback }
+                          : metricFor(poi)
                       return (
                         <Link
                           key={poi.identifier}

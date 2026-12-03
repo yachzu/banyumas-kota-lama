@@ -1,8 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
+import { api } from '../api/client'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { I18nProvider } from '../i18n'
@@ -69,6 +70,8 @@ describe('HomePage jarak dari matriks', () => {
       refetch: vi.fn(),
     } as never)
     vi.mocked(useNarasi).mockReturnValue({ data: undefined } as never)
+    vi.mocked(useWalkMatrix).mockReturnValue({ data: undefined } as never)
+    vi.mocked(api.rute).mockImplementation(() => new Promise(() => {}))
   })
 
   afterEach(() => {
@@ -131,6 +134,46 @@ describe('HomePage jarak dari matriks', () => {
     expect(screen.getAllByText('≈12 mnt').length).toBeGreaterThan(0)
   })
 
+  it('memakai jarak kumulatif dari respons rute yang sama dengan header', async () => {
+    const sites = Array.from({ length: 3 }, (_, index) => ({
+      ...poi,
+      id: `situs-${index}`,
+      identifier: `situs-${index}`,
+      nama: `Situs ${index}`,
+      latitude: -7.52 + index * 0.001,
+      longitude: 109.294,
+    }))
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: sites },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useKategori).mockReturnValue({
+      data: { data: [{ id: 1, nama: 'Kawasan Bersejarah' }] },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(api.rute).mockResolvedValue({
+      data: {
+        geometry: { type: 'LineString', coordinates: [] },
+        distance_m: 1800,
+        duration_s: 1300,
+        stop_distances_m: [1000, 1500, 1800],
+        source: 'ors',
+        fallback: false,
+      },
+      meta: { total: 1 },
+    } as never)
+    renderHome()
+    await waitFor(() => expect(screen.getByText('1.50 km')).toBeInTheDocument())
+    expect(screen.getByText('1.00 km')).toBeInTheDocument()
+    expect(screen.getAllByText('1.80 km').length).toBeGreaterThanOrEqual(2)
+  })
+
   it('menghitung label dari seluruh situs kategori dan menampilkan +n situs lainnya', () => {
     const categoryPois = Array.from({ length: 7 }, (_, index) => ({
       ...poi,
@@ -171,6 +214,7 @@ describe('HomePage error state', () => {
     vi.mocked(useVisited).mockReturnValue([] as never)
     vi.mocked(useWalkMatrix).mockReturnValue({ data: undefined } as never)
     vi.mocked(useNarasi).mockReturnValue({ data: undefined } as never)
+    vi.mocked(api.rute).mockImplementation(() => new Promise(() => {}))
   })
 
   afterEach(() => {
