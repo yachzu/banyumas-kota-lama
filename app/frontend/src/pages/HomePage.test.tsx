@@ -14,6 +14,9 @@ vi.mock('../api/hooks', () => ({
   useNarasi: vi.fn(),
   useWalkMatrix: vi.fn(),
 }))
+vi.mock('../api/client', () => ({
+  api: { rute: vi.fn(() => new Promise(() => {})) },
+}))
 vi.mock('../hooks/useGeolocation', () => ({ useGeolocation: vi.fn() }))
 vi.mock('../hooks/useVisited', () => ({ useVisited: vi.fn() }))
 
@@ -85,6 +88,33 @@ describe('HomePage jarak dari matriks', () => {
     renderHome()
     expect(screen.getAllByText('1.50 km').length).toBeGreaterThan(0)
     expect(screen.getAllByText('12 mnt').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('1.50 km')[0]).toHaveClass('whitespace-nowrap')
+  })
+
+  it('menahan tombol dan satuan tetap satu baris saat angka panjang', () => {
+    vi.mocked(usePOI).mockReturnValue({
+      data: {
+        data: [
+          { ...poi, identifier: 'a', id: 'a', latitude: -7.7, longitude: 109.29 },
+          { ...poi, identifier: 'b', id: 'b', latitude: -7.71, longitude: 109.3 },
+        ],
+      },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useKategori).mockReturnValue({
+      data: { data: [{ id: 1, nama: 'Kawasan Bersejarah' }] },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    renderHome()
+    const link = screen.getByRole('link', { name: 'Mulai rute' })
+    expect(link).toHaveClass('shrink-0', 'whitespace-nowrap')
+    expect(screen.getAllByText(/\d+\.\d\d km/)[0]).toHaveClass('whitespace-nowrap')
   })
 
   it('menandai ≈ saat matriks memakai fallback', () => {

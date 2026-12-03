@@ -165,9 +165,9 @@ export function MapDrawer({
             <h2 id={titleId} className="truncate font-heading text-[18px] font-medium text-ink">
               {poi.nama}
             </h2>
-            <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
+            <div className="flex flex-wrap items-center gap-x-[5px] gap-y-[2px] font-heading text-xs font-medium text-muted">
               <span
-                className="flex items-center gap-[5px]"
+                className="flex shrink-0 items-center gap-[5px] whitespace-nowrap"
                 title={estimate ? t('home.walkEstimate') : undefined}
               >
                 <RouteArrowRight size={16} aria-hidden="true" />
@@ -176,7 +176,7 @@ export function MapDrawer({
                   : '- km'}
               </span>
               <span
-                className="flex items-center gap-[5px]"
+                className="flex shrink-0 items-center gap-[5px] whitespace-nowrap"
                 title={estimate ? t('home.walkEstimate') : undefined}
               >
                 <Timer size={16} aria-hidden="true" />

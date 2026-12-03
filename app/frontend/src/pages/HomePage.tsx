@@ -22,13 +22,13 @@ function MetricValue({ metric }: { metric: WalkMetric }) {
   const title = metric.estimate ? t('home.walkEstimate') : undefined
   return (
     <>
-      <span className="flex items-center gap-[5px]" title={title}>
+      <span className="flex shrink-0 items-center gap-[5px] whitespace-nowrap" title={title}>
         <RouteIcon size={16} aria-hidden="true" />
         {metric.distanceM !== undefined
           ? `${metric.estimate ? '≈' : ''}${formatDistance(metric.distanceM)}`
           : '- km'}
       </span>
-      <span className="flex items-center gap-[5px]" title={title}>
+      <span className="flex shrink-0 items-center gap-[5px] whitespace-nowrap" title={title}>
         <Timer size={16} aria-hidden="true" />
         {metric.durationS !== undefined
           ? `${metric.estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(metric.durationS) })}`
@@ -528,12 +528,12 @@ export function HomePage() {
                     index === 0 ? 'snap-start' : index === routes.length - 1 ? 'snap-end' : 'snap-center'
                   }`}
                 >
-                  <div className="flex items-center justify-between bg-accent p-5">
-                    <div>
+                  <div className="flex items-center justify-between gap-[10px] bg-accent p-5">
+                    <div className="min-w-0 flex-1">
                       <p className="font-heading text-base font-medium text-ink">{kategori.nama}</p>
-                      <div className="mt-[10px] flex items-center gap-[5px] font-heading text-xs font-medium text-ink">
+                      <div className="mt-[10px] flex flex-wrap items-center gap-x-[5px] gap-y-[3px] font-heading text-xs font-medium text-ink">
                         <MetricValue metric={headerMetric} />
-                        <span className="flex items-center gap-[5px]">
+                        <span className="flex shrink-0 items-center gap-[5px] whitespace-nowrap">
                           <MapPin size={16} aria-hidden="true" />
                           {items.length} {t('spot.count')}
                         </span>
@@ -543,7 +543,7 @@ export function HomePage() {
                       to={`/map?poi=${estimate.identifiers.join(',')}${
                         origin ? `&origin=${origin.lat},${origin.lng}` : ''
                       }`}
-                      className="flex h-[34px] items-center rounded-[50px] border border-line bg-accent-soft px-[15px] font-heading text-sm font-medium text-ink"
+                      className="flex h-[34px] shrink-0 items-center whitespace-nowrap rounded-[50px] border border-line bg-accent-soft px-[15px] font-heading text-sm font-medium text-ink"
                     >
                       {t('home.startRoute')}
                     </Link>
@@ -563,7 +563,7 @@ export function HomePage() {
                           <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium text-ink">
                             {poi.nama}
                           </span>
-                          <span className="shrink-0 font-heading text-xs font-medium text-muted">
+                          <span className="shrink-0 whitespace-nowrap font-heading text-xs font-medium text-muted">
                             {rowMetric.distanceM !== undefined
                               ? `${rowMetric.estimate ? '≈' : ''}${formatDistance(rowMetric.distanceM)}`
                               : '- km'}

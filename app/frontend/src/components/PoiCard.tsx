@@ -35,11 +35,17 @@ export function PoiCard({ poi, distanceM, durationS, estimate = false }: Props) 
         <p className="truncate font-heading text-base font-medium text-ink">{poi.nama}</p>
         <p className="font-heading text-sm font-medium text-muted">{poi.kategori.nama}</p>
         <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
-          <span className="flex items-center gap-[5px]" title={title}>
+          <span
+            className="flex shrink-0 items-center gap-[5px] whitespace-nowrap"
+            title={title}
+          >
             <RouteArrowRight size={16} aria-hidden="true" />
             {distanceM !== undefined ? `${estimate ? '≈' : ''}${formatDistance(distanceM)}` : '- km'}
           </span>
-          <span className="flex items-center gap-[5px]" title={title}>
+          <span
+            className="flex shrink-0 items-center gap-[5px] whitespace-nowrap"
+            title={title}
+          >
             <Timer size={16} aria-hidden="true" />
             {durationS !== undefined
               ? `${estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(durationS) })}`

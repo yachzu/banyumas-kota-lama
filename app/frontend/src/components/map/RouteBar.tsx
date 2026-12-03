@@ -55,14 +55,20 @@ export function RouteBar({
 
   const estimateTitle = estimate ? t('home.walkEstimate') : undefined
   const meta = (
-    <span className="flex items-center gap-[10px] font-heading text-xs font-medium text-muted">
-      <span className="flex items-center gap-[5px]" title={estimateTitle}>
+    <span className="flex flex-wrap items-center gap-x-[10px] gap-y-[2px] font-heading text-xs font-medium text-muted">
+      <span
+        className="flex shrink-0 items-center gap-[5px] whitespace-nowrap"
+        title={estimateTitle}
+      >
         <RouteArrowRight size={16} aria-hidden="true" />
         {distanceM !== undefined
           ? `${estimate ? '≈' : ''}${formatDistance(distanceM)}`
           : '- km'}
       </span>
-      <span className="flex items-center gap-[5px]" title={estimateTitle}>
+      <span
+        className="flex shrink-0 items-center gap-[5px] whitespace-nowrap"
+        title={estimateTitle}
+      >
         <Timer size={16} aria-hidden="true" />
         {durationS !== undefined
           ? `${estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(durationS) })}`
@@ -111,7 +117,7 @@ export function RouteBar({
                   <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium">
                     {stop.nama}
                   </span>
-                  <span className="shrink-0 font-heading text-xs font-medium text-muted">
+                  <span className="shrink-0 whitespace-nowrap font-heading text-xs font-medium text-muted">
                     {stopDistances?.[index] !== undefined
                       ? formatDistance(stopDistances[index])
                       : user
