@@ -73,7 +73,6 @@ export function MapPage() {
   const routeLayers = useRef<L.Polyline[]>([])
   const fittedRoute = useRef('')
   const lastFocused = useRef<{ id: string; sheetHeight: number } | null>(null)
-  const userFocused = useRef<{ id: string; sheetHeight: number } | null>(null)
   const handoffToBar = useRef(false)
   const barAction = useRef<'reopen' | 'end' | null>(null)
 
@@ -421,7 +420,7 @@ export function MapPage() {
   // While navigating, the drawer shows the visitor instead (effect below).
   useEffect(() => {
     if (!selected || !selectedPOI || !map.current) return
-    if (routeStarted || categoryRoute || navigatingDrawer) return
+    if (routeStarted || categoryRoute) return
     const measured = sheetHeight > 0
     const last = lastFocused.current
     if (last?.id === selected && (last.sheetHeight > 0 || !measured)) return
@@ -433,25 +432,6 @@ export function MapPage() {
     instance.setView(instance.unproject(centre, zoom), zoom, { animate: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, selectedPOI, sheetHeight, routeStarted, categoryRoute, navigatingDrawer])
-
-  // Navigation keeps the visitor centred in the visible map area.
-  useEffect(() => {
-    if (!drawerOpen) {
-      userFocused.current = null
-      return
-    }
-    if (!routeStarted || !navigatingDrawer || !map.current || !hasGeo || !routePoi) return
-    const measured = sheetHeight > 0
-    const last = userFocused.current
-    if (last?.id === routePoi && (last.sheetHeight > 0 || !measured)) return
-    userFocused.current = { id: routePoi, sheetHeight }
-    const instance = map.current
-    const zoom = Math.max(instance.getZoom(), 16)
-    const centre = instance.project([geo.lat as number, geo.lng as number], zoom)
-    centre.y += sheetHeight / 2
-    instance.setView(instance.unproject(centre, zoom), zoom, { animate: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeStarted, drawerOpen, navigatingDrawer, sheetHeight, hasGeo, routePoi])
 
   useEffect(() => {
     if (!map.current || !hasGeo) return

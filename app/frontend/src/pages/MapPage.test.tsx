@@ -912,19 +912,16 @@ describe('MapPage navigasi dan marker lain', () => {
     })
   })
 
-  it('memusatkan peta ke posisi pengguna saat drawer navigasi terbuka', async () => {
+  it('tidak menggeser peta saat drawer tujuan aktif dibuka dari bar', async () => {
     renderPage()
     const bar = await startJourney()
+    ;(leaflet.mapInstance.setView as unknown as { mockClear: () => void }).mockClear()
     fireEvent.click(within(bar).getByRole('button', { name: /Sumur Mas/ }))
     await screen.findByRole('dialog', { name: 'Sumur Mas' }, { timeout: 3000 })
-    await waitFor(
-      () =>
-        expect(leaflet.mapInstance.setView).toHaveBeenCalledWith(
-          expect.anything(),
-          expect.any(Number),
-          { animate: true },
-        ),
-      { timeout: 3000 },
+    expect(leaflet.mapInstance.setView).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(Number),
+      { animate: true },
     )
   })
 })
