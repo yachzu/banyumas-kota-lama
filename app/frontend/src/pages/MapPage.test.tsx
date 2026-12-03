@@ -26,6 +26,7 @@ const leaflet = vi.hoisted(() => {
     node.fitBounds = vi.fn()
     node.flyTo = vi.fn()
     node.getZoom = vi.fn(() => 17)
+    node.getCenter = vi.fn(() => ({ lat: -7.521, lng: 109.2945 }))
     node.project = vi.fn(() => ({ x: 0, y: 0 }))
     node.unproject = vi.fn(() => ({ lat: 0, lng: 0 }))
     node.invalidateSize = vi.fn()
@@ -148,6 +149,7 @@ function renderPage(entry = '/map') {
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   leaflet.markers.length = 0
   leaflet.markerNodes.length = 0
   leaflet.polylines.length = 0
@@ -596,6 +598,19 @@ describe('MapPage rute kategori dan fokus', () => {
     expect(everOn('map-pin--active').size).toBe(1)
     expect(everOn('map-pin--visited').size).toBe(1)
     expect(everOn('map-pin--muted').size).toBe(2)
+  })
+
+  it('memasang kembali state marker setelah marker dibangun ulang', async () => {
+    localStorage.setItem('visited', JSON.stringify(['sumur-mas']))
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Cari situs…' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Sumur' } })
+    await waitFor(() => {
+      const latest = leaflet.markerNodes[leaflet.markerNodes.length - 1] as unknown as {
+        pin: { classList: { toggle: { mock: { calls: unknown[][] } } } }
+      }
+      expect(latest.pin.classList.toggle).toHaveBeenCalledWith('map-pin--visited', true)
+    })
   })
 
   it('membuka daftar situs dari tombol pill rute', () => {
@@ -1129,6 +1144,21 @@ describe('MapPage fit rute kategori dari Beranda', () => {
         ),
       { timeout: 3000 },
     )
+  })
+
+  it('mem-fit klaster situs tanpa memasukkan origin yang jauh', async () => {
+    const L = (await import('leaflet')).default
+    vi.mocked(useGeolocation).mockReturnValue({
+      lat: -7.7,
+      lng: 109.29,
+      accuracy: 8,
+      retry: vi.fn(),
+    } as never)
+    vi.mocked(useRute).mockReturnValue(routeData as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.7,109.29')
+    await waitFor(() => expect(leaflet.mapInstance.fitBounds).toHaveBeenCalled())
+    const bounds = vi.mocked(L.latLngBounds).mock.calls.at(-1)?.[0] as number[][]
+    expect(bounds.every(([lat]) => lat > -7.6)).toBe(true)
   })
 })
 

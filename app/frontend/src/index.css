@@ -178,6 +178,12 @@ body {
 
 /* Map markers: accent pin (teardrop, tip at the coordinate) and the
    user dot with a heading cone, Google Maps style. */
+.map-pin-wrap.leaflet-div-icon,
+.user-marker.leaflet-div-icon {
+  background: transparent;
+  border: 0;
+}
+
 .map-pin {
   display: block;
   /* Idle pins are red; only de-emphasised pins turn neutral. */

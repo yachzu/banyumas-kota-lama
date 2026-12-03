@@ -19,6 +19,7 @@ import { remainingDistancesToStops, remainingFromStopDistances } from '../utils/
 
 const CENTER: [number, number] = [-7.521, 109.2945]
 const PILL_EXIT_MS = 160
+const FITTED_KEY = 'map-fitted:'
 
 function parseLatLng(raw: string | null) {
   if (!raw) return undefined
@@ -81,6 +82,7 @@ export function MapPage() {
   const [modal, setModal] = useState<Modal>(
     preview === 'focused' ? 'focused' : preview === 'routeoff' ? 'route' : null,
   )
+  const [markerVersion, setMarkerVersion] = useState(0)
 
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -258,6 +260,10 @@ export function MapPage() {
     },
     [routeStarted, routePoi, categoryRoute, orderedIds, setSearchParams, withOrigin],
   )
+  const openSheetRef = useRef(openSheet)
+  useEffect(() => {
+    openSheetRef.current = openSheet
+  }, [openSheet])
   const closeSheet = () => setSheetClosing(true)
   const finishClose = useCallback(() => {
     setSheetClosing(false)
@@ -348,6 +354,9 @@ export function MapPage() {
     setRouteExpanded(false)
     setRouteOrigin(undefined)
     setRouteOriginFor('')
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(FITTED_KEY)) sessionStorage.removeItem(key)
+    }
     setSearchParams({}, { replace: true })
   }
 
@@ -373,6 +382,24 @@ export function MapPage() {
     }
   }, [])
 
+  // A clean /map entry always starts in Banyumas Old Town. Re-assert it after
+  // layout so a zero-sized first paint cannot leave the map elsewhere.
+  useEffect(() => {
+    if (!map.current) return
+    const clean =
+      urlIds.length === 0 &&
+      !urlOrigin &&
+      !searchParams.get('route') &&
+      !searchParams.get('state')
+    if (!clean) return
+    const timer = setTimeout(() => {
+      map.current?.invalidateSize()
+      map.current?.setView(CENTER, 17)
+    }, 0)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Markers are created once; state changes only toggle classes so the fill
   // colour can transition instead of flashing a rebuilt icon.
   useEffect(() => {
@@ -389,7 +416,7 @@ export function MapPage() {
           iconAnchor: [11, 32],
         }),
       })
-      marker.on('click', () => openSheet(poi.identifier))
+      marker.on('click', () => openSheetRef.current(poi.identifier))
       marker.on('add', () => {
         const element = marker.getElement()
         if (!element) return
@@ -398,13 +425,16 @@ export function MapPage() {
         element.addEventListener('keydown', (event) => {
           if (event.key !== 'Enter' && event.key !== ' ') return
           event.preventDefault()
-          openSheet(poi.identifier)
+          openSheetRef.current(poi.identifier)
         })
       })
       markers.current.addLayer(marker)
       markerRefs.current.set(poi.identifier, marker)
     }
-  }, [pois, openSheet])
+    // Bump after rebuilding so the state effect below reapplies visited,
+    // muted, and active classes to the fresh marker elements.
+    setMarkerVersion((version) => version + 1)
+  }, [pois])
 
   const routeIdsKey = routeIds.join(',')
   useEffect(() => {
@@ -426,7 +456,15 @@ export function MapPage() {
         badge.textContent = categoryRoute && index >= 0 ? String(index + 1) : ''
       }
     }
-  }, [selected, visitedIds, orderedIds, categoryRoute, routeStarted, routeIdsKey])
+  }, [
+    selected,
+    visitedIds,
+    orderedIds,
+    categoryRoute,
+    routeStarted,
+    routeIdsKey,
+    markerVersion,
+  ])
 
   // Draw the polyline only when the route itself changes; GPS ticks must not
   // redraw or refit an active route.
@@ -461,22 +499,62 @@ export function MapPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeData, routeKey])
 
-  // Fit to the route geometry only: including a far-away GPS fix shrinks the
-  // route to a few pixels.
+  // Fit to the site cluster, not the whole geometry: a visitor testing from
+  // 20 km away must not shrink the heritage cluster to a few pixels.
   useEffect(() => {
-    if (!map.current || !routeData?.data || routeData.data.geometry.coordinates.length < 2) return
+    if (!map.current || !routeData?.data) return
     if (routeIds.length + (routeOrigin ? 1 : 0) < 2) return
     if (selected && drawerOpen) return
     if (fittedRoute.current === routeKey) return
+    const instance = map.current
+    instance.invalidateSize()
+    const storageKey = `${FITTED_KEY}${routeKey}`
+    const saved = sessionStorage.getItem(storageKey)
+    if (saved) {
+      try {
+        const view = JSON.parse(saved) as { lat: number; lng: number; zoom: number }
+        if (Number.isFinite(view.lat) && Number.isFinite(view.lng)) {
+          fittedRoute.current = routeKey
+          instance.setView([view.lat, view.lng], view.zoom)
+          return
+        }
+      } catch {
+        sessionStorage.removeItem(storageKey)
+      }
+    }
+
     fittedRoute.current = routeKey
-    const points = routeData.data.geometry.coordinates.map(
-      ([lng, lat]) => [lat, lng] as [number, number],
+    const stopPoints = routeStops.map(
+      (stop) => [stop.latitude, stop.longitude] as [number, number],
     )
-    map.current.fitBounds(L.latLngBounds(points), {
-      paddingTopLeft: [24, 24],
-      paddingBottomRight: [24, categoryRoute ? 114 : 140],
-    })
-  }, [routeData, routeKey, drawerOpen, selected]) // eslint-disable-line react-hooks/exhaustive-deps
+    const points =
+      stopPoints.length > 0
+        ? stopPoints
+        : routeData.data.geometry.coordinates.map(
+            ([lng, lat]) => [lat, lng] as [number, number],
+          )
+    if (hasGeo && stopPoints.length > 0 && geo.lat !== undefined && geo.lng !== undefined) {
+      const nearestStop = Math.min(
+        ...routeStops.map((stop) =>
+          distanceMeters(geo.lat as number, geo.lng as number, stop.latitude, stop.longitude),
+        ),
+      )
+      if (nearestStop <= 1500) points.unshift([geo.lat, geo.lng])
+    }
+    if (points.length === 1) {
+      instance.setView(points[0], 17)
+    } else {
+      instance.fitBounds(L.latLngBounds(points), {
+        paddingTopLeft: [24, 24],
+        paddingBottomRight: [24, categoryRoute ? 114 : 140],
+      })
+    }
+    const center = instance.getCenter()
+    sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({ lat: center.lat, lng: center.lng, zoom: instance.getZoom() }),
+    )
+  }, [routeData, routeKey, drawerOpen, selected, routeStops, hasGeo, geo.lat, geo.lng, categoryRoute]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Centre the selected marker in the map area that stays visible above the sheet.
   // While navigating, the drawer shows the visitor instead (effect below).
