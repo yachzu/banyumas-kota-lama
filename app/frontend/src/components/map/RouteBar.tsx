@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Check, ChevronDown, ChevronUp, RouteArrowRight, Timer, X } from 'lucide-react'
+import { Check, ChevronDown, RouteArrowRight, Timer, X } from 'lucide-react'
 import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
 import { distanceMeters, formatDistance, walkMinutes } from '../../utils/distance'
@@ -91,21 +91,28 @@ export function RouteBar({
         closing ? 'animate-bar-out' : 'animate-bar-in'
       }`}
     >
-      {multiple && expanded && (
-        <ul className="max-h-[45vh] overflow-y-auto overscroll-contain">
-          {stops?.map((stop, index) => {
-            const done = visited.includes(stop.identifier)
-            const next = !finished && stop.identifier === poi.identifier
-            return (
-              <li key={stop.identifier}>
-                <button
-                  type="button"
-                  onClick={() => onFocusStop?.(stop.identifier)}
-                  aria-current={next ? 'step' : undefined}
-                  className={`flex w-full items-center gap-[10px] border-b border-line px-[20px] py-[10px] text-left ${
-                    done ? 'text-muted' : 'text-ink'
-                  }`}
-                >
+      {multiple && (
+        <div
+          className="route-list"
+          data-expanded={expanded}
+          aria-hidden={!expanded}
+        >
+          <div className="route-list__inner">
+            <ul className="max-h-[45vh] overflow-y-auto overscroll-contain">
+              {stops?.map((stop, index) => {
+                const done = visited.includes(stop.identifier)
+                const next = !finished && stop.identifier === poi.identifier
+                return (
+                  <li key={stop.identifier}>
+                    <button
+                      type="button"
+                      onClick={() => onFocusStop?.(stop.identifier)}
+                      aria-current={next ? 'step' : undefined}
+                      tabIndex={expanded ? undefined : -1}
+                      className={`flex w-full items-center gap-[10px] border-b border-line px-[20px] py-[10px] text-left ${
+                        done ? 'text-muted' : 'text-ink'
+                      }`}
+                    >
                   <span
                     className={`flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-pill border border-line font-heading text-xs font-medium ${
                       done ? 'bg-surface-raised text-muted' : 'bg-accent-soft text-ink'
@@ -126,11 +133,13 @@ export function RouteBar({
                           )}`
                         : '- km'}
                   </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </div>
       )}
 
       <div className="flex items-center gap-[10px] p-[20px]">
@@ -157,11 +166,13 @@ export function RouteBar({
             <span className="font-heading text-xs font-medium text-ink">
               {visitedCount}/{stops?.length}
             </span>
-            {expanded ? (
-              <ChevronUp size={16} className="text-muted" aria-hidden="true" />
-            ) : (
-              <ChevronDown size={16} className="text-muted" aria-hidden="true" />
-            )}
+            <ChevronDown
+              size={16}
+              className={`text-muted motion-safe:transition-transform motion-safe:duration-200 ${
+                expanded ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
           </button>
         )}
 

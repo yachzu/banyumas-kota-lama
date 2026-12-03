@@ -56,4 +56,15 @@ describe('RouteBar', () => {
     expect(screen.getByText('≈1.20 km')).toBeInTheDocument()
     expect(screen.getByText('≈15 mnt')).toBeInTheDocument()
   })
+
+  it('tetap me-mount daftar saat minimize agar transisi grid bisa berjalan', () => {
+    const { container } = renderBar({ expanded: false })
+    const list = container.querySelector('.route-list') as HTMLElement
+    expect(list).toHaveAttribute('data-expanded', 'false')
+    expect(list).toHaveAttribute('aria-hidden', 'true')
+    expect(list.querySelectorAll('li')).toHaveLength(2)
+    for (const button of list.querySelectorAll('button')) {
+      expect(button).toHaveAttribute('tabindex', '-1')
+    }
+  })
 })

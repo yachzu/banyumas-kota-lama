@@ -165,6 +165,23 @@ body {
 .animate-bar-out { animation: bar-out 160ms ease-in both; }
 .animate-locate-spin { animation: locate-spin 1200ms linear infinite; }
 
+/* Route bar list expands by animating the grid row, so opening and minimising
+   share one transition and the list can stay mounted for accessibility. */
+.route-list {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.route-list[data-expanded="true"] {
+  grid-template-rows: 1fr;
+}
+
+.route-list__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* Accuracy ring follows the themed border token. */
 .accuracy-ring {
   stroke: #4285f4;
@@ -333,7 +350,8 @@ body {
   }
 
   .map-pin,
-  .user-marker-cone {
+  .user-marker-cone,
+  .route-list {
     transition: none;
   }
 
