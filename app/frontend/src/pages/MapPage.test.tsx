@@ -1010,6 +1010,42 @@ describe('MapPage fokus saat drawer terbuka', () => {
   })
 })
 
+const mutedCoordinates = () =>
+  new Set(
+    leaflet.markerNodes
+      .filter((node) =>
+        (
+          node as unknown as { pin: { classList: { toggle: { mock: { calls: unknown[][] } } } } }
+        ).pin.classList.toggle.mock.calls.some(([name, on]) => name === 'map-pin--muted' && on),
+      )
+      .map((node) => JSON.stringify((node as unknown as { latlng: unknown }).latlng)),
+  )
+
+const KOTA_LAMA = JSON.stringify([-7.521, 109.2945])
+const SUMUR_MAS = JSON.stringify([-7.5221, 109.2951])
+const TAMAN_SARI = JSON.stringify([-7.5234, 109.2922])
+
+describe('MapPage warna marker saat rute aktif', () => {
+  it('merah hanya untuk tujuan pada rute satu situs', async () => {
+    renderPage()
+    act(() => leaflet.markers[1].handler?.())
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai perjalanan' }))
+    await screen.findByRole('group', { name: 'Sumur Mas' }, { timeout: 3000 })
+    const muted = mutedCoordinates()
+    expect(muted.has(SUMUR_MAS)).toBe(false)
+    expect(muted.has(KOTA_LAMA)).toBe(true)
+    expect(muted.has(TAMAN_SARI)).toBe(true)
+  })
+
+  it('netral hanya untuk situs di luar rute kategori', () => {
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
+    const muted = mutedCoordinates()
+    expect(muted.has(SUMUR_MAS)).toBe(false)
+    expect(muted.has(KOTA_LAMA)).toBe(false)
+    expect(muted.has(TAMAN_SARI)).toBe(true)
+  })
+})
+
 describe('MapPage fit rute kategori dari Beranda', () => {
   const routeData = {
     data: {

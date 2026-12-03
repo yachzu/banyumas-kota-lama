@@ -356,21 +356,27 @@ export function MapPage() {
     }
   }, [pois, openSheet])
 
+  const routeIdsKey = routeIds.join(',')
   useEffect(() => {
+    const inRoute = new Set(routeIdsKey ? routeIdsKey.split(',') : [])
+    const routeActive = routeStarted || categoryRoute
     for (const [identifier, marker] of markerRefs.current) {
       const element = marker.getElement()
       const pin = element?.querySelector('.map-pin')
       const badge = element?.querySelector('.map-pin__badge')
       const focused = identifier === selected
+      // With a route active, membership in the route decides the colour;
+      // otherwise the open drawer focuses the site.
+      const red = routeActive ? inRoute.has(identifier) : !selected || focused
       pin?.classList.toggle('map-pin--active', focused)
       pin?.classList.toggle('map-pin--visited', visitedIds.includes(identifier))
-      pin?.classList.toggle('map-pin--muted', Boolean(selected) && !focused)
+      pin?.classList.toggle('map-pin--muted', !red)
       if (badge) {
         const index = orderedIds.indexOf(identifier)
         badge.textContent = categoryRoute && index >= 0 ? String(index + 1) : ''
       }
     }
-  }, [selected, visitedIds, orderedIds, categoryRoute])
+  }, [selected, visitedIds, orderedIds, categoryRoute, routeStarted, routeIdsKey])
 
   // Draw the polyline only when the route itself changes; GPS ticks must not
   // redraw or refit an active route.
