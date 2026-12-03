@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
 import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
+import { ruteQuery, useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
 import { api } from '../api/client'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
@@ -12,7 +12,7 @@ import { useGreeting } from '../hooks/useGreeting'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
-import { distanceMeters, formatDistance, nearestPOIs, snapOrigin, WALKING_MPS, walkMinutes } from '../utils/distance'
+import { distanceMeters, formatDistance, nearestPOIs, WALKING_MPS, walkMinutes } from '../utils/distance'
 import { progressPhases, routeEstimate, topPopular } from '../utils/home'
 
 type WalkMetric = { distanceM?: number; durationS?: number; estimate?: boolean }
@@ -280,7 +280,6 @@ export function HomePage() {
   const total = pois.length
   const hasGeo = geo.lat !== undefined && geo.lng !== undefined
   const origin = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
-  const apiOrigin = origin ? snapOrigin(origin) : undefined
   const walkQuery = useWalkMatrix(origin)
   // ponytail: defer the four category route calls until the cards are on screen.
   const [categoriesInView, setCategoriesInView] = useState(false)
@@ -363,10 +362,11 @@ export function HomePage() {
   const routeQueries = useQueries({
     queries: routes.map(({ pois: items }) => {
       const ids = items.map((poi) => poi.identifier)
+      const { origin: snapped, queryKey } = ruteQuery(ids, origin)
       return {
-        queryKey: ['rute', ids.join(','), apiOrigin ? `${apiOrigin.lat},${apiOrigin.lng}` : ''],
-        queryFn: () => api.rute(ids, apiOrigin),
-        enabled: categoriesInView && Boolean(origin) && ids.length >= 2,
+        queryKey,
+        queryFn: () => api.rute(ids, snapped),
+        enabled: categoriesInView && Boolean(snapped) && ids.length >= 2,
       }
     }),
   })

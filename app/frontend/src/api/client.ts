@@ -29,18 +29,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json()
 }
 
-const visitorHeaders = () => ({ 'X-Visitor-Id': getVisitorId() })
-
 export const api = {
   poi: (kategoriId?: number) =>
-    request<Envelope<POI[]>>(`/poi${kategoriId ? `?kategori_id=${kategoriId}` : ''}`, {
-      headers: visitorHeaders(),
-    }),
+    request<Envelope<POI[]>>(`/poi${kategoriId ? `?kategori_id=${kategoriId}` : ''}`),
 
   poiDetail: (identifier: string) =>
-    request<Envelope<POI>>(`/poi/${encodeURIComponent(identifier)}`, {
-      headers: visitorHeaders(),
-    }),
+    request<Envelope<POI>>(`/poi/${encodeURIComponent(identifier)}`),
 
   narasi: (identifier: string, bahasa: string) =>
     request<Narasi>(`/poi/${encodeURIComponent(identifier)}/narasi?lang=${bahasa}`),
@@ -60,6 +54,5 @@ export const api = {
   like: (identifier: string, liked: boolean) =>
     request<Envelope<LikeResult>>(`/poi/${encodeURIComponent(identifier)}/like`, {
       method: liked ? 'PUT' : 'DELETE',
-      headers: visitorHeaders(),
     }),
 }

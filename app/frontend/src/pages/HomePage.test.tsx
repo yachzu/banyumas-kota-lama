@@ -9,12 +9,16 @@ import { useVisited } from '../hooks/useVisited'
 import { I18nProvider } from '../i18n'
 import { HomePage } from './HomePage'
 
-vi.mock('../api/hooks', () => ({
-  usePOI: vi.fn(),
-  useKategori: vi.fn(),
-  useNarasi: vi.fn(),
-  useWalkMatrix: vi.fn(),
-}))
+vi.mock('../api/hooks', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/hooks')>()
+  return {
+    ruteQuery: actual.ruteQuery,
+    usePOI: vi.fn(),
+    useKategori: vi.fn(),
+    useNarasi: vi.fn(),
+    useWalkMatrix: vi.fn(),
+  }
+})
 vi.mock('../api/client', () => ({
   api: { rute: vi.fn(() => new Promise(() => {})) },
 }))

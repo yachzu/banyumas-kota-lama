@@ -18,17 +18,26 @@ export const useNarasi = (identifier: string, bahasa: string) =>
 export const useKategori = () =>
   useQuery({ queryKey: ['kategori'], queryFn: () => api.kategori() })
 
+// Single source for the /rute key and snapped origin so Home and Map always
+// share one cached response.
+export function ruteQuery(
+  identifiers: string[],
+  origin?: { lat: number; lng: number },
+) {
+  const snapped = origin ? snapOrigin(origin) : undefined
+  return {
+    origin: snapped,
+    queryKey: ['rute', identifiers.join(','), snapped ? `${snapped.lat},${snapped.lng}` : ''],
+  }
+}
+
 export const useRute = (
   identifiers: string[],
   origin?: { lat: number; lng: number },
 ) => {
-  const snapped = origin ? snapOrigin(origin) : undefined
+  const { origin: snapped, queryKey } = ruteQuery(identifiers, origin)
   return useQuery({
-    queryKey: [
-      'rute',
-      identifiers.join(','),
-      snapped ? `${snapped.lat},${snapped.lng}` : '',
-    ],
+    queryKey,
     queryFn: () => api.rute(identifiers, snapped),
     enabled: identifiers.length + (snapped ? 1 : 0) >= 2,
   })

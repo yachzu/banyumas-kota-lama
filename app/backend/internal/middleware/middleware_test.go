@@ -1,9 +1,11 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func resetBuckets() {
@@ -12,15 +14,22 @@ func resetBuckets() {
 	mu.Unlock()
 }
 
-func call(handler http.Handler, ip, visitor string) int {
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
+func do(handler http.Handler, method, ip, visitor, origin string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, "/", nil)
 	req.RemoteAddr = ip
 	if visitor != "" {
 		req.Header.Set("X-Visitor-Id", visitor)
 	}
+	if origin != "" {
+		req.Header.Set("Origin", origin)
+	}
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
-	return rec.Code
+	return rec
+}
+
+func call(handler http.Handler, ip, visitor string) int {
+	return do(handler, http.MethodGet, ip, visitor, "").Code
 }
 
 func okHandler() http.Handler {
@@ -73,5 +82,78 @@ func TestRateLimitFallsBackToIP(t *testing.T) {
 	}
 	if code := call(handler, "203.0.113.9:9000", ""); code != http.StatusTooManyRequests {
 		t.Fatalf("request 2 = %d, want 429", code)
+	}
+}
+
+func TestRateLimitFallsBackToIPForInvalidVisitor(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	handler := okHandler()
+
+	if code := call(handler, "203.0.113.10:9000", "invalid id!"); code != http.StatusOK {
+		t.Fatalf("request 1 = %d", code)
+	}
+	if code := call(handler, "203.0.113.10:9000", "another invalid"); code != http.StatusTooManyRequests {
+		t.Fatalf("request 2 = %d, want 429", code)
+	}
+}
+
+func TestBlockedRequestKeepsCORSHeaders(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	t.Setenv("ALLOWED_ORIGINS", "https://app.example")
+	handler := okHandler()
+
+	if code := call(handler, "203.0.113.11:9000", "visitor-ggggggg7"); code != http.StatusOK {
+		t.Fatalf("request 1 = %d", code)
+	}
+	rec := do(handler, http.MethodGet, "203.0.113.11:9000", "visitor-ggggggg7", "https://app.example")
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("request 2 = %d, want 429", rec.Code)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "https://app.example" {
+		t.Fatalf("ACAO pada 429 = %q", got)
+	}
+}
+
+func TestPreflightDoesNotConsumeRateLimit(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	t.Setenv("ALLOWED_ORIGINS", "https://app.example")
+	handler := okHandler()
+
+	rec := do(handler, http.MethodOptions, "203.0.113.12:9000", "", "https://app.example")
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("preflight = %d, want 204", rec.Code)
+	}
+	if got := rec.Header().Get("Access-Control-Max-Age"); got != "86400" {
+		t.Fatalf("max-age = %q", got)
+	}
+	// Tanpa visitor id: preflight dan GET berbagi bucket IP. Limit 1 membuktikan
+	// preflight tidak ikut dihitung.
+	if code := call(handler, "203.0.113.12:9000", ""); code != http.StatusOK {
+		t.Fatalf("GET setelah preflight = %d, want 200", code)
+	}
+}
+
+func TestRateLimitSweepsExpiredBuckets(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "10")
+
+	mu.Lock()
+	for i := 0; i < bucketSweepThreshold; i++ {
+		buckets[fmt.Sprintf("expired-%d", i)] = &bucket{reset: time.Now().Add(-time.Minute)}
+	}
+	mu.Unlock()
+
+	if code := call(okHandler(), "203.0.113.13:9000", "visitor-iiiiiii9"); code != http.StatusOK {
+		t.Fatalf("request = %d", code)
+	}
+
+	mu.Lock()
+	size := len(buckets)
+	mu.Unlock()
+	if size != 1 {
+		t.Fatalf("buckets = %d, want 1 setelah sweep", size)
 	}
 }

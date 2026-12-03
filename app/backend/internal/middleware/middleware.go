@@ -18,14 +18,20 @@ type bucket struct {
 	reset time.Time
 }
 
+// bucketSweepThreshold bounds the map when clients rotate visitor ids; expired
+// entries are removed once the map grows past this size.
+const bucketSweepThreshold = 1024
+
 var (
 	mu      sync.Mutex
 	buckets = map[string]*bucket{}
 )
 
-// Wrap applies recovery, security headers, rate limiting and CORS.
+// Wrap applies recovery, security headers, CORS and rate limiting.
+// CORS wraps the limiter so blocked responses still carry CORS headers and
+// preflight requests never consume a bucket.
 func Wrap(next http.Handler) http.Handler {
-	return recoverer(security(rateLimit(cors(next))))
+	return recoverer(security(cors(rateLimit(next))))
 }
 
 func recoverer(next http.Handler) http.Handler {
@@ -71,13 +77,27 @@ func limitPerMinute() int {
 	return 60
 }
 
+func sweepExpired(now time.Time) {
+	for key, entry := range buckets {
+		if now.After(entry.reset) {
+			delete(buckets, key)
+		}
+	}
+}
+
 func rateLimit(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		key := clientKey(r)
 		now := time.Now()
 		mu.Lock()
 		b, ok := buckets[key]
-		if !ok || now.After(b.reset) {
+		if !ok {
+			if len(buckets) >= bucketSweepThreshold {
+				sweepExpired(now)
+			}
+			b = &bucket{reset: now.Add(time.Minute)}
+			buckets[key] = b
+		} else if now.After(b.reset) {
 			b = &bucket{reset: now.Add(time.Minute)}
 			buckets[key] = b
 		}
@@ -109,6 +129,7 @@ func cors(next http.Handler) http.Handler {
 			w.Header().Set("Vary", "Origin")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, PUT, DELETE, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Visitor-Id")
+			w.Header().Set("Access-Control-Max-Age", "86400")
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)
 				return
