@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -20,6 +20,25 @@ vi.mock('../api/client', () => ({
 }))
 vi.mock('../hooks/useGeolocation', () => ({ useGeolocation: vi.fn() }))
 vi.mock('../hooks/useVisited', () => ({ useVisited: vi.fn() }))
+
+class AutoIntersectionObserver {
+  private readonly callback: IntersectionObserverCallback
+
+  constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback
+  }
+
+  observe(target: Element) {
+    this.callback(
+      [{ isIntersecting: true, target } as IntersectionObserverEntry],
+      this as never,
+    )
+  }
+
+  disconnect() {}
+
+  unobserve() {}
+}
 
 describe('HomePage jarak dari matriks', () => {
   const poi = {
@@ -48,6 +67,7 @@ describe('HomePage jarak dari matriks', () => {
 
   beforeEach(() => {
     localStorage.clear()
+    vi.stubGlobal('IntersectionObserver', AutoIntersectionObserver)
     vi.mocked(useGeolocation).mockReturnValue({
       lat: -7.521,
       lng: 109.2945,
@@ -71,12 +91,51 @@ describe('HomePage jarak dari matriks', () => {
     } as never)
     vi.mocked(useNarasi).mockReturnValue({ data: undefined } as never)
     vi.mocked(useWalkMatrix).mockReturnValue({ data: undefined } as never)
+    vi.mocked(api.rute).mockClear()
     vi.mocked(api.rute).mockImplementation(() => new Promise(() => {}))
   })
 
   afterEach(() => {
     cleanup()
+    vi.unstubAllGlobals()
     localStorage.clear()
+  })
+
+  it('menunda request rute kategori sampai section terlihat', async () => {
+    let intersect: (() => void) | undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          intersect = () =>
+            callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never)
+        }
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      },
+    )
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: [poi, { ...poi, id: 'b', identifier: 'b', latitude: -7.52 }] },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useKategori).mockReturnValue({
+      data: { data: [{ id: 1, nama: 'Kawasan Bersejarah' }] },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+
+    renderHome()
+    expect(await screen.findByText('Mulai rute')).toBeInTheDocument()
+    expect(api.rute).not.toHaveBeenCalled()
+
+    act(() => intersect?.())
+    await waitFor(() => expect(api.rute).toHaveBeenCalled())
   })
 
   it('memakai jarak dan waktu ORS tanpa ≈', () => {

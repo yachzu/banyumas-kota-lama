@@ -5,9 +5,12 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/xos/banyumas-kota-tua/internal/repositories"
 )
 
 type bucket struct {
@@ -46,21 +49,40 @@ func security(next http.Handler) http.Handler {
 	})
 }
 
+// clientKey prefers the anonymous device identity so tunnel users do not share
+// one bucket; IP stays the fallback for requests without a valid visitor id.
+func clientKey(r *http.Request) string {
+	if visitor := r.Header.Get("X-Visitor-Id"); repositories.ValidateVisitorID(visitor) {
+		return "visitor:" + visitor
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+func limitPerMinute() int {
+	if raw := os.Getenv("RATE_LIMIT_PER_MIN"); raw != "" {
+		if value, err := strconv.Atoi(raw); err == nil && value > 0 {
+			return value
+		}
+	}
+	return 60
+}
+
 func rateLimit(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		host, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil {
-			host = r.RemoteAddr
-		}
+		key := clientKey(r)
 		now := time.Now()
 		mu.Lock()
-		b, ok := buckets[host]
+		b, ok := buckets[key]
 		if !ok || now.After(b.reset) {
 			b = &bucket{reset: now.Add(time.Minute)}
-			buckets[host] = b
+			buckets[key] = b
 		}
 		b.count++
-		blocked := b.count > 60
+		blocked := b.count > limitPerMinute()
 		mu.Unlock()
 		if blocked {
 			w.Header().Set("Content-Type", "application/json")

@@ -15,7 +15,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (state === 'generic') throw new Error('invalid payload')
     if (state === 'loading') await new Promise((resolve) => setTimeout(resolve, 2000))
   }
-  const response = await fetch(`${BASE}${path}`, init)
+  const headers = new Headers(init?.headers)
+  headers.set('X-Visitor-Id', getVisitorId())
+  const response = await fetch(`${BASE}${path}`, { ...init, headers })
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     const error = new Error(body.message || `HTTP ${response.status}`) as Error & {

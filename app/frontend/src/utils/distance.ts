@@ -14,6 +14,12 @@ export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: n
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
+// ponytail: 3 decimals ~100 m; keeps GPS jitter on the same query/cache key.
+export function snapOrigin<T extends { lat: number; lng: number }>(origin: T): T {
+  const round = (value: number) => Math.round(value * 1000) / 1000
+  return { ...origin, lat: round(origin.lat), lng: round(origin.lng) }
+}
+
 export function nearestPOIs(pois: POI[], lat: number, lng: number) {
   return [...pois].sort(
     (a, b) =>

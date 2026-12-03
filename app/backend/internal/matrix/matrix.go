@@ -63,7 +63,7 @@ func Build(ctx context.Context, db *sql.DB, origin *route.Origin) (Result, error
 	for i, poi := range pois {
 		ids[i] = poi.Identifier
 	}
-	key := fmt.Sprintf("%.4f,%.4f|%s", origin.Latitude, origin.Longitude, strings.Join(ids, ","))
+	key := cacheKey(origin, ids)
 
 	mu.Lock()
 	if hit, ok := cache[key]; ok && time.Now().Before(hit.expires) {
@@ -82,6 +82,11 @@ func Build(ctx context.Context, db *sql.DB, origin *route.Origin) (Result, error
 	cache[key] = cached{result: result, expires: time.Now().Add(cacheTTL)}
 	mu.Unlock()
 	return result, nil
+}
+
+// cacheKey snaps the origin to ~100 m (3 decimals), matching the frontend.
+func cacheKey(origin *route.Origin, ids []string) string {
+	return fmt.Sprintf("%.3f,%.3f|%s", origin.Latitude, origin.Longitude, strings.Join(ids, ","))
 }
 
 func fromORS(ctx context.Context, origin *route.Origin, pois []models.POI) (Result, error) {

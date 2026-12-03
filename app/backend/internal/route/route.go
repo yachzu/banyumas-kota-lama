@@ -40,10 +40,7 @@ type Origin struct {
 
 // Build resolves POI coordinates and returns a walking route with fallbacks.
 func Build(ctx context.Context, db *sql.DB, identifiers []string, origin *Origin) (models.Rute, error) {
-	key := strings.Join(identifiers, ",")
-	if origin != nil {
-		key = fmt.Sprintf("%.6f,%.6f|%s", origin.Latitude, origin.Longitude, key)
-	}
+	key := cacheKey(identifiers, origin)
 	mu.Lock()
 	if hit, ok := cache[key]; ok && time.Now().Before(hit.expires) {
 		mu.Unlock()
@@ -84,6 +81,16 @@ func Build(ctx context.Context, db *sql.DB, identifiers []string, origin *Origin
 	cache[key] = cached{route: route, expires: time.Now().Add(24 * time.Hour)}
 	mu.Unlock()
 	return route, nil
+}
+
+// cacheKey snaps the origin to ~100 m (3 decimals) so GPS jitter keeps hitting
+// the same cache entry. The frontend uses the same precision.
+func cacheKey(identifiers []string, origin *Origin) string {
+	key := strings.Join(identifiers, ",")
+	if origin != nil {
+		key = fmt.Sprintf("%.3f,%.3f|%s", origin.Latitude, origin.Longitude, key)
+	}
+	return key
 }
 
 func fromORS(ctx context.Context, coords [][]float64) (models.Rute, error) {

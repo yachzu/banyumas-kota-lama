@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
 import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -12,7 +12,7 @@ import { useGreeting } from '../hooks/useGreeting'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
-import { distanceMeters, formatDistance, nearestPOIs, WALKING_MPS, walkMinutes } from '../utils/distance'
+import { distanceMeters, formatDistance, nearestPOIs, snapOrigin, WALKING_MPS, walkMinutes } from '../utils/distance'
 import { progressPhases, routeEstimate, topPopular } from '../utils/home'
 
 type WalkMetric = { distanceM?: number; durationS?: number; estimate?: boolean }
@@ -280,7 +280,20 @@ export function HomePage() {
   const total = pois.length
   const hasGeo = geo.lat !== undefined && geo.lng !== undefined
   const origin = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
+  const apiOrigin = origin ? snapOrigin(origin) : undefined
   const walkQuery = useWalkMatrix(origin)
+  // ponytail: defer the four category route calls until the cards are on screen.
+  const [categoriesInView, setCategoriesInView] = useState(false)
+  const categorySection = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const node = categorySection.current
+    if (!node || categoriesInView) return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setCategoriesInView(true)
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [loading, categoriesInView])
   const walkById = useMemo(
     () => new Map((walkQuery.data?.data.pois || []).map((entry) => [entry.identifier, entry])),
     [walkQuery.data],
@@ -351,10 +364,9 @@ export function HomePage() {
     queries: routes.map(({ pois: items }) => {
       const ids = items.map((poi) => poi.identifier)
       return {
-        queryKey: ['rute', ids.join(','), origin ? `${origin.lat},${origin.lng}` : ''],
-        queryFn: () => api.rute(ids, origin),
-        enabled: Boolean(origin) && ids.length >= 2,
-        staleTime: 5 * 60 * 1000,
+        queryKey: ['rute', ids.join(','), apiOrigin ? `${apiOrigin.lat},${apiOrigin.lng}` : ''],
+        queryFn: () => api.rute(ids, apiOrigin),
+        enabled: categoriesInView && Boolean(origin) && ids.length >= 2,
       }
     }),
   })
@@ -501,7 +513,7 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="mt-5 flex flex-col gap-5">
+        <section ref={categorySection} className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.routeCategory')} />
           <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none">
             {routes.map(({ kategori, pois: items, estimate }, index) => {

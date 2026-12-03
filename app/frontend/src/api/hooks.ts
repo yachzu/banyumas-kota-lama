@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { snapOrigin } from '../utils/distance'
 import { api } from './client'
 
 export const usePOI = () =>
@@ -20,24 +21,27 @@ export const useKategori = () =>
 export const useRute = (
   identifiers: string[],
   origin?: { lat: number; lng: number },
-) =>
-  useQuery({
+) => {
+  const snapped = origin ? snapOrigin(origin) : undefined
+  return useQuery({
     queryKey: [
       'rute',
       identifiers.join(','),
-      origin ? `${origin.lat},${origin.lng}` : '',
+      snapped ? `${snapped.lat},${snapped.lng}` : '',
     ],
-    queryFn: () => api.rute(identifiers, origin),
-    enabled: identifiers.length + (origin ? 1 : 0) >= 2,
+    queryFn: () => api.rute(identifiers, snapped),
+    enabled: identifiers.length + (snapped ? 1 : 0) >= 2,
   })
+}
 
-export const useWalkMatrix = (origin?: { lat: number; lng: number }) =>
-  useQuery({
-    queryKey: ['walk-matrix', origin ? `${origin.lat},${origin.lng}` : ''],
-    queryFn: () => api.walkMatrix(origin as { lat: number; lng: number }),
-    enabled: Boolean(origin),
-    staleTime: 5 * 60 * 1000,
+export const useWalkMatrix = (origin?: { lat: number; lng: number }) => {
+  const snapped = origin ? snapOrigin(origin) : undefined
+  return useQuery({
+    queryKey: ['walk-matrix', snapped ? `${snapped.lat},${snapped.lng}` : ''],
+    queryFn: () => api.walkMatrix(snapped as { lat: number; lng: number }),
+    enabled: Boolean(snapped),
   })
+}
 
 export const useLike = () => {
   const queryClient = useQueryClient()

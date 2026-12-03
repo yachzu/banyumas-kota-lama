@@ -11,6 +11,19 @@ import (
 	"github.com/xos/banyumas-kota-tua/internal/route"
 )
 
+func TestCacheKeySnapsOriginTo100m(t *testing.T) {
+	ids := []string{"a", "b"}
+	a := cacheKey(&route.Origin{Latitude: -7.5210348, Longitude: 109.2945012}, ids)
+	b := cacheKey(&route.Origin{Latitude: -7.5210391, Longitude: 109.2945031}, ids)
+	if a != b {
+		t.Fatalf("origin dalam grid yang sama harus berbagi kunci: %q != %q", a, b)
+	}
+	c := cacheKey(&route.Origin{Latitude: -7.5224, Longitude: 109.2944}, ids)
+	if a == c {
+		t.Fatalf("origin di grid berbeda tidak boleh berbagi kunci: %q", a)
+	}
+}
+
 func TestFromORSParsesFirstRow(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "test-key" {

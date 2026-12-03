@@ -6,6 +6,18 @@ import (
 	"github.com/xos/banyumas-kota-tua/internal/models"
 )
 
+func TestCacheKeySnapsOriginTo100m(t *testing.T) {
+	a := cacheKey([]string{"a", "b"}, &Origin{Latitude: -7.5210348, Longitude: 109.2945012})
+	b := cacheKey([]string{"a", "b"}, &Origin{Latitude: -7.5210391, Longitude: 109.2945031})
+	if a != b {
+		t.Fatalf("origin dalam grid yang sama harus berbagi kunci: %q != %q", a, b)
+	}
+	c := cacheKey([]string{"a", "b"}, &Origin{Latitude: -7.5224, Longitude: 109.2944})
+	if a == c {
+		t.Fatalf("origin di grid berbeda tidak boleh berbagi kunci: %q", a)
+	}
+}
+
 func TestStraightFallback(t *testing.T) {
 	coords := [][]float64{{109.0, -7.0}, {109.0, -7.001}}
 	got := straight(coords)
