@@ -130,6 +130,38 @@ describe('HomePage jarak dari matriks', () => {
     expect(screen.getAllByText('≈1.50 km').length).toBeGreaterThan(0)
     expect(screen.getAllByText('≈12 mnt').length).toBeGreaterThan(0)
   })
+
+  it('menghitung label dari seluruh situs kategori dan menampilkan +n situs lainnya', () => {
+    const categoryPois = Array.from({ length: 7 }, (_, index) => ({
+      ...poi,
+      id: `situs-${index}`,
+      identifier: `situs-${index}`,
+      nama: `Situs ${index}`,
+      latitude: -7.52 + index * 0.001,
+      longitude: 109.294,
+    }))
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: categoryPois },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useKategori).mockReturnValue({
+      data: { data: [{ id: 1, nama: 'Kawasan Bersejarah' }] },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useVisited).mockReturnValue(
+      categoryPois.slice(0, 6).map((item) => item.identifier) as never,
+    )
+    renderHome()
+    expect(screen.getByText('6 / 7 dikunjungi')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '+2 situs lainnya' })).toBeInTheDocument()
+    expect(screen.queryByText(/7 situs/)).not.toBeInTheDocument()
+  })
 })
 
 describe('HomePage error state', () => {

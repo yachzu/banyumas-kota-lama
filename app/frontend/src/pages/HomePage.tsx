@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPin, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
+import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
 import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
@@ -506,7 +506,7 @@ export function HomePage() {
           <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none">
             {routes.map(({ kategori, pois: items, estimate }, index) => {
               const shown = items.slice(0, 5)
-              const done = shown.filter((poi) => visited.includes(poi.identifier)).length
+              const done = items.filter((poi) => visited.includes(poi.identifier)).length
               const route = routeQueries[index]?.data?.data
               const headerMetric: WalkMetric = route
                 ? {
@@ -533,10 +533,6 @@ export function HomePage() {
                       <p className="font-heading text-base font-medium text-ink">{kategori.nama}</p>
                       <div className="mt-[10px] flex flex-wrap items-center gap-x-[5px] gap-y-[3px] font-heading text-xs font-medium text-ink">
                         <MetricValue metric={headerMetric} />
-                        <span className="flex shrink-0 items-center gap-[5px] whitespace-nowrap">
-                          <MapPin size={16} aria-hidden="true" />
-                          {items.length} {t('spot.count')}
-                        </span>
                       </div>
                     </div>
                     <Link
@@ -571,18 +567,18 @@ export function HomePage() {
                         </Link>
                       )
                     })}
-                    <div className="flex min-h-[37px] items-center justify-between bg-white px-[10px] py-[10px]">
+                    <div className="flex min-h-[37px] items-center justify-between gap-[10px] bg-white px-[10px] py-[10px]">
                       {items.length > shown.length && (
                         <Link
                           to={`/spot?kategori=${kategori.id}`}
-                          className="font-heading text-sm font-medium text-accent"
+                          className="shrink-0 whitespace-nowrap font-heading text-sm font-medium text-accent"
                         >
                           {t('home.moreSites', { n: items.length - shown.length })}
                         </Link>
                       )}
-                      <span className="ml-auto flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
+                      <span className="ml-auto flex shrink-0 items-center gap-[5px] whitespace-nowrap font-heading text-xs font-medium text-muted">
                         <MapPinCheck size={16} aria-hidden="true" />
-                        {t('home.visitedCount', { visited: done, total: shown.length })}
+                        {t('home.visitedCount', { visited: done, total: items.length })}
                       </span>
                     </div>
                   </div>
