@@ -3,11 +3,13 @@ package db
 import (
 	"database/sql"
 	"fmt"
+	"os"
 	"regexp"
+	"strconv"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/joho/godotenv"
-	"os"
 )
 
 // Load reads .env when present. On Vercel the variables are already injected.
@@ -56,11 +58,23 @@ func Open() (*sql.DB, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
+	conn.SetMaxOpenConns(envInt("DB_MAX_OPEN_CONNS", 10))
+	conn.SetMaxIdleConns(envInt("DB_MAX_IDLE_CONNS", 5))
+	conn.SetConnMaxLifetime(time.Duration(envInt("DB_CONN_MAX_LIFETIME_MIN", 15)) * time.Minute)
+	conn.SetConnMaxIdleTime(time.Duration(envInt("DB_CONN_MAX_IDLE_TIME_MIN", 5)) * time.Minute)
 	if err := conn.Ping(); err != nil {
 		_ = conn.Close()
 		return nil, "", err
 	}
 	return conn, dsn, nil
+}
+
+func envInt(key string, def int) int {
+	n, err := strconv.Atoi(os.Getenv(key))
+	if err != nil || n <= 0 {
+		return def
+	}
+	return n
 }
 
 var dsnCredentials = regexp.MustCompile(`(://[^:/@]+):[^@/]+@`)
