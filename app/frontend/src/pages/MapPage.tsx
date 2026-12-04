@@ -184,8 +184,8 @@ export function MapPage() {
         : undefined,
     [routeStops, routeWalkQuery.data],
   )
-  // Remaining distances mix matrix totals with polyline progress. Only do that
-  // when both come from ORS; otherwise fall back to the directions numbers.
+  // The bar total stays on the matrix so it matches the Home card. Per-stop
+  // rows only use matrix distances when the polyline has the same ORS source.
   const matrixStopsMatchRoute =
     routeWalkQuery.data?.data.source === 'ors' &&
     (routeData?.data.source === undefined || routeData.data.source === 'ors')

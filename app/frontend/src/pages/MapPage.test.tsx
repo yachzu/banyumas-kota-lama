@@ -1253,7 +1253,7 @@ describe('MapPage metrik dari matriks', () => {
     expect(within(bar).queryByText('0.40 km')).not.toBeInTheDocument()
   })
 
-  it('memakai sumber matrix untuk route bar hanya bila directions juga ORS', async () => {
+  it('memakai stop distance directions saat matrix fallback', async () => {
     vi.mocked(useWalkMatrix).mockReturnValue({
       data: {
         data: {
@@ -1302,16 +1302,61 @@ describe('MapPage metrik dari matriks', () => {
     expect(within(bar).queryByText('0.01 km')).not.toBeInTheDocument()
   })
 
-  it('memakai origin snapshot rute, bukan posisi GPS yang bergerak', () => {
+  it('memakai origin snapshot rute, bukan posisi GPS yang bergerak', async () => {
+    const snapshot = { lat: -7.521, lng: 109.2945 }
+    const moved = { lat: -7.7, lng: 109.29 }
     vi.mocked(useGeolocation).mockReturnValue({
-      lat: -7.7,
-      lng: 109.29,
+      ...moved,
       accuracy: 8,
       retry: vi.fn(),
     } as never)
-    vi.mocked(useRute).mockReturnValue({ data: undefined } as never)
-    renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.521,109.2945')
-    expect(vi.mocked(useWalkMatrix)).toHaveBeenCalledWith({ lat: -7.521, lng: 109.2945 })
+    vi.mocked(useWalkMatrix).mockImplementation(((origin?: { lat: number; lng: number }) => {
+      const far = origin?.lat === moved.lat && origin.lng === moved.lng
+      return {
+        data: {
+          data: {
+            pois: [
+              { identifier: 'kota-lama-banyumas', distance_m: far ? 5000 : 10, duration_s: 8 },
+              { identifier: 'sumur-mas', distance_m: far ? 5000 : 760, duration_s: 608 },
+            ],
+            matrix: {
+              identifiers: ['kota-lama-banyumas', 'sumur-mas'],
+              distance_m: [
+                [0, far ? 0 : 740],
+                [far ? 0 : 740, 0],
+              ],
+              duration_s: [
+                [0, far ? 0 : 592],
+                [far ? 0 : 592, 0],
+              ],
+            },
+            source: 'ors',
+          },
+        },
+      }
+    }) as never)
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [109.2945, -7.521],
+              [109.2951, -7.5221],
+            ],
+          },
+          distance_m: 400,
+          duration_s: 320,
+          stop_distances_m: [100, 400],
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    renderPage(`/map?poi=sumur-mas,kota-lama-banyumas&origin=${snapshot.lat},${snapshot.lng}`)
+    const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
+    expect(within(bar).getByText('0.75 km')).toBeInTheDocument()
+    expect(within(bar).queryByText('5.00 km')).not.toBeInTheDocument()
   })
 
   it('menampilkan jarak dan waktu matriks tanpa ≈', () => {
