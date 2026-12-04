@@ -35,8 +35,9 @@ type limitKey struct {
 }
 
 var (
-	mu      sync.Mutex
-	buckets = map[string]*bucket{}
+	mu        sync.Mutex
+	buckets   = map[string]*bucket{}
+	lastSweep time.Time
 )
 
 // Wrap applies recovery, security headers, CORS and rate limiting.
@@ -94,6 +95,9 @@ func security(next http.Handler) http.Handler {
 }
 
 func clientIP(r *http.Request) string {
+	if ip := forwardedIP(r); ip != "" {
+		return ip
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
@@ -101,17 +105,39 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-// rateLimits always limits the IP; a valid visitor id adds a tighter bucket so
-// one device and one address are both bounded.
+// forwardedIP is honored only behind a trusted proxy; without TRUST_PROXY the
+// header is attacker-controlled.
+func forwardedIP(r *http.Request) string {
+	switch strings.ToLower(os.Getenv("TRUST_PROXY")) {
+	case "1", "true", "yes":
+	default:
+		return ""
+	}
+	if raw := r.Header.Get("X-Forwarded-For"); raw != "" {
+		first := strings.TrimSpace(strings.Split(raw, ",")[0])
+		if net.ParseIP(first) != nil {
+			return first
+		}
+	}
+	if raw := strings.TrimSpace(r.Header.Get("X-Real-IP")); net.ParseIP(raw) != nil {
+		return raw
+	}
+	return ""
+}
+
+// rateLimits keeps anonymous traffic in its own bucket so a lower anonymous
+// limit cannot throttle identified visitors sharing the same address.
 func rateLimits(r *http.Request) []limitKey {
 	limit := limitPerMinute()
-	ip := limitKey{key: "ip:" + clientIP(r), limit: limit}
+	ip := clientIP(r)
 	visitor := r.Header.Get("X-Visitor-Id")
 	if !repositories.ValidateVisitorID(visitor) {
-		return []limitKey{ip}
+		return []limitKey{{key: "anon-ip:" + ip, limit: limit}}
 	}
-	ip.limit = limit * ipLimitMultiplier
-	return []limitKey{ip, {key: "visitor:" + visitor, limit: limit}}
+	return []limitKey{
+		{key: "ip:" + ip, limit: limit * ipLimitMultiplier},
+		{key: "visitor:" + visitor, limit: limit},
+	}
 }
 
 func limitPerMinute() int {
@@ -143,8 +169,9 @@ func bucketForLocked(key string, now time.Time) *bucket {
 		buckets[key] = b
 		return b
 	}
-	if len(buckets) >= bucketSweepThreshold {
+	if len(buckets) >= bucketSweepThreshold && now.Sub(lastSweep) >= time.Minute {
 		sweepExpired(now)
+		lastSweep = now
 	}
 	if len(buckets) >= bucketMaxEntries {
 		for victim := range buckets {
@@ -159,6 +186,10 @@ func bucketForLocked(key string, now time.Time) *bucket {
 
 func rateLimit(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" {
+			next.ServeHTTP(w, r)
+			return
+		}
 		now := time.Now()
 		mu.Lock()
 		blocked := false

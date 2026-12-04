@@ -393,6 +393,16 @@ describe('MapPage drawer aksesibilitas', () => {
     )
   })
 
+  it('mengembalikan fokus ke pemicu saat drawer ditutup', async () => {
+    renderPage()
+    const nav = screen.getByRole('link', { name: 'Beranda' })
+    nav.focus()
+    act(() => leaflet.markers[0].handler?.())
+    const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
+    fireEvent.keyDown(sheet, { key: 'Escape' })
+    await waitFor(() => expect(nav).toHaveFocus())
+  })
+
   it('menjaga fokus Tab di dalam drawer', () => {
     renderPage('/map?state=drawer')
     const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
@@ -1255,6 +1265,42 @@ describe('MapPage metrik dari matriks', () => {
     await waitFor(() => {
       expect(vi.mocked(useRute).mock.calls.at(-1)?.[1]).toEqual({ lat: -7.6, lng: 109.3 })
     })
+  })
+
+  it('memakai fallback haversine untuk sisa jarak saat rute gagal', async () => {
+    vi.mocked(useGeolocation).mockReturnValue({
+      lat: -7.5221,
+      lng: 109.2951,
+      accuracy: 8,
+      retry: vi.fn(),
+    } as never)
+    vi.mocked(useWalkMatrix).mockReturnValue({
+      data: {
+        data: {
+          pois: [
+            { identifier: 'kota-lama-banyumas', distance_m: 10, duration_s: 8 },
+            { identifier: 'sumur-mas', distance_m: 750, duration_s: 600 },
+          ],
+          matrix: {
+            identifiers: ['kota-lama-banyumas', 'sumur-mas'],
+            distance_m: [
+              [0, 740],
+              [740, 0],
+            ],
+            duration_s: [
+              [0, 592],
+              [592, 0],
+            ],
+          },
+          source: 'ors',
+        },
+      },
+    } as never)
+    vi.mocked(useRute).mockReturnValue({ data: undefined, isError: true } as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.521,109.2945')
+    const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
+    expect(within(bar).getByText('≈0.00 km')).toBeInTheDocument()
+    expect(within(bar).getAllByText('0.75 km')).toHaveLength(1)
   })
 
   it('memakai total matrix untuk route bar, bukan distance_m directions', async () => {

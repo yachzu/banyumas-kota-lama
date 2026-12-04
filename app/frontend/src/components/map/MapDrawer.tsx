@@ -85,7 +85,11 @@ export function MapDrawer({
   }, [])
 
   useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
     closeButton.current?.focus()
+    return () => {
+      if (previous?.isConnected) previous.focus()
+    }
   }, [])
 
   const trapFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {

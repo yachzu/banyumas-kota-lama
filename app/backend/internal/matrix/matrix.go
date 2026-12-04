@@ -19,6 +19,7 @@ import (
 	"github.com/xos/banyumas-kota-tua/internal/models"
 	"github.com/xos/banyumas-kota-tua/internal/repositories"
 	"github.com/xos/banyumas-kota-tua/internal/route"
+	"github.com/xos/banyumas-kota-tua/internal/singleflight"
 )
 
 const cacheTTL = 24 * time.Hour
@@ -59,6 +60,7 @@ type cached struct {
 var (
 	mu    sync.Mutex
 	cache = map[string]cached{}
+	load  singleflight.Group[Result]
 )
 
 // Build resolves all POIs and asks ORS for the full origin-to-POI plus
@@ -90,13 +92,22 @@ func Build(ctx context.Context, db *sql.DB, origin *route.Origin) (Result, error
 	}
 	mu.Unlock()
 
-	result, err := fromORS(ctx, origin, pois)
-	if err != nil {
-		// Do not cache the fallback: the next request should retry ORS.
-		return fallback(origin, pois), nil
-	}
+	// Collapse concurrent cache misses for the same grid into one ORS call.
+	return load.Do(ctx, key, func() (Result, error) {
+		mu.Lock()
+		if hit, ok := cache[key]; ok && time.Now().Before(hit.expires) {
+			mu.Unlock()
+			return hit.result, nil
+		}
+		mu.Unlock()
 
-	return storeMatrix(key, result), nil
+		result, err := fromORS(ctx, origin, pois)
+		if err != nil {
+			// Do not cache the fallback: the next request should retry ORS.
+			return fallback(origin, pois), nil
+		}
+		return storeMatrix(key, result), nil
+	})
 }
 
 // storeMatrix caches a successful ORS matrix and keeps the map bounded.

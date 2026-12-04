@@ -213,7 +213,7 @@ export function MapPage() {
   // current position; the bar's total stays fixed for the whole route.
   const stopDistances = useMemo(() => {
     const user = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
-    if (routeItinerary && matrixStopsMatchRoute) {
+    if (routeItinerary && matrixStopsMatchRoute && routeCoords) {
       return routeCoords
         ? remainingFromStopDistances(routeItinerary.stopDistancesM, routeCoords, user)
         : routeItinerary.stopDistancesM

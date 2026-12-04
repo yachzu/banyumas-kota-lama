@@ -56,7 +56,63 @@ func TestRecovererLogsPanicWithStack(t *testing.T) {
 func resetBuckets() {
 	mu.Lock()
 	buckets = map[string]*bucket{}
+	lastSweep = time.Time{}
 	mu.Unlock()
+}
+
+func doWithHeader(handler http.Handler, ip, header, value string) int {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.RemoteAddr = ip
+	req.Header.Set(header, value)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	return rec.Code
+}
+
+func TestRateLimitExemptsHealth(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	handler := okHandler()
+	for i := 0; i < 3; i++ {
+		req := httptest.NewRequest(http.MethodGet, "/health", nil)
+		req.RemoteAddr = "203.0.113.30:9000"
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("health %d = %d", i, rec.Code)
+		}
+	}
+}
+
+func TestRateLimitTrustsForwardedIP(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	t.Setenv("TRUST_PROXY", "true")
+	handler := okHandler()
+
+	if code := doWithHeader(handler, "10.0.0.1:9000", "X-Forwarded-For", "203.0.113.40"); code != http.StatusOK {
+		t.Fatalf("client A = %d", code)
+	}
+	if code := doWithHeader(handler, "10.0.0.1:9000", "X-Forwarded-For", "203.0.113.41"); code != http.StatusOK {
+		t.Fatalf("client B = %d", code)
+	}
+	if code := doWithHeader(handler, "10.0.0.1:9000", "X-Forwarded-For", "203.0.113.40"); code != http.StatusTooManyRequests {
+		t.Fatalf("client A kedua = %d, want 429", code)
+	}
+}
+
+func TestRateLimitIgnoresForwardedIPWithoutTrust(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	t.Setenv("TRUST_PROXY", "")
+	handler := okHandler()
+
+	if code := doWithHeader(handler, "10.0.0.2:9000", "X-Forwarded-For", "203.0.113.50"); code != http.StatusOK {
+		t.Fatalf("request 1 = %d", code)
+	}
+	if code := doWithHeader(handler, "10.0.0.2:9000", "X-Forwarded-For", "203.0.113.51"); code != http.StatusTooManyRequests {
+		t.Fatalf("request 2 = %d, want 429", code)
+	}
 }
 
 func do(handler http.Handler, method, ip, visitor, origin string) *httptest.ResponseRecorder {

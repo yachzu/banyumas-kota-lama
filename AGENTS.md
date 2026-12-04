@@ -34,7 +34,7 @@
 | K-STACK-008 | Hosting Backend | Vercel (fungsi Go serverless) — **hybrid**: jalur VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
 | K-STACK-009 | Autentikasi | Tidak ada di MVP |
 | K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, cn, jp |
-| K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Rute dimulai dari `origin` (posisi pengguna) bila dikirim, jika tidak dari POI pertama. Metadata jarak/waktu per situs dan itinerary memakai ORS Matrix: satu request mengembalikan `origin → semua POI` plus matrix POI→POI (fallback haversine). Kartu kategori dan route bar memakai matrix yang sama; `/rute` hanya geometry. Nearest neighbor tetap client-side |
+| K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Rute dimulai dari `origin` (posisi pengguna) bila dikirim, jika tidak dari POI pertama. Metadata jarak/waktu per situs dan itinerary memakai ORS Matrix: satu request mengembalikan `origin → semua POI` plus matrix POI→POI (fallback haversine). Kartu kategori dan route bar memakai matrix yang sama; Home tidak memanggil `/rute`, dan `/rute` menyediakan geometry plus fallback metrik route bar. Nearest neighbor tetap client-side |
 | K-STACK-012 | Styling | Tailwind v4 dengan CSS custom properties sebagai token desain |
 | K-STACK-013 | Data fetching | TanStack Query (cache per bahasa, retry, refetch) |
 
@@ -52,7 +52,7 @@
 | K-DEC-008 | Docker opsional, bukan wajib |
 | K-DEC-009 | Fitur Rute Wisata (polyline + jarak realtime) adalah bagian scope MVP — urutan POI (nearest neighbor) dihitung client-side, geometry rute walking diambil backend dari OpenRouteService |
 | K-DEC-010 | **CR-002** (disetujui 2026-12-03): endpoint read-only `GET /api/v1/rute/matrix?origin=lat,lng` menambah 1 path/1 operasi (total 8 path / 9 operasi) untuk metadata jarak/waktu per situs dari ORS Matrix. Tidak menambah tabel, auth, atau dependency |
-| K-DEC-011 | **CR-003** (disetujui 2026-12-04): response API-008 diperluas dengan matrix POI→POI (N×N), TTL cache matrix 24 jam, dan Home berhenti memanggil `/rute` untuk kartu kategori. `/rute` hanya menyediakan geometry. Tidak menambah path/operasi, tabel, auth, atau dependency |
+| K-DEC-011 | **CR-003** (disetujui 2026-12-04): response API-008 diperluas dengan matrix POI→POI (N×N), TTL cache matrix 24 jam, dan Home berhenti memanggil `/rute` untuk kartu kategori. `/rute` menyediakan geometry dan fallback metrik route bar bila matrix tidak tersedia. Tidak menambah path/operasi, tabel, auth, atau dependency |
 
 > **Ekspansi masa depan (belum dibangun):** CMS, auth, dan admin dashboard adalah
 > kemungkinan pengembangan setelah MVP — TIDAK ditolak permanen. Butuh Change

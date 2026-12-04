@@ -30,7 +30,11 @@ export function useGeofence() {
   }, [])
 
   useEffect(() => {
-    if (!boundaries || lat === undefined || lng === undefined || accuracy === undefined) return
+    if (!boundaries || lat === undefined || lng === undefined || accuracy === undefined) {
+      candidate.current = null
+      clearTimeout(dwellTimer.current)
+      return
+    }
     if (accuracy > 12) {
       candidate.current = null
       clearTimeout(dwellTimer.current)

@@ -12,7 +12,7 @@
 ## 1. Ringkasan Eksekutif
 
 - Tidak ada temuan **Critical** seperti RCE, SQL injection, kebocoran secret, atau kehilangan data. Query SQL sudah parameterized dan `ORS_API_KEY` tetap di server.
-- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. Seluruh High (H1–H8) dan Medium (M1–M13; M5 lebih awal) sudah diremediasi di branch audit; Low menjadi backlog.
+- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. H1–H3 dan H5–H8 serta seluruh Medium (M1–M13; M5 lebih awal) sudah diremediasi; H4 sebagian (health masih liveness-only). Low menjadi backlog.
 - Temuan paling berdampak sebelum perbaikan: **FR-QR-002 (Must Have) tidak terpenuhi**, endpoint rute bisa **500 atau diam-diam membuang POI**, dan skema database mengizinkan `NULL` yang tidak ditangani kode.
 - Dokumen dan kode cukup dekat. Drift utama ada pada **galeri detail**, **ikon PWA**, **error contract OpenAPI**, dan **cakupan test**.
 - Test suite saat snapshot hijau: `go test -count=1 ./...`, `npm test` (153 test), `npm run lint`.
@@ -138,7 +138,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 | ID | Lokasi | Temuan | Status / saran |
 |---|---|---|---|
 | M1 | `MapPage.tsx` | `routeOrigin` hanya diisi jika masih kosong; perubahan `queryKey` tanpa remount memakai origin lama. Ada `setState` saat render. | **Selesai (P1)**: snapshot per `category:<queryKey>`/`single:<id>` lewat `useEffect`; test navigasi tanpa remount. |
-| M2 | `repositories.go` | `SetLike` = SELECT + INSERT/DELETE + COUNT terpisah; `Liked` mengembalikan nilai permintaan, bukan keadaan DB. | **Selesai (P1)**: satu transaksi; `Liked` dari `EXISTS` setelah mutasi. |
+| M2 | `repositories.go` | `SetLike` = SELECT + INSERT/DELETE + COUNT terpisah; `Liked` mengembalikan nilai permintaan, bukan keadaan DB. | **Selesai (P1)**: satu transaksi; `Liked` dari `EXISTS` setelah mutasi. Diverifikasi dengan Postgres 16 lokal dan job CI ber-service Postgres. |
 | M3 | `vite.config.ts` | `manifest.icons: []`; roadmap/PRD mengklaim PWA installable. | **Selesai (P1)**: ikon 192/512/maskable dari aset repo; screenshot/Lighthouse menyusul saat konten final. |
 | M4 | `PoiDetailPage.tsx` | Hero detail tidak merender gambar; tab Galeri hanya `noGallery`; `galeri_urls` tidak dipakai di detail. | **Selesai (P1)**: grid galeri dari `galeri_urls`; empty state hanya jika kosong. |
 | M5 | `useGeolocation.tsx` | `watchPosition` global mulai saat app load, tanpa consent eksplisit. | **Selesai (`887a8f0`)**: first-time visitor harus menekan **Aktifkan lokasi**; returning visitor tetap auto-start. |
@@ -173,7 +173,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 | `docs/PRD.md` + `docs/roadmap.md` | Galeri detail selesai | **Sesuai**: tab Galeri merender `galeri_urls` |
 | `docs/PRD.md` + `docs/roadmap.md` | PWA installable / manifest selesai | **Sesuai**: ikon 192/512/maskable; Lighthouse belum dijalankan |
 | `docs/PRD.md` + `docs/roadmap.md` | Onboarding mencakup izin GPS | **Sesuai** (`887a8f0`), consent berupa tombol eksplisit |
-| `docs/openapi.yaml` | Rute mengembalikan 404 bila POI tidak ditemukan | **Sesuai** (`54f036b`); 429/405 masih belum didokumentasikan |
+| `docs/openapi.yaml` | Rute mengembalikan 404 bila POI tidak ditemukan | **Sesuai** (`54f036b`); 429/405 kini punya response component dan 404/405 JSON |
 | `docs/konten-swap.md` | Swap galeri tanpa perubahan kode | **Sesuai**: detail merender `galeri_urls` (seed masih kosong) |
 | `docs/TTD.md` | Cache rute 24 jam; fallback rute/matrix tidak di-cache | **Sesuai**: hanya `source == "ors"` yang di-cache (H7); cache berbatas 1024 entri |
 | `docs/TTD.md` TEST-001 | Functional testing seluruh 8 path/9 operasi dan fitur frontend | **Sebagian**: CI unit/race + frontend test/lint/build; E2E tetap backlog |

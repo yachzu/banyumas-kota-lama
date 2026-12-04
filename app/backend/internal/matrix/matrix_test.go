@@ -20,6 +20,20 @@ func resetMatrixCache() {
 	mu.Unlock()
 }
 
+func TestStoreMatrixTTL(t *testing.T) {
+	resetMatrixCache()
+	storeMatrix("ttl", Result{Source: "ors"})
+	mu.Lock()
+	hit, ok := cache["ttl"]
+	mu.Unlock()
+	if !ok {
+		t.Fatal("hasil ORS harus di-cache")
+	}
+	if time.Until(hit.expires) < 23*time.Hour {
+		t.Fatalf("TTL = %v", time.Until(hit.expires))
+	}
+}
+
 func TestMatrixCacheStaysBounded(t *testing.T) {
 	resetMatrixCache()
 	mu.Lock()

@@ -29,17 +29,17 @@ func New(db *sql.DB) http.Handler {
 	// error contract by registering method-less fallbacks. Method-specific
 	// patterns above still win.
 	mux.HandleFunc("/", jsonError(http.StatusNotFound))
-	for _, path := range []string{
-		"/health",
-		"/api/v1/poi",
-		"/api/v1/poi/{identifier}",
-		"/api/v1/poi/{identifier}/narasi",
-		"/api/v1/poi/{identifier}/like",
-		"/api/v1/kategori",
-		"/api/v1/rute",
-		"/api/v1/rute/matrix",
+	for path, allow := range map[string]string{
+		"/health":                         "GET",
+		"/api/v1/poi":                     "GET",
+		"/api/v1/poi/{identifier}":        "GET",
+		"/api/v1/poi/{identifier}/narasi": "GET",
+		"/api/v1/poi/{identifier}/like":   "PUT, DELETE",
+		"/api/v1/kategori":                "GET",
+		"/api/v1/rute":                    "GET",
+		"/api/v1/rute/matrix":             "GET",
 	} {
-		mux.HandleFunc(path, jsonError(http.StatusMethodNotAllowed))
+		mux.HandleFunc(path, methodNotAllowed(allow))
 	}
 	return middleware.Wrap(mux)
 }
@@ -49,5 +49,14 @@ func jsonError(code int) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(code)
 		_ = json.NewEncoder(w).Encode(map[string]string{"message": http.StatusText(code)})
+	}
+}
+
+func methodNotAllowed(allow string) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Allow", allow)
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		_ = json.NewEncoder(w).Encode(map[string]string{"message": "metode tidak diizinkan"})
 	}
 }

@@ -32,6 +32,19 @@ afterEach(() => {
 })
 
 describe('useGeofence', () => {
+  it('membatalkan dwell saat posisi hilang sebelum 2 detik', async () => {
+    const { result, rerender } = renderHook(() => useGeofence())
+    await act(async () => {})
+
+    vi.mocked(useGeolocation).mockReturnValue({ retry: vi.fn() } as never)
+    rerender()
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(result.current).toBeNull()
+    expect(playChime).not.toHaveBeenCalled()
+  })
+
   it('mengumumkan setelah dwell tanpa update posisi baru', async () => {
     const { result } = renderHook(() => useGeofence())
     await act(async () => {})

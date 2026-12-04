@@ -9,7 +9,9 @@ export function ScanPage() {
   const navigate = useNavigate()
   const scanner = useRef<Html5Qrcode | null>(null)
   const scanned = useRef(false)
+  const starting = useRef(false)
   const [active, setActive] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [denied, setDenied] = useState(false)
   const [manual, setManual] = useState('')
   const [error, setError] = useState('')
@@ -46,6 +48,9 @@ export function ScanPage() {
   }
 
   const start = async () => {
+    if (starting.current) return
+    starting.current = true
+    setBusy(true)
     setError('')
     let instance: Html5Qrcode | undefined
     try {
@@ -70,6 +75,9 @@ export function ScanPage() {
       const denied = (err as { name?: string } | null)?.name === 'NotAllowedError'
       setDenied(denied)
       if (!denied) setError(t('common.error'))
+    } finally {
+      starting.current = false
+      setBusy(false)
     }
   }
 
@@ -90,8 +98,9 @@ export function ScanPage() {
 
         <button
           type="button"
+          disabled={busy}
           onClick={() => (active ? void stop() : void start())}
-          className="mt-4 w-full rounded-pill bg-accent py-3 font-semibold text-surface"
+          className="mt-4 w-full rounded-pill bg-accent py-3 font-semibold text-surface disabled:opacity-50"
         >
           {active ? t('scan.stop') : t('scan.start')}
         </button>

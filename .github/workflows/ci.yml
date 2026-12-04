@@ -2,12 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [development, audit]
+    branches: [main, development, audit, audit-fix-*, ci]
   pull_request:
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: app/backend
@@ -32,12 +33,14 @@ jobs:
         with:
           go-version-file: app/backend/go.mod
           cache-dependency-path: app/backend/go.sum
+      - run: go vet ./...
       - run: go run ./cmd/migrate up
       - run: go test -count=1 ./...
       - run: go test -race ./...
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: app/frontend

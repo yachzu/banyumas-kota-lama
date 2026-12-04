@@ -43,7 +43,7 @@
 **Prinsip arsitektur:**
 - Public Web Application dan static assets (gambar, audio) di-deploy bersama pada static hosting (Cloudflare).
 - **Urutan rute (nearest neighbor) dihitung client-side** dari posisi pengguna; koordinat itu dikirim sebagai `origin` agar geometry dimulai dari pengguna. Geometry walking diambil backend dari OpenRouteService profil `foot-walking` memakai `ORS_API_KEY`. API key tidak pernah dikirim ke browser.
-- **Metadata jarak/waktu per situs dan itinerary** diambil dari satu request ORS Matrix: `pois` berisi `origin → semua POI`, `matrix` berisi jarak/waktu antar-POI. Header kartu kategori dan route bar memakai matrix yang sama untuk `origin` snapshot, sehingga total dan jarak kumulatifnya identik; `/rute` hanya menyediakan geometry polyline. Bila matrix gagal, backend menghitung haversine 4,5 km/jam untuk seluruh matriks dan menandai `source: "straight"` — frontend menampilkan `≈` hanya untuk data fallback ini.
+- **Metadata jarak/waktu per situs dan itinerary** diambil dari satu request ORS Matrix: `pois` berisi `origin → semua POI`, `matrix` berisi jarak/waktu antar-POI. Header kartu kategori dan route bar memakai matrix yang sama untuk `origin` snapshot, sehingga total dan jarak kumulatifnya identik; Home tidak memanggil `/rute`, dan `/rute` menyediakan geometry plus fallback metrik route bar bila matrix tidak tersedia. Bila matrix gagal, backend menghitung haversine 4,5 km/jam untuk seluruh matriks dan menandai `source: "straight"` — frontend menampilkan `≈` hanya untuk data fallback ini.
 - Backend API ditargetkan deploy ke **Vercel** (fungsi Go serverless). **Hybrid setup:** jalur alternatif VPS + **Nginx** reverse proxy di depan Go `net/http` (+ Docker) tersedia untuk migrasi/scale-up. Belum ada `vercel.json`/`wrangler.*` atau folder `deploy/` di repo saat ini — konfigurasi deploy masih tertunda.
 - Backend bersifat read-only **kecuali** like anonim (CR-001): `PUT`/`DELETE /api/v1/poi/:identifier/like` memakai `X-Visitor-Id`, tanpa auth. `like_count`/`liked_by_me` adalah hasil query, bukan kolom tersimpan.
 - Database **PostgreSQL** tidak diekspos langsung ke publik — hanya diakses oleh backend.
@@ -153,15 +153,16 @@ poi_like
 
 > **Catatan tegas:** Tidak ada endpoint `POST/PUT/DELETE` publik maupun admin pada MVP ini (FR-API-005), **kecuali API-006/007 (CR-001)**. Endpoint rute bersifat read-only (FR-API-007); backend hanya mengambil geometry, tidak menentukan urutan POI. Tidak ada endpoint pencarian POI terdekat (FR-API-008) — nearest neighbor dihitung client-side. Perubahan data konten dilakukan langsung di database oleh developer. Tidak ada header Authorization di MVP ini.
 
-> **Rate limit:** 60 request/menit per visitor (`X-Visitor-Id` valid), dan
+> **Rate limit:** 60 request/menit per visitor (`X-Visitor-Id` valid) dan
 > 600 request/menit per alamat IP (10×) saat visitor valid; tanpa visitor valid
-> hanya bucket IP 60/menit. Dapat diubah lewat env `RATE_LIMIT_PER_MIN`.
-> Tujuannya agar beberapa perangkat di balik tunnel/proxy tidak berbagi satu
-> bucket, tetapi rotasi visitor id dari satu IP tetap dibatasi. Map bucket
-> dibatasi 4096 entri (sweep kedaluwarsa pada 1024). Karena `X-Visitor-Id`
-> dibuat klien, limit ini bukan anti-abuse penuh: klien yang merotasi id dari
-> banyak IP tetap bisa memakai kuota ORS. Diterima untuk MVP; penguatan butuh
-> identitas terverifikasi atau limit tambahan di edge.
+> hanya bucket `anon-ip` 60/menit, sehingga traffic anonim tidak menurunkan
+> limit IP untuk visitor. `/health` dikecualikan. `TRUST_PROXY=true` membuat IP
+> diambil dari `X-Forwarded-For`/`X-Real-IP` (aktifkan hanya di belakang reverse
+> proxy tepercaya). Dapat diubah lewat env `RATE_LIMIT_PER_MIN`. Map bucket
+> dibatasi 4096 entri; sweep kedaluwarsa maksimal sekali per menit. Karena
+> `X-Visitor-Id` dibuat klien, limit ini bukan anti-abuse penuh: klien yang
+> merotasi id dari banyak IP tetap bisa memakai kuota ORS. Diterima untuk MVP;
+> penguatan butuh identitas terverifikasi atau limit tambahan di edge.
 
 > **Risiko yang diterima (CR-001):** identitas like bersifat anonim (`X-Visitor-Id` dari perangkat), jadi pengguna dapat membuat visitor baru untuk menaikkan `like_count`, atau memakai id seed yang diketahui untuk menurunkannya. Rate limit per `X-Visitor-Id` hanya membatasi satu identitas dan **bukan anti-manipulasi**: klien dapat merotasi id untuk menambah like atau memakai kuota ORS. Ini diterima untuk MVP karena tidak ada akun dan tidak ada analytics; proteksi berbasis akun/tanda tangan visitor perlu Change Request tersendiri bila peringkat popularitas harus anti-manipulasi.
 

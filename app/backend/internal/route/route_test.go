@@ -2,6 +2,7 @@ package route
 
 import (
 	"fmt"
+	"math"
 	"testing"
 	"time"
 
@@ -81,6 +82,20 @@ func TestStraightFallback(t *testing.T) {
 	}
 	if got.Geometry.Coordinates[0][0] != 109.0 {
 		t.Fatalf("geometry tidak [lng,lat]: %v", got.Geometry.Coordinates[0])
+	}
+}
+
+func TestStraightFallbackSumsEveryLeg(t *testing.T) {
+	coords := [][]float64{{109.0, -7.0}, {109.0, -7.01}, {109.01, -7.01}}
+	got := straight(coords)
+	first := haversine(-7.0, 109.0, -7.01, 109.0)
+	second := haversine(-7.01, 109.0, -7.01, 109.01)
+	want := first + second
+	if math.Abs(got.DistanceM-want) > 1 {
+		t.Fatalf("distance = %v, want %v", got.DistanceM, want)
+	}
+	if got.Geometry.Coordinates[1][0] != 109.01 {
+		t.Fatalf("geometry harus tetap garis 2 titik: %v", got.Geometry.Coordinates)
 	}
 }
 

@@ -35,8 +35,11 @@ func TestWrongMethodIsJSON405(t *testing.T) {
 		t.Fatalf("content-type = %q", ct)
 	}
 	var body map[string]string
-	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body["message"] != "Method Not Allowed" {
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body["message"] != "metode tidak diizinkan" {
 		t.Fatalf("body = %q, err = %v", rec.Body.String(), err)
+	}
+	if allow := rec.Header().Get("Allow"); allow != "GET" {
+		t.Fatalf("Allow = %q", allow)
 	}
 }
 

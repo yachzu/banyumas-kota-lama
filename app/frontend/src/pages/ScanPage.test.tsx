@@ -67,6 +67,27 @@ describe('ScanPage', () => {
     expect(qr.clear).toHaveBeenCalled()
   })
 
+  it('mengabaikan klik start ganda saat kamera sedang menyala', async () => {
+    let resolveStart: (() => void) | undefined
+    qr.start.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveStart = resolve
+        }),
+    )
+    renderScan()
+
+    const button = screen.getByRole('button', { name: 'Nyalakan kamera' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(qr.start).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      resolveStart?.()
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Matikan kamera' })).toBeInTheDocument())
+  })
+
   it('mengabaikan decode QR kedua saat navigasi pertama berjalan', async () => {
     let onSuccess: ((text: string) => void) | undefined
     qr.start.mockImplementation((_config, _options, success: (text: string) => void) => {

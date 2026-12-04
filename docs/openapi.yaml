@@ -13,9 +13,12 @@ info:
     walking (directions) dan metadata jarak/waktu per situs (matrix) dari
     OpenRouteService, dengan fallback OSRM/garis lurus dan haversine.
     Semua endpoint dapat mengembalikan 429 (`Retry-After: 60`; rate limit
-    60/menit per visitor dan 600/menit per IP) dan 405 untuk metode yang salah;
-    path/metode tak dikenal mengembalikan JSON `{"message": "..."}`, bukan teks
-    biasa. Menyesuaikan domain institusi jika tersedia (DEPLOY-005).
+    60/menit per visitor dan 600/menit per IP bila visitor valid; tanpa visitor
+    id 60/menit per IP) dan 405 untuk metode yang salah; `/health` dikecualikan
+    dari rate limit. Bila `TRUST_PROXY` aktif, IP diambil dari `X-Forwarded-For`
+    hanya di belakang reverse proxy tepercaya. Path/metode tak dikenal
+    mengembalikan JSON `{"message": "..."}`, bukan teks biasa. Menyesuaikan
+    domain institusi jika tersedia (DEPLOY-005).
   version: "1.0.0-mvp"
 
 servers:
@@ -41,8 +44,10 @@ paths:
     get:
       tags: [health]
       summary: Health check
-      description: Memeriksa apakah backend aktif.
+      description: Memeriksa apakah backend aktif. Dikecualikan dari rate limit.
       responses:
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "200":
           description: Backend aktif
           content:
@@ -76,6 +81,10 @@ paths:
             type: string
           description: Identitas anonim untuk menghitung liked_by_me. Diabaikan bila tidak dikirim.
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "200":
           description: Daftar POI dalam envelope {data, meta}
           content:
@@ -116,6 +125,10 @@ paths:
             type: string
           description: Identitas anonim untuk menghitung liked_by_me.
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "200":
           description: Detail POI dalam envelope {data, meta}
           content:
@@ -158,6 +171,10 @@ paths:
             maxLength: 64
           description: UUID anonim dari perangkat; idempoten untuk visitor yang sama.
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "200":
           description: status like terbaru dalam envelope {data, meta}
         "400":
@@ -189,6 +206,10 @@ paths:
             minLength: 8
             maxLength: 64
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "200":
           description: status like terbaru dalam envelope {data, meta}
         "400":
@@ -222,6 +243,10 @@ paths:
             Kode bahasa — id = Indonesia, en = Inggris, cn = Mandarin (China),
             jp = Jepang.
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "200":
           description: Narasi POI
           content:
@@ -241,6 +266,10 @@ paths:
       summary: Daftar kategori POI
       description: Mengembalikan daftar kategori yang tersedia.
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "200":
           description: Daftar kategori dalam envelope {data, meta}
           content:
@@ -293,6 +322,10 @@ paths:
             Bila diisi, rute dimulai dari titik ini dan satu identifier POI sudah
             cukup. Tanpa `origin`, perilaku lama (rute antar POI) dipertahankan.
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "200":
           description: Rute dalam envelope {data, meta}
           content:
@@ -347,6 +380,10 @@ paths:
             type: string
           description: Posisi pengguna `lat,lng` (mis. `-7.521,109.2945`).
       responses:
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "200":
           description: Matriks origin→POI dan POI→POI dalam envelope {data, meta}
           content:
@@ -383,6 +420,32 @@ paths:
                 $ref: "#/components/schemas/Error"
 
 components:
+  responses:
+    TooManyRequests:
+      description: >
+        Rate limit terlampaui: 60/menit per visitor, atau 600/menit per IP saat
+        visitor valid; tanpa visitor id, 60/menit per IP.
+      headers:
+        Retry-After:
+          description: Detik sampai bucket direset.
+          schema:
+            type: integer
+            example: 60
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    MethodNotAllowed:
+      description: Metode HTTP tidak didukung untuk path ini.
+      headers:
+        Allow:
+          description: Metode yang diizinkan untuk path ini.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   schemas:
     Kategori:
       type: object
