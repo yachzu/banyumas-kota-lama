@@ -80,6 +80,22 @@ describe('HomePage jarak dari matriks', () => {
     localStorage.clear()
   })
 
+  it('menghitung kunjungan hanya untuk POI yang masih ada di dataset', () => {
+    const sites = ['a', 'b', 'c'].map((id) => ({ ...poi, id, identifier: id, nama: `Situs ${id}` }))
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: sites },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useVisited).mockReturnValue(['a', 'stale-1', 'stale-2'] as never)
+
+    renderHome()
+    expect(screen.getByText('33%')).toBeInTheDocument()
+    expect(screen.queryByText('100%')).not.toBeInTheDocument()
+  })
+
   it('memakai matrix untuk total dan jarak kumulatif tanpa memanggil /rute', async () => {
     const sites = [
       { ...poi, id: 'a', identifier: 'a', nama: 'Situs A', latitude: -7.521, longitude: 109.2945 },

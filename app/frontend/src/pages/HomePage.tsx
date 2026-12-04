@@ -275,7 +275,8 @@ export function HomePage() {
 
   const pois = poiData?.data || []
   const visited = useVisited()
-  const visitedCount = Math.min(visited.length, pois.length)
+  const knownIds = new Set(pois.map((poi) => poi.identifier))
+  const visitedCount = visited.filter((identifier) => knownIds.has(identifier)).length
   const total = pois.length
   const hasGeo = geo.lat !== undefined && geo.lng !== undefined
   const origin = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
