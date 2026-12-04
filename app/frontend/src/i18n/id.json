@@ -18,6 +18,7 @@
     "title": "KOTA LAMA BANYUMAS",
     "description": "Jelajah dan telusuri tempat bersejarah yang ada di kawasan kota lama Banyumas serta temukan kisah-kisah menarik yang terukir dibaliknya.",
     "gps": "Aplikasi ini menggunakan GPS untuk menampilkan lokasi terkini Anda serta rute lokasi situs sejarah di sekitar Anda. Pengguna disarankan memberikan izin akses lokasi agar aplikasi dapat berfungsi secara penuh dan memberikan pengalaman penggunaan yang lebih baik.",
+    "enableLocation": "Aktifkan lokasi",
     "start": "Mulai jelajah"
   },
   "home": {

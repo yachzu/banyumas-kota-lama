@@ -34,7 +34,7 @@
 |------|--------|
 | Dokumentasi (PRD, TTD, db-schema, openapi, roadmap) | ✅ Selesai & tersinkron |
 | Desain acuan FigCraft (13 layar + komponen + variable tema) | ✅ Selesai; UI final mengikuti penyesuaian, bukan frame 402×874 tetap |
-| Database schema & seed data (migrasi `0001`–`0003`) | ✅ Selesai |
+| Database schema & seed data (migrasi `0001`–`0004`) | ✅ Selesai |
 | Backend API (8 path / 9 operasi) | ✅ Selesai |
 | Backend: ORS `foot-walking` + fallback OSRM/garis lurus, ORS Matrix + haversine (CR-002) | ✅ Selesai |
 | Frontend: Onboarding (bahasa + izin GPS) | ✅ Selesai |

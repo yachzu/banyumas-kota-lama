@@ -1,5 +1,6 @@
 /* oxlint-disable react/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { isOnboarded } from '../utils/onboarding'
 
 type GeoState = {
   lat?: number
@@ -10,7 +11,7 @@ type GeoState = {
   error?: string
 }
 
-type GeoContextValue = GeoState & { retry: () => void }
+type GeoContextValue = GeoState & { request: () => void; retry: () => void }
 
 const GeoContext = createContext<GeoContextValue | undefined>(undefined)
 
@@ -19,9 +20,11 @@ export function GeoProvider({ children }: { children: React.ReactNode }) {
     navigator.geolocation ? {} : { error: 'unsupported' },
   )
   const [attempt, setAttempt] = useState(0)
+  // ponytail: returning visitors keep the old auto-start; first-timers opt in.
+  const [requested, setRequested] = useState(isOnboarded)
 
   useEffect(() => {
-    if (!navigator.geolocation) return
+    if (!requested || !navigator.geolocation) return
     const watchId = navigator.geolocation.watchPosition(
       (position) =>
         setState({
@@ -35,15 +38,16 @@ export function GeoProvider({ children }: { children: React.ReactNode }) {
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 },
     )
     return () => navigator.geolocation.clearWatch(watchId)
-  }, [attempt])
+  }, [attempt, requested])
 
-  const retry = useCallback(() => {
+  const request = useCallback(() => {
     setState({})
+    setRequested(true)
     setAttempt((value) => value + 1)
   }, [])
 
   return (
-    <GeoContext.Provider value={{ ...state, retry }}>
+    <GeoContext.Provider value={{ ...state, request, retry: request }}>
       {children}
     </GeoContext.Provider>
   )

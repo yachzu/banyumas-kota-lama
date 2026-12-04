@@ -189,6 +189,21 @@ func GetWalkMatrix(db *sql.DB) http.HandlerFunc {
 	}
 }
 
+func parseRouteIDs(raw string) ([]string, error) {
+	parts := strings.Split(raw, ",")
+	ids := make([]string, 0, len(parts))
+	seen := make(map[string]bool, len(parts))
+	for _, part := range parts {
+		id := strings.TrimSpace(part)
+		if id == "" || seen[id] {
+			return nil, errors.New("identifier kosong atau duplikat")
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
 // GetRute handles GET /api/v1/rute?poi=a,b,c.
 func GetRute(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -202,7 +217,11 @@ func GetRute(db *sql.DB) http.HandlerFunc {
 			writeError(w, http.StatusBadRequest, "parameter origin tidak valid")
 			return
 		}
-		ids := strings.Split(raw, ",")
+		ids, err := parseRouteIDs(raw)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "identifier kosong atau duplikat")
+			return
+		}
 		minIDs := 2
 		if origin != nil {
 			minIDs = 1
@@ -210,15 +229,6 @@ func GetRute(db *sql.DB) http.HandlerFunc {
 		if len(ids) < minIDs || len(ids) > 10 {
 			writeError(w, http.StatusBadRequest, "jumlah POI tidak sesuai")
 			return
-		}
-		seen := map[string]bool{}
-		for _, id := range ids {
-			id = strings.TrimSpace(id)
-			if id == "" || seen[id] {
-				writeError(w, http.StatusBadRequest, "identifier kosong atau duplikat")
-				return
-			}
-			seen[id] = true
 		}
 		if !guard(w, db) {
 			return

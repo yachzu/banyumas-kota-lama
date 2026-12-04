@@ -166,5 +166,11 @@ func Positions(ctx context.Context, db *sql.DB, identifiers []string) ([]models.
 		}
 		out = append(out, p)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(out) != len(identifiers) {
+		return nil, ErrNotFound
+	}
+	return out, nil
 }

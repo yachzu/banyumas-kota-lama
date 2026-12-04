@@ -11,7 +11,7 @@
 --
 -- Catatan: DDL ini adalah pendamping dokumentasi. SUMBER KEBENARAN skema
 -- adalah `app/backend/migrations/0001_initial_schema.sql`, `0002_seed_poi.sql`,
--- dan `0003_poi_like.sql` (dijalankan lewat `go run ./cmd/migrate up`).
+-- dan `0004_required_columns.sql` (dijalankan lewat `go run ./cmd/migrate up`).
 -- Seed contoh di bawah hanya ilustrasi — data aktual: 12 POI, 48 narasi.
 -- ============================================================
 
@@ -34,9 +34,9 @@ CREATE TABLE poi (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     identifier      VARCHAR(150) NOT NULL UNIQUE, -- slug untuk URL & QR code, mis. 'pendopo-si-panji'
     nama            VARCHAR(255) NOT NULL,
-    kategori_id     INTEGER REFERENCES kategori(id) ON DELETE SET NULL,
-    latitude        DECIMAL(9,6),
-    longitude       DECIMAL(9,6),
+    kategori_id     INTEGER NOT NULL REFERENCES kategori(id) ON DELETE RESTRICT,
+    latitude        DECIMAL(9,6) NOT NULL,
+    longitude       DECIMAL(9,6) NOT NULL,
     CONSTRAINT chk_poi_lat CHECK (latitude BETWEEN -90 AND 90),
     CONSTRAINT chk_poi_lng CHECK (longitude BETWEEN -180 AND 180),
     galeri_urls     TEXT[] DEFAULT '{}', -- path/URL gambar galeri (bagian dari static assets frontend)
@@ -47,7 +47,7 @@ CREATE TABLE poi (
 
 COMMENT ON TABLE poi IS 'Point of Interest (tempat warisan bersejarah) yang ditampilkan di peta';
 COMMENT ON COLUMN poi.identifier IS 'Slug unik dipakai sebagai URL tujuan QR code fisik, mis. https://domain.id/poi/pendopo-si-panji';
-COMMENT ON COLUMN poi.kategori_id IS 'FK ke kategori; NULL jika kategori dihapus';
+COMMENT ON COLUMN poi.kategori_id IS 'FK ke kategori; Wajib; kategori tidak bisa dihapus selama masih dipakai POI';
 COMMENT ON COLUMN poi.latitude IS 'Lintang (latitude) koordinat POI';
 COMMENT ON COLUMN poi.longitude IS 'Bujur (longitude) koordinat POI';
 COMMENT ON COLUMN poi.galeri_urls IS 'Array path/URL gambar galeri; file fisik dideploy bersama frontend, BUKAN di object storage terpisah';
@@ -62,7 +62,7 @@ CREATE TABLE narasi (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     poi_id          UUID NOT NULL REFERENCES poi(id) ON DELETE CASCADE,
     bahasa          bahasa_code NOT NULL,
-    teks_narasi     TEXT,
+    teks_narasi     TEXT NOT NULL,
     audio_url       TEXT, -- path/URL audio guide, bagian dari static assets frontend
 
     CONSTRAINT uq_narasi_poi_bahasa UNIQUE (poi_id, bahasa)

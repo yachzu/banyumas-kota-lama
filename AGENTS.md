@@ -72,7 +72,7 @@ Seed `0003` berisi like fiktif untuk development, bukan data lapangan UNSOED.
 
 Tidak ada tabel: `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, `rute`
 (rute wisata dihitung dinamis dari data POI — tidak disimpan sebagai tabel terpisah).
-Sumber kebenaran DDL: `app/backend/migrations/0001`–`0003`, pendamping `docs/db-schema.sql`.
+Sumber kebenaran DDL: `app/backend/migrations/0001`–`0004`, pendamping `docs/db-schema.sql`.
 
 ## 5. Kontrak API
 
