@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { useNarasi, usePOI, useRute, useWalkMatrix } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { I18nProvider } from '../i18n'
@@ -1206,6 +1206,31 @@ describe('MapPage fit rute kategori dari Beranda', () => {
 })
 
 describe('MapPage metrik dari matriks', () => {
+  it('mereset origin rute saat query berubah tanpa remount', async () => {
+    function Switch() {
+      const navigate = useNavigate()
+      return (
+        <button type="button" onClick={() => navigate('/map?poi=taman-sari,sumur-mas&origin=-7.6,109.3')}>
+          switch
+        </button>
+      )
+    }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/map?poi=kota-lama-banyumas,sumur-mas&origin=-7.521,109.2945']}>
+          <I18nProvider>
+            <Switch />
+            <MapPage />
+          </I18nProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'switch' }))
+    await waitFor(() => {
+      expect(vi.mocked(useRute).mock.calls.at(-1)?.[1]).toEqual({ lat: -7.6, lng: 109.3 })
+    })
+  })
+
   it('memakai total matrix untuk route bar, bukan distance_m directions', async () => {
     vi.mocked(useWalkMatrix).mockReturnValue({
       data: {

@@ -150,14 +150,27 @@ export function MapPage() {
   const routeIds = categoryRoute ? orderedIds : routeStarted && routePoi ? [routePoi] : []
   // Snapshot the starting point once per route: refetching on every GPS tick
   // would spam the API and re-fit an active route.
-  const [routeOrigin, setRouteOrigin] = useState<{ lat: number; lng: number } | undefined>(urlOrigin)
-  const [routeOriginFor, setRouteOriginFor] = useState('')
-  if (categoryRoute && routeOriginFor !== queryKey) {
-    setRouteOriginFor(queryKey)
-    if (!routeOrigin) setRouteOrigin(originCoords)
-  } else if (routeStarted && !categoryRoute && !routeOrigin && originCoords) {
-    setRouteOrigin(originCoords)
-  }
+  const [routeOrigin, setRouteOrigin] = useState<{ lat: number; lng: number } | undefined>(
+    () => urlOrigin ?? originCoords,
+  )
+  // Snapshot once per route identity; a new category/single route resets it.
+  const snapshotId = categoryRoute
+    ? `category:${queryKey}`
+    : routeStarted && routePoi
+      ? `single:${routePoi}`
+      : ''
+  const snapshotDone = useRef('')
+  useEffect(() => {
+    if (!snapshotId) {
+      snapshotDone.current = ''
+      return
+    }
+    const missingOrigin = !routeOrigin
+    if (snapshotDone.current === snapshotId && !missingOrigin) return
+    snapshotDone.current = snapshotId
+    setRouteOrigin(categoryRoute ? (urlOrigin ?? originCoords) : originCoords)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshotId, originCoords?.lat, originCoords?.lng])
   const routeKey = `${routeIds.join(',')}|${routeOrigin ? `${routeOrigin.lat},${routeOrigin.lng}` : ''}`
   const { data: routeData, isError: routeError } = useRute(routeIds, routeOrigin)
   const routeWalkQuery = useWalkMatrix(routeOrigin)
@@ -388,7 +401,7 @@ export function MapPage() {
   const closeRoute = () => {
     setRouteExpanded(false)
     setRouteOrigin(undefined)
-    setRouteOriginFor('')
+    snapshotDone.current = ''
     for (const key of Object.keys(sessionStorage)) {
       if (key.startsWith(FITTED_KEY)) sessionStorage.removeItem(key)
     }
