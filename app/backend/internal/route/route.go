@@ -21,6 +21,8 @@ const orsURL = "https://api.heigit.org/openrouteservice/v2/directions/foot-walki
 const defaultOSRM = "https://router.project-osrm.org"
 const WalkingSpeed = 1.25 // meters per second (~4.5 km/h)
 
+const routeCacheMaxEntries = 1024
+
 type cached struct {
 	route   models.Rute
 	expires time.Time
@@ -86,9 +88,29 @@ func storeRoute(key string, route models.Rute) models.Rute {
 		return route
 	}
 	mu.Lock()
+	pruneRouteCacheLocked(time.Now())
 	cache[key] = cached{route: route, expires: time.Now().Add(24 * time.Hour)}
 	mu.Unlock()
 	return route
+}
+
+// pruneRouteCacheLocked keeps the map bounded. ponytail: arbitrary eviction on
+// overflow; swap for LRU if hot-entry drops show up in metrics.
+func pruneRouteCacheLocked(now time.Time) {
+	if len(cache) < routeCacheMaxEntries {
+		return
+	}
+	for key, entry := range cache {
+		if now.After(entry.expires) {
+			delete(cache, key)
+		}
+	}
+	for len(cache) >= routeCacheMaxEntries {
+		for key := range cache {
+			delete(cache, key)
+			break
+		}
+	}
 }
 
 // cacheKey snaps the origin to ~100 m (3 decimals) so GPS jitter keeps hitting

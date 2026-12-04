@@ -23,6 +23,8 @@ import (
 
 const cacheTTL = 24 * time.Hour
 
+const matrixCacheMaxEntries = 1024
+
 // orsMatrixURL is a variable so tests can point it at an httptest server.
 var orsMatrixURL = "https://api.heigit.org/openrouteservice/v2/matrix/foot-walking"
 
@@ -94,10 +96,35 @@ func Build(ctx context.Context, db *sql.DB, origin *route.Origin) (Result, error
 		return fallback(origin, pois), nil
 	}
 
+	return storeMatrix(key, result), nil
+}
+
+// storeMatrix caches a successful ORS matrix and keeps the map bounded.
+func storeMatrix(key string, result Result) Result {
 	mu.Lock()
+	pruneMatrixCacheLocked(time.Now())
 	cache[key] = cached{result: result, expires: time.Now().Add(cacheTTL)}
 	mu.Unlock()
-	return result, nil
+	return result
+}
+
+// pruneMatrixCacheLocked keeps the map bounded. ponytail: arbitrary eviction on
+// overflow; swap for LRU if hot-entry drops show up in metrics.
+func pruneMatrixCacheLocked(now time.Time) {
+	if len(cache) < matrixCacheMaxEntries {
+		return
+	}
+	for key, entry := range cache {
+		if now.After(entry.expires) {
+			delete(cache, key)
+		}
+	}
+	for len(cache) >= matrixCacheMaxEntries {
+		for key := range cache {
+			delete(cache, key)
+			break
+		}
+	}
 }
 
 // cacheKey snaps the origin to ~100 m (3 decimals), matching the frontend.

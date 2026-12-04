@@ -1,6 +1,7 @@
 package route
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -11,6 +12,28 @@ func resetRouteCache() {
 	mu.Lock()
 	cache = map[string]cached{}
 	mu.Unlock()
+}
+
+func TestRouteCacheStaysBounded(t *testing.T) {
+	resetRouteCache()
+	mu.Lock()
+	for i := 0; i < routeCacheMaxEntries; i++ {
+		cache[fmt.Sprintf("k%d", i)] = cached{expires: time.Now().Add(time.Hour)}
+	}
+	mu.Unlock()
+
+	storeRoute("new", models.Rute{Source: "ors"})
+
+	mu.Lock()
+	size := len(cache)
+	_, ok := cache["new"]
+	mu.Unlock()
+	if size > routeCacheMaxEntries {
+		t.Fatalf("cache = %d, max %d", size, routeCacheMaxEntries)
+	}
+	if !ok {
+		t.Fatal("entri baru harus tersimpan setelah eviction")
+	}
 }
 
 func TestStoreRouteCachesOnlyORS(t *testing.T) {

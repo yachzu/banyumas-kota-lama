@@ -3,14 +3,44 @@ package matrix
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/xos/banyumas-kota-tua/internal/models"
 	"github.com/xos/banyumas-kota-tua/internal/route"
 )
+
+func resetMatrixCache() {
+	mu.Lock()
+	cache = map[string]cached{}
+	mu.Unlock()
+}
+
+func TestMatrixCacheStaysBounded(t *testing.T) {
+	resetMatrixCache()
+	mu.Lock()
+	for i := 0; i < matrixCacheMaxEntries; i++ {
+		cache[fmt.Sprintf("k%d", i)] = cached{expires: time.Now().Add(time.Hour)}
+	}
+	mu.Unlock()
+
+	storeMatrix("new", Result{Source: "ors"})
+
+	mu.Lock()
+	size := len(cache)
+	_, ok := cache["new"]
+	mu.Unlock()
+	if size > matrixCacheMaxEntries {
+		t.Fatalf("cache = %d, max %d", size, matrixCacheMaxEntries)
+	}
+	if !ok {
+		t.Fatal("entri baru harus tersimpan setelah eviction")
+	}
+}
 
 func TestCacheKeySnapsOriginTo100m(t *testing.T) {
 	ids := []string{"a", "b"}
