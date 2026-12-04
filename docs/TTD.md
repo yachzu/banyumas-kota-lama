@@ -29,7 +29,8 @@
                      v
               [ Go net/http + ServeMux ]
              middleware: CORS, rate limit,
-             security headers, recovery
+             security headers, logging,
+             recovery (panic + stack)
                      |
             ----------+----------
             |                   |
@@ -218,6 +219,7 @@ poi_like
 | DEPLOY-003 | Jalur migrasi/scale-up: backend dijalankan di VPS sebagai container **Docker** dengan **Nginx** reverse proxy di depan, menangani domain/subdomain API (mis. `api.domain.id`); ORS self-host bisa dipertimbangkan di jalur ini |
 | DEPLOY-004 | HTTPS/SSL dikonfigurasi di layer frontend (built-in static hosting) maupun backend (built-in di Vercel; via Nginx + certificate, mis. Let's Encrypt, bila VPS) |
 | DEPLOY-005 | Konfigurasi domain didasarkan pada domain institusi (jika ada) atau domain developer untuk produksi, tetap dengan HTTPS terpasang |
+| DEPLOY-006 | `http.Server` memakai `ReadHeaderTimeout` 5 s, `WriteTimeout` 30 s, dan `IdleTimeout` 60 s; request log dan panic stack ditulis via `log/slog` |
 
 ## 7. Yang TIDAK Ada di Arsitektur Ini (Penting untuk AI Agent)
 
@@ -241,7 +243,7 @@ poi_like
 | TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus; matrix: ORS sukses dan fallback haversine |
 | TEST-003 | Responsive Testing | Tampilan di berbagai ukuran layar mobile |
 | TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 8 path aktif, ORS directions & matrix dapat dijangkau dari backend |
-| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build` dari `app/frontend` — semuanya hijau di `development` |
+| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build` dari `app/frontend` — semuanya hijau di `development`. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`) dan job frontend |
 
 > Belum ada Playwright/E2E di repo; TEST-003 masih manual dan TEST-004 tertunda
 > sampai kredensial deploy tersedia.
