@@ -5,10 +5,60 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
+
+func TestNewLazyServesOtherRequestsWhileOpening(t *testing.T) {
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var once sync.Once
+	open := func() (*sql.DB, error) {
+		once.Do(func() { close(started) })
+		<-release
+		return nil, errors.New("database down")
+	}
+	handler := NewLazy(open)
+
+	first := httptest.NewRecorder()
+	firstDone := make(chan struct{})
+	go func() {
+		handler.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/api/v1/poi", nil))
+		close(firstDone)
+	}()
+	<-started
+
+	second := httptest.NewRecorder()
+	secondDone := make(chan struct{})
+	go func() {
+		handler.ServeHTTP(second, httptest.NewRequest(http.MethodGet, "/api/v1/poi", nil))
+		close(secondDone)
+	}()
+	select {
+	case <-secondDone:
+	case <-time.After(time.Second):
+		close(release)
+		t.Fatal("request kedua tertahan menunggu open")
+	}
+	if second.Code != http.StatusServiceUnavailable {
+		t.Errorf("request kedua status = %d, want 503", second.Code)
+	}
+
+	health := httptest.NewRecorder()
+	handler.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/health", nil))
+	if health.Code != http.StatusOK {
+		t.Errorf("health saat open status = %d, want 200", health.Code)
+	}
+
+	close(release)
+	<-firstDone
+	if first.Code != http.StatusServiceUnavailable {
+		t.Errorf("request pertama status = %d, want 503", first.Code)
+	}
+}
 
 func TestNewLazyRetriesAfterFailure(t *testing.T) {
 	calls := 0

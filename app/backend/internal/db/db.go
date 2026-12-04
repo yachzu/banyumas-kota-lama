@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"os"
@@ -62,7 +63,9 @@ func Open() (*sql.DB, string, error) {
 	conn.SetMaxIdleConns(envInt("DB_MAX_IDLE_CONNS", 5))
 	conn.SetConnMaxLifetime(time.Duration(envInt("DB_CONN_MAX_LIFETIME_MIN", 15)) * time.Minute)
 	conn.SetConnMaxIdleTime(time.Duration(envInt("DB_CONN_MAX_IDLE_TIME_MIN", 5)) * time.Minute)
-	if err := conn.Ping(); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := conn.PingContext(ctx); err != nil {
 		_ = conn.Close()
 		return nil, "", err
 	}
