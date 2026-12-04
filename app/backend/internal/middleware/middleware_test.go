@@ -132,6 +132,21 @@ func TestRateLimitRequiresTrustedProxyCIDR(t *testing.T) {
 	}
 }
 
+func TestRateLimitFailsClosedOnInvalidProxyCIDR(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	t.Setenv("TRUST_PROXY", "true")
+	t.Setenv("TRUST_PROXY_CIDRS", "bukan-cidr")
+	handler := okHandler()
+
+	if code := doWithHeader(handler, "10.0.0.4:9000", "X-Forwarded-For", "203.0.113.80"); code != http.StatusOK {
+		t.Fatalf("request 1 = %d", code)
+	}
+	if code := doWithHeader(handler, "10.0.0.4:9000", "X-Forwarded-For", "203.0.113.81"); code != http.StatusTooManyRequests {
+		t.Fatalf("request 2 = %d, want 429", code)
+	}
+}
+
 func TestRateLimitIgnoresForwardedIPWithoutTrust(t *testing.T) {
 	resetBuckets()
 	t.Setenv("RATE_LIMIT_PER_MIN", "1")

@@ -120,6 +120,10 @@ func forwardedIP(r *http.Request) string {
 		return ""
 	}
 	trusted := trustedProxies()
+	if strings.TrimSpace(os.Getenv("TRUST_PROXY_CIDRS")) != "" && len(trusted) == 0 {
+		// Fail closed: a configured-but-invalid list must not trust headers.
+		return ""
+	}
 	if len(trusted) > 0 && !ipInCIDRs(directIP(r), trusted) {
 		return ""
 	}
