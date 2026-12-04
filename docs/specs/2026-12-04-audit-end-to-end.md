@@ -52,7 +52,7 @@ Uji HTTP langsung terhadap server lokal sebelum perbaikan rute:
 
 `/poi/:identifier` adalah route biasa tanpa guard onboarding. `OnboardingPage` selalu `navigate('/home')` dan tidak menyimpan target. Akibatnya scan QR pertama kali langsung membuka detail tanpa onboarding, sedangkan masuk lewat `/` lalu onboarding menghilangkan POI yang dipindai.
 
-**Perbaikan:** `OnboardingGate` menyimpan `pathname + search` di router state; onboarding memvalidasi target dan kembali ke sana; tombol **Aktifkan lokasi** menjadi consent GPS eksplisit; `Mulai jelajah` juga memanggil `request()` agar alur QR langsung memulai watch; `GeoProvider` tidak memulai `watchPosition` untuk first-time visitor sebelum diminta. Test: `OnboardingGate.test.tsx`, `OnboardingPage.test.tsx`, `useGeolocation.test.tsx`.
+**Perbaikan:** `OnboardingGate` menyimpan `pathname + search` di router state; onboarding memvalidasi target dan kembali ke sana; tombol **Mulai jelajah** memicu prompt GPS dan navigasi baru berjalan setelah allow/deny/no-answer (timeout 15 s); `GeoProvider` tidak memulai `watchPosition` untuk first-time visitor sebelum diminta. Test: `OnboardingGate.test.tsx`, `OnboardingPage.test.tsx`, `useGeolocation.test.tsx`.
 
 **Sisa:** alur `navigate(-1)` dari deep link masih bisa keluar aplikasi (L6).
 
@@ -141,7 +141,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 | M2 | `repositories.go` | `SetLike` = SELECT + INSERT/DELETE + COUNT terpisah; `Liked` mengembalikan nilai permintaan, bukan keadaan DB. | **Selesai (P1)**: satu transaksi; `Liked` dari `EXISTS` setelah mutasi. Diverifikasi dengan Postgres 16 lokal dan job CI ber-service Postgres. |
 | M3 | `vite.config.ts` | `manifest.icons: []`; roadmap/PRD mengklaim PWA installable. | **Selesai (P1)**: ikon 192/512/maskable dari aset repo; screenshot/Lighthouse menyusul saat konten final. |
 | M4 | `PoiDetailPage.tsx` | Hero detail tidak merender gambar; tab Galeri hanya `noGallery`; `galeri_urls` tidak dipakai di detail. | **Selesai (P1)**: grid galeri dari `galeri_urls`; empty state hanya jika kosong. |
-| M5 | `useGeolocation.tsx` | `watchPosition` global mulai saat app load, tanpa consent eksplisit. | **Selesai (`887a8f0`)**: first-time visitor harus menekan **Aktifkan lokasi**; returning visitor tetap auto-start. |
+| M5 | `useGeolocation.tsx` | `watchPosition` global mulai saat app load, tanpa consent eksplisit. | **Selesai**: first-time visitor memberi consent lewat tombol **Mulai jelajah**; prompt GPS muncul di onboarding dan navigasi menunggu respons (allow/deny/no-answer 15 s). Returning visitor tetap auto-start. |
 | M6 | `useGeofence.ts` | Dwell 2 detik hanya dievaluasi saat update posisi; tidak ada timer. | **Selesai (P1)**: timer dwell dijadwalkan saat kandidat masuk dan dibatalkan saat keluar. |
 | M7 | `ScanPage.tsx` | `start()` gagal meninggalkan instance tanpa `clear()`; semua error tampil sebagai "denied"; callback QR bisa memicu beberapa navigasi. | **Selesai (P1)**: `clear()` saat gagal, `NotAllowedError` dibedakan, guard decode ganda. |
 | M8 | `HomePage.tsx` | `visitedCount = Math.min(visited.length, pois.length)` menghitung ID lama. | **Selesai (P1)**: hanya identifier yang ada di dataset dihitung. |
@@ -172,7 +172,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 | `docs/PRD.md` FR-QR-002 (Must Have) | First visit: onboarding lalu otomatis ke detail POI yang discan | **Sesuai** (`887a8f0`) |
 | `docs/PRD.md` + `docs/roadmap.md` | Galeri detail selesai | **Sesuai**: tab Galeri merender `galeri_urls` |
 | `docs/PRD.md` + `docs/roadmap.md` | PWA installable / manifest selesai | **Sesuai**: ikon 192/512/maskable; Lighthouse belum dijalankan |
-| `docs/PRD.md` + `docs/roadmap.md` | Onboarding mencakup izin GPS | **Sesuai** (`887a8f0`), consent berupa tombol eksplisit |
+| `docs/PRD.md` + `docs/roadmap.md` | Onboarding mencakup izin GPS | **Sesuai**: prompt GPS dipicu tombol **Mulai jelajah**, navigasi menunggu respons |
 | `docs/openapi.yaml` | Rute mengembalikan 404 bila POI tidak ditemukan | **Sesuai** (`54f036b`); 429/405 kini punya response component dan 404/405 JSON |
 | `docs/konten-swap.md` | Swap galeri tanpa perubahan kode | **Sesuai**: detail merender `galeri_urls` (seed masih kosong) |
 | `docs/TTD.md` | Cache rute 24 jam; fallback rute/matrix tidak di-cache | **Sesuai**: hanya `source == "ors"` yang di-cache (H7); cache berbatas 1024 entri |
