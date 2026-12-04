@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigation, Pause, Play, RouteArrowRight, Timer } from 'lucide-react'
+import { Navigation, Pause, Play, RouteArrowRight, Timer, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useNarasi } from '../../api/hooks'
 import type { POI } from '../../api/types'
@@ -45,6 +45,8 @@ export function MapDrawer({
   const { data: narasi } = useNarasi(poi.identifier, lang)
   const audio = useRef<HTMLAudioElement>(null)
   const content = useRef<HTMLDivElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
   const [contentHeight, setContentHeight] = useState<number>()
   const [playing, setPlaying] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
@@ -81,6 +83,34 @@ export function MapDrawer({
       element?.pause()
     }
   }, [])
+
+  useEffect(() => {
+    closeButton.current?.focus()
+  }, [])
+
+  const trapFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      onClose()
+      return
+    }
+    if (event.key !== 'Tab' || !dialog.current) return
+    const focusable = Array.from(
+      dialog.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ),
+    )
+    if (!focusable.length) return
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
 
   const tie = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
@@ -119,8 +149,11 @@ export function MapDrawer({
 
   return (
     <div
+      ref={dialog}
       role="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
+      onKeyDown={trapFocus}
       className={`absolute inset-x-0 bottom-0 z-30 overflow-hidden rounded-t-[24px] border border-line bg-surface ${
         closing ? 'animate-sheet-out' : 'animate-sheet-in'
       }`}
@@ -129,22 +162,33 @@ export function MapDrawer({
         transform: dy ? `translateY(${dy}px)` : undefined,
         animation: dy || settledDrag ? 'none' : undefined,
       }}
-      onPointerDown={tie}
-      onPointerMove={drag}
-      onPointerUp={release}
-      onPointerCancel={release}
       onClick={() => {
         if (settledDrag) setSettledDrag(false)
       }}
     >
+      <button
+        ref={closeButton}
+        type="button"
+        aria-label={t('map.close')}
+        onClick={onClose}
+        className="absolute right-[15px] top-[15px] z-10 flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white/50"
+      >
+        <X size={24} aria-hidden="true" />
+      </button>
       <div
         ref={content}
-        className="flex touch-none flex-col gap-[10px] px-[15px] pb-[10px] pt-[10px]"
+        className="flex flex-col gap-[10px] px-[15px] pb-[10px] pt-[10px]"
       >
         <div
-          className="mx-auto h-[3px] w-[50px] shrink-0 rounded-pill bg-muted/50"
-          aria-hidden="true"
-        />
+          data-testid="sheet-handle"
+          onPointerDown={tie}
+          onPointerMove={drag}
+          onPointerUp={release}
+          onPointerCancel={release}
+          className="mx-auto flex h-[24px] w-[80px] shrink-0 touch-none items-center justify-center"
+        >
+          <div className="h-[3px] w-[50px] rounded-pill bg-muted/50" aria-hidden="true" />
+        </div>
 
         <div className="relative h-[250px] w-full shrink-0 overflow-hidden rounded-[14px]">
           {poi.galeri_urls[0] && !imageFailed ? (

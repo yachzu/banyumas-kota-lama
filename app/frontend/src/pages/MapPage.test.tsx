@@ -260,15 +260,16 @@ describe('MapPage bottom drawer', () => {
   it("swipe pendek mengembalikan sheet, swipe panjang menutupnya", async () => {
     renderPage()
     openMarker(1)
-    const sheet = screen.getByRole('dialog')
-    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
-    fireEvent.pointerMove(sheet, { clientY: 340, pointerId: 1 })
-    fireEvent.pointerUp(sheet, { clientY: 340, pointerId: 1 })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    const handle = screen.getByTestId('sheet-handle')
+    fireEvent.pointerDown(handle, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 340, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 340, pointerId: 1 })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
-    fireEvent.pointerMove(sheet, { clientY: 460, pointerId: 1 })
-    fireEvent.pointerUp(sheet, { clientY: 460, pointerId: 1 })
+    fireEvent.pointerDown(handle, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 460, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 460, pointerId: 1 })
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 })
@@ -375,6 +376,31 @@ describe('MapPage rute dan modal peringatan', () => {
       () => expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([], { lat: -7.521, lng: 109.2945 }),
       { timeout: 3000 },
     )
+  })
+})
+
+describe('MapPage drawer aksesibilitas', () => {
+  it('modal, fokus awal di tombol tutup, Escape menutup drawer', async () => {
+    renderPage('/map?state=drawer')
+    const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
+    expect(sheet).toHaveAttribute('aria-modal', 'true')
+    const close = within(sheet).getByRole('button', { name: 'Tutup' })
+    await waitFor(() => expect(close).toHaveFocus())
+
+    fireEvent.keyDown(sheet, { key: 'Escape' })
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Kota Lama Banyumas' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('menjaga fokus Tab di dalam drawer', () => {
+    renderPage('/map?state=drawer')
+    const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
+    const close = within(sheet).getByRole('button', { name: 'Tutup' })
+    const detail = within(sheet).getByRole('link', { name: 'Detail situs' })
+    detail.focus()
+    fireEvent.keyDown(sheet, { key: 'Tab' })
+    expect(close).toHaveFocus()
   })
 })
 
