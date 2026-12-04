@@ -254,13 +254,31 @@ export function PoiDetailPage() {
             ))}
           </div>
           <div className="overflow-y-auto px-5 py-5" style={{ height: 295 }}>
-            <p className="whitespace-pre-line font-heading text-sm font-medium leading-6 text-ink">
-              {tab === 'narration'
-                ? narasi?.teks_narasi || '…'
-                : tab === 'gallery'
-                  ? t('detail.noGallery')
+            {tab === 'gallery' ? (
+              poi.galeri_urls.length ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {poi.galeri_urls.map((url, index) => (
+                    <img
+                      key={`${url}-${index}`}
+                      src={url}
+                      alt={`${poi.nama} ${index + 1}`}
+                      loading="lazy"
+                      className="aspect-square w-full rounded-[12px] object-cover"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="font-heading text-sm font-medium leading-6 text-ink">
+                  {t('detail.noGallery')}
+                </p>
+              )
+            ) : (
+              <p className="whitespace-pre-line font-heading text-sm font-medium leading-6 text-ink">
+                {tab === 'narration'
+                  ? narasi?.teks_narasi || '…'
                   : Object.values(poi.metadata || {}).map(String).join(' · ')}
-            </p>
+              </p>
+            )}
           </div>
         </div>
 
