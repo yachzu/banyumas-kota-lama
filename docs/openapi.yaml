@@ -468,8 +468,8 @@ components:
             format: double
           description: >
             Jarak kumulatif dari awal rute ke tiap POI, urut sesuai `poi`.
-            Dihitung backend dari geometri rute yang sama; dipakai header kartu
-            kategori dan daftar route bar agar angkanya konsisten.
+            Dihitung backend dari geometri rute yang sama; dipakai sebagai
+            fallback route bar bila matrix tidak tersedia.
         source:
           type: string
           enum: [ors, osrm, straight]

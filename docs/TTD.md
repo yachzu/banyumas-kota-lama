@@ -42,7 +42,7 @@
 **Prinsip arsitektur:**
 - Public Web Application dan static assets (gambar, audio) di-deploy bersama pada static hosting (Cloudflare).
 - **Urutan rute (nearest neighbor) dihitung client-side** dari posisi pengguna; koordinat itu dikirim sebagai `origin` agar geometry dimulai dari pengguna. Geometry walking diambil backend dari OpenRouteService profil `foot-walking` memakai `ORS_API_KEY`. API key tidak pernah dikirim ke browser.
-- **Metadata jarak/waktu per situs** (card, drawer) diambil dari satu request ORS Matrix `origin → semua POI`; route bar memakai `distance_m`/`duration_s` dari ORS Directions yang sama dengan polyline. Bila matrix gagal, backend menghitung haversine 4,5 km/jam dan menandai `source: "straight"` — frontend menampilkan `≈` hanya untuk data fallback ini.
+- **Metadata jarak/waktu per situs dan itinerary** diambil dari satu request ORS Matrix: `pois` berisi `origin → semua POI`, `matrix` berisi jarak/waktu antar-POI. Header kartu kategori dan route bar memakai matrix yang sama untuk `origin` snapshot, sehingga total dan jarak kumulatifnya identik; `/rute` hanya menyediakan geometry polyline. Bila matrix gagal, backend menghitung haversine 4,5 km/jam untuk seluruh matriks dan menandai `source: "straight"` — frontend menampilkan `≈` hanya untuk data fallback ini.
 - Backend API ditargetkan deploy ke **Vercel** (fungsi Go serverless). **Hybrid setup:** jalur alternatif VPS + **Nginx** reverse proxy di depan Go `net/http` (+ Docker) tersedia untuk migrasi/scale-up. Belum ada `vercel.json`/`wrangler.*` atau folder `deploy/` di repo saat ini — konfigurasi deploy masih tertunda.
 - Backend bersifat read-only **kecuali** like anonim (CR-001): `PUT`/`DELETE /api/v1/poi/:identifier/like` memakai `X-Visitor-Id`, tanpa auth. `like_count`/`liked_by_me` adalah hasil query, bukan kolom tersimpan.
 - Database **PostgreSQL** tidak diekspos langsung ke publik — hanya diakses oleh backend.
@@ -71,7 +71,7 @@
 | Internationalization | i18n custom ringan (JSON + helper `t()`) | Mendukung 4 bahasa: id, en, cn, jp |
 | Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang/gelap, tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
 
-> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`. Endpoint matrix memakai host yang sama dengan path `.../v2/matrix/foot-walking`; hasil ORS di-cache 1 jam (rute 24 jam), sedangkan fallback haversine tidak di-cache agar ORS dicoba lagi pada permintaan berikutnya. Kunci cache membulatkan `origin` ke 3 desimal (~100 m) dan frontend memakai pembulatan yang sama, sehingga getaran GPS tidak memicu request ORS baru.
+> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`. Endpoint matrix memakai host yang sama dengan path `.../v2/matrix/foot-walking`; response memuat `pois` (origin→POI) dan `matrix` (POI→POI). Hasil ORS di-cache 24 jam (rute juga 24 jam), sedangkan fallback haversine tidak di-cache agar ORS dicoba lagi pada permintaan berikutnya. Kunci cache membulatkan `origin` ke 3 desimal (~100 m) dan frontend memakai pembulatan yang sama, sehingga getaran GPS tidak memicu request ORS baru.
 
 ## 3. Skema Data (Database)
 
@@ -128,7 +128,7 @@ poi_like
 | API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...&origin=<lat>,<lng>` | Geometry rute walking. `poi` 2–10 identifier tanpa duplikat; bila `origin` (posisi pengguna, opsional) dikirim, 1–10 identifier sudah cukup dan rute dimulai dari `origin`. Rantai: ORS `foot-walking` (8 s) → OSRM public demo (5 s, durasi dihitung ulang 4,5 km/jam) → garis lurus. `data.source` = `ors`/`osrm`/`straight`, `data.fallback` = `true` kecuali `ors`; `data.stop_distances_m` berisi jarak kumulatif dari awal rute ke tiap POI (dihitung dari geometri yang sama); cache TTL 24 jam dengan kunci `origin` dibulatkan 3 desimal (~100 m) agar getaran GPS tidak membuat entri baru |
 | API-006 | PUT | `/api/v1/poi/:identifier/like` | Menyukai POI. Wajib header `X-Visitor-Id` (UUID anonim). Idempoten. Respons `{data:{liked, like_count}, meta}` |
 | API-007 | DELETE | `/api/v1/poi/:identifier/like` | Membatalkan like. Header `X-Visitor-Id` wajib. Respons sama dengan API-006 |
-| API-008 | GET | `/api/v1/rute/matrix?origin=<lat>,<lng>` | Jarak/waktu jalan kaki dari `origin` ke **setiap** POI dalam satu request ORS Matrix. `origin` wajib dan tervalidasi. Response `{data:{pois:[{identifier,distance_m,duration_s}],source},meta}`; `source` = `ors`/`straight`. Bila ORS gagal, backend memakai haversine 4,5 km/jam. Cache TTL 1 jam untuk hasil ORS dengan kunci `origin` 3 desimal (~100 m, sama dengan API-005); fallback tidak di-cache. Kuota ORS Standard: Directions 2.000/hari, Matrix 500/hari |
+| API-008 | GET | `/api/v1/rute/matrix?origin=<lat>,<lng>` | Jarak/waktu jalan kaki dari `origin` ke **setiap** POI (`pois`) sekaligus matrix antar-POI (`matrix.distance_m`/`matrix.duration_s`, N×N) dalam satu request ORS Matrix. `origin` wajib dan tervalidasi. Response `{data:{pois:[{identifier,distance_m,duration_s}],matrix:{identifiers,distance_m,duration_s},source},meta}`; `source` = `ors`/`straight`. Bila ORS gagal, backend memakai haversine 4,5 km/jam untuk seluruh matriks. Cache TTL 24 jam untuk hasil ORS dengan kunci `origin` 3 desimal (~100 m, sama dengan API-005); fallback tidak di-cache. Kuota ORS Standard: Directions 2.000/hari, Matrix 500/hari |
 
 > **CR-001:** kontrak read-only dimodifikasi hanya untuk API-006/007 dan field
 > `like_count`/`liked_by_me` pada API-001/002. `liked_by_me` dihitung dari header
@@ -138,6 +138,12 @@ poi_like
 > memakai jarak/waktu jalan kaki yang konsisten tanpa N+1 request. Endpoint tetap
 > GET/read-only; tidak menambah tabel atau dependency. Detail desain:
 > `docs/specs/2026-12-03-walk-matrix-design.md`.
+
+> **CR-003:** memperluas response API-008 dengan matrix POI→POI dan menaikkan
+> TTL cache matrix menjadi 24 jam. Home berhenti memanggil `/rute` untuk kartu
+> kategori; `/rute` hanya menyediakan geometry. Path/operasi tetap 8/9, tanpa
+> tabel/auth/dependency baru. Detail desain:
+> `docs/specs/2026-12-04-matrix-nxn-design.md`.
 
 > **Envelope & error:** semua response list/detail/kategori/rute ber-envelope `{data, meta}`;
 > narasi mengembalikan objek langsung; SEMUA error mengikuti kontrak

@@ -4,6 +4,11 @@ Tanggal: 2026-12-03
 Status: Disetujui (CR-002)
 Terkait: `docs/specs/2026-12-02-map-states-design.md`
 
+> **Revisi 2026-12-04 (CR-003):** response API-008 diperluas dengan `matrix`
+> POI→POI. Header kartu kategori dan route bar kini memakai matrix yang sama;
+> Home tidak lagi memanggil `/rute`. TTL matrix menjadi 24 jam. Lihat
+> `docs/specs/2026-12-04-matrix-nxn-design.md`.
+
 ## Masalah
 
 Card Beranda, kartu Spot, dan drawer peta menampilkan jarak/waktu garis lurus

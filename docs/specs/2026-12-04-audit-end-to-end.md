@@ -5,14 +5,14 @@
 | Tanggal audit | 2026-12-04 |
 | Snapshot kode | `166edab` (branch `development`) |
 | Cakupan | Docs, backend Go, frontend React, migration/seed, aset, dan uji runtime terarah |
-| Status | P0 (H1–H5) diremediasi di branch `audit-fix-p0`; H6–H8 dan Medium/Low menjadi backlog |
+| Status | P0 (H1–H5) diremediasi di branch `audit-fix-p0`; H6 diremediasi di `audit-fix-p1` (CR-003); H7–H8 dan Medium/Low menjadi backlog |
 | Metode | Review statis + uji runtime terarah; bukan load test, uji perangkat nyata, atau audit CVE dependency |
 | Dokumen terkait | `docs/PRD.md`, `docs/TTD.md`, `docs/openapi.yaml`, `docs/db-schema.sql`, `AGENTS.md` |
 
 ## 1. Ringkasan Eksekutif
 
 - Tidak ada temuan **Critical** seperti RCE, SQL injection, kebocoran secret, atau kehilangan data. Query SQL sudah parameterized dan `ORS_API_KEY` tetap di server.
-- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. Lima High pertama (H1–H5) sudah diperbaiki di branch ini; tiga High lainnya (H6–H8) adalah hardening operasional yang belum dikerjakan.
+- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. Lima High pertama (H1–H5) sudah diperbaiki di branch `audit-fix-p0`; H6 sudah diperbaiki di `audit-fix-p1` lewat CR-003; H7–H8 adalah hardening operasional yang belum dikerjakan.
 - Temuan paling berdampak sebelum perbaikan: **FR-QR-002 (Must Have) tidak terpenuhi**, endpoint rute bisa **500 atau diam-diam membuang POI**, dan skema database mengizinkan `NULL` yang tidak ditangani kode.
 - Dokumen dan kode cukup dekat. Drift utama ada pada **galeri detail**, **ikon PWA**, **error contract OpenAPI**, dan **cakupan test**.
 - Test suite saat snapshot hijau: `go test -count=1 ./...`, `npm test` (153 test), `npm run lint`.
@@ -103,13 +103,13 @@ Default `database/sql` adalah `MaxOpenConns=0` (tak terbatas). Di Vercel dengan 
 
 ### H6 — Kuota ORS mudah habis oleh pemakaian normal
 
-**Status: Terbuka (P1).**
+**Status: Diremediasi (P1, CR-003).**
 
-**Lokasi:** `app/frontend/src/pages/HomePage.tsx`, `docs/TTD.md`.
+**Lokasi:** `app/frontend/src/pages/HomePage.tsx`, `app/backend/internal/matrix/matrix.go`, `docs/TTD.md`.
 
 Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matrix` setiap origin berubah. Origin di-snap ke 3 desimal (~100 m), jadi berjalan 1 km menghasilkan sekitar 10 bucket. Dengan kuota ORS Standard 2.000 Directions/hari dan 500 Matrix/hari, puluhan visitor yang berjalan bisa menghabiskan kuota; fallback OSRM public demo tidak punya SLA.
 
-**Perbaikan yang disarankan:** hapus 4 `/rute` dari Home dan gunakan matrix + `routeEstimate`; monitor header rate limit ORS; tambah limit di edge/IP; pertimbangkan precompute rute populer.
+**Perbaikan:** API-008 diperluas dengan matrix POI→POI (N×N) dan TTL cache 24 jam. Home menghitung total/kumulatif dari satu response matrix dan tidak lagi memanggil `/rute`; Directions hanya dipakai saat rute dibuka. Tanpa freeze origin, jadi akurasi metadata tetap seperti sebelumnya. Test: Home tidak memanggil `/rute`, total/kumulatif kartu = matrix, route bar Map memakai matrix untuk `routeOrigin`, fallback haversine/test matrix. Sisa operasional: monitor header rate limit ORS dan tambah limit edge/IP saat deploy.
 
 ### H7 — Fallback garis lurus ikut di-cache 24 jam
 
@@ -231,7 +231,7 @@ Review fresh-context setelah merge P0 menemukan dua masalah High pada hasil awal
 
 **P1 — hardening peluncuran:**
 
-1. H6 — kurangi panggilan rute dari Home dan monitor kuota ORS.
+1. H6 — selesai (matrix N×N, TTL 24 jam, Home tanpa `/rute`); sisa monitor kuota ORS dan limit edge/IP saat deploy.
 2. H7 — jangan cache fallback `straight`.
 3. H8 — cache LRU berbatas, sweep bucket berbasis waktu, rate limit edge/IP.
 4. M3/M4 — ikon PWA dan galeri detail, karena dokumen mengklaim selesai.
@@ -246,4 +246,4 @@ M1, M2, M6, M7, M8, M12, M13, dan L1–L9.
 - Ini review statis + uji runtime terarah, bukan load test, uji perangkat GPS/kamera nyata, atau audit CVE dependency.
 - Perilaku `NULL` sebelum perbaikan disimpulkan dari skema dan kode; tidak ada penyisipan baris NULL saat audit read-only.
 - Test DB di-skip bila Postgres lokal tidak tersedia; hasil `go test` hijau di CI tanpa DB tidak membuktikan seluruh query repository.
-- Temuan H6–H8 dan Medium/Low belum diperbaiki pada branch ini.
+- Temuan H7–H8 dan Medium/Low belum diperbaiki pada branch ini.
