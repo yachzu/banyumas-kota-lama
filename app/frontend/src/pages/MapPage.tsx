@@ -15,6 +15,7 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
+import { itineraryFromMatrix } from '../utils/routeMatrix'
 import { remainingDistancesToStops, remainingFromStopDistances } from '../utils/routeProgress'
 
 // Fallback only; once POIs load the map centres on their centroid.
@@ -159,6 +160,7 @@ export function MapPage() {
   }
   const routeKey = `${routeIds.join(',')}|${routeOrigin ? `${routeOrigin.lat},${routeOrigin.lng}` : ''}`
   const { data: routeData, isError: routeError } = useRute(routeIds, routeOrigin)
+  const routeWalkQuery = useWalkMatrix(routeOrigin)
   const routeStatus: RouteStatus =
     routeIds.length === 0
       ? 'idle'
@@ -175,6 +177,13 @@ export function MapPage() {
         .filter((poi): poi is POI => Boolean(poi)),
     [orderedIds, allPois],
   )
+  const routeItinerary = useMemo(
+    () =>
+      routeWalkQuery.data?.data
+        ? itineraryFromMatrix(routeStops, routeWalkQuery.data.data)
+        : undefined,
+    [routeStops, routeWalkQuery.data],
+  )
   const routeCoords = useMemo(
     () =>
       routeData?.data
@@ -185,13 +194,18 @@ export function MapPage() {
   // Remaining distance per stop follows the drawn polyline from the visitor's
   // current position; the bar's total stays fixed for the whole route.
   const stopDistances = useMemo(() => {
-    if (!routeCoords) return undefined
     const user = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
+    if (routeItinerary) {
+      return routeCoords
+        ? remainingFromStopDistances(routeItinerary.stopDistancesM, routeCoords, user)
+        : routeItinerary.stopDistancesM
+    }
+    if (!routeCoords) return undefined
     const base = routeData?.data.stop_distances_m
     return base
       ? remainingFromStopDistances(base, routeCoords, user)
       : remainingDistancesToStops(routeCoords, routeStops, user)
-  }, [routeCoords, routeStops, routeData, hasGeo, geo.lat, geo.lng])
+  }, [routeCoords, routeStops, routeData, routeItinerary, hasGeo, geo.lat, geo.lng])
   const visitedIds = preview === 'route-done' ? previewIds : visited
   const nextStop = routeStops.find((stop) => !visitedIds.includes(stop.identifier))
 
@@ -732,9 +746,9 @@ export function MapPage() {
             visited={visitedIds}
             user={hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined}
             stopDistances={stopDistances}
-            distanceM={routeData?.data.distance_m}
-            durationS={routeData?.data.duration_s}
-            estimate={routeData?.data.fallback}
+            distanceM={routeItinerary?.distanceM ?? routeData?.data.distance_m}
+            durationS={routeItinerary?.durationS ?? routeData?.data.duration_s}
+            estimate={routeItinerary ? routeWalkQuery.data?.data.source !== 'ors' : routeData?.data.fallback}
             expanded={routeExpanded}
             onToggleList={() => setRouteExpanded((open) => !open)}
             onClose={closeRoute}
@@ -764,9 +778,9 @@ export function MapPage() {
         {routeStarted && barPoi && !drawerOpen && (
           <RouteBar
             poi={barPoi}
-            distanceM={routeData?.data.distance_m}
-            durationS={routeData?.data.duration_s}
-            estimate={routeData?.data.fallback}
+            distanceM={routeItinerary?.distanceM ?? routeData?.data.distance_m}
+            durationS={routeItinerary?.durationS ?? routeData?.data.duration_s}
+            estimate={routeItinerary ? routeWalkQuery.data?.data.source !== 'ors' : routeData?.data.fallback}
             closing={barClosing}
             onReopen={() => closeBar('reopen')}
             onClose={() => closeBar('end')}
