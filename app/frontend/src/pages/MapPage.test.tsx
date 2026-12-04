@@ -467,15 +467,21 @@ describe('MapPage perilaku lapisan', () => {
     expect(leaflet.markers).toHaveLength(3)
   })
 
-  it('tidak memunculkan modal lokasi selama GPS masih mencari', () => {
-    vi.mocked(useGeolocation).mockReturnValue({ retry: vi.fn() } as never)
+  it('meminta lokasi saat belum diminta, tanpa modal lokasi', () => {
+    const request = vi.fn()
+    vi.mocked(useGeolocation).mockReturnValue({ retry: vi.fn(), request, requested: false } as never)
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Temukan lokasi saya' }))
+    expect(request).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('menonaktifkan mulai perjalanan selama GPS masih mencari', () => {
-    vi.mocked(useGeolocation).mockReturnValue({ retry: vi.fn() } as never)
+    vi.mocked(useGeolocation).mockReturnValue({
+      retry: vi.fn(),
+      request: vi.fn(),
+      requested: true,
+    } as never)
     renderPage()
     openMarker(1)
     expect(screen.getByRole('button', { name: 'Mulai perjalanan' })).toBeDisabled()
