@@ -1,12 +1,57 @@
 package middleware
 
 import (
+	"bytes"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
+
+func captureLogs(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(old) })
+	return &buf
+}
+
+func TestLoggingRecordsStatus(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "60")
+	logs := captureLogs(t)
+	handler := Wrap(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTeapot)
+	}))
+	if code := call(handler, "203.0.113.20:9000", ""); code != http.StatusTeapot {
+		t.Fatalf("status = %d", code)
+	}
+	got := logs.String()
+	if !strings.Contains(got, "status=418") || !strings.Contains(got, "path=/") {
+		t.Fatalf("log = %q", got)
+	}
+}
+
+func TestRecovererLogsPanicWithStack(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "60")
+	logs := captureLogs(t)
+	handler := Wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic("boom")
+	}))
+	rec := do(handler, http.MethodGet, "203.0.113.21:9000", "", "")
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+	got := logs.String()
+	if !strings.Contains(got, "panic") || !strings.Contains(got, "boom") || !strings.Contains(got, "stack=") {
+		t.Fatalf("log = %q", got)
+	}
+}
 
 func resetBuckets() {
 	mu.Lock()
