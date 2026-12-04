@@ -325,14 +325,17 @@ paths:
   /api/v1/rute/matrix:
     get:
       tags: [rute]
-      summary: Jarak dan waktu jalan kaki dari origin ke setiap POI
+      summary: Jarak dan waktu dari origin ke setiap POI, plus matrix antar-POI
       description: >
         Satu request ORS Matrix (`foot-walking`) menghitung jarak dan durasi dari
-        `origin` ke seluruh POI. Dipakai card, drawer, dan header kategori agar
-        angka konsisten tanpa N+1 request. Bila ORS gagal (tanpa key, timeout,
-        non-200, atau sel matriks kosong), backend menghitung haversine 4,5 km/jam
-        dan mengembalikan `source: "straight"`; frontend menandai nilai fallback
-        dengan `≈`. Hasil ORS di-cache 1 jam; fallback tidak di-cache.
+        `origin` ke seluruh POI (`pois`) sekaligus jarak/waktu antar-POI
+        (`matrix`). Home memakai keduanya untuk total dan jarak kumulatif kartu
+        kategori; route bar memakai matrix yang sama untuk origin snapshot,
+        sehingga angkanya identik. Bila ORS gagal (tanpa key, timeout, non-200,
+        dimensi tidak lengkap, atau sel matriks kosong), backend menghitung
+        haversine 4,5 km/jam untuk seluruh matriks dan mengembalikan
+        `source: "straight"`; frontend menandai nilai fallback dengan `≈`.
+        Hasil ORS di-cache 24 jam; fallback tidak di-cache.
       parameters:
         - name: origin
           in: query
@@ -342,7 +345,7 @@ paths:
           description: Posisi pengguna `lat,lng` (mis. `-7.521,109.2945`).
       responses:
         "200":
-          description: Matriks satu baris dalam envelope {data, meta}
+          description: Matriks origin→POI dan POI→POI dalam envelope {data, meta}
           content:
             application/json:
               schema:
@@ -493,12 +496,40 @@ components:
 
     WalkMatrix:
       type: object
-      required: [pois, source]
+      required: [pois, matrix, source]
       properties:
         pois:
           type: array
           items:
             $ref: "#/components/schemas/WalkEntry"
+        matrix:
+          type: object
+          required: [identifiers, distance_m, duration_s]
+          properties:
+            identifiers:
+              type: array
+              items:
+                type: string
+              description: Identifier POI, urutan sama dengan `pois`.
+            distance_m:
+              type: array
+              description: >
+                Matriks N×N jarak antar-POI dalam meter; baris = dari,
+                kolom = ke. Origin tidak termasuk karena leg pertama ada di
+                `pois`.
+              items:
+                type: array
+                items:
+                  type: number
+                  format: double
+            duration_s:
+              type: array
+              description: Matriks N×N durasi antar-POI dalam detik; baris = dari, kolom = ke.
+              items:
+                type: array
+                items:
+                  type: number
+                  format: double
         source:
           type: string
           enum: [ors, straight]
