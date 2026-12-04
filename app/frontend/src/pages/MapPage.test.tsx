@@ -250,6 +250,28 @@ describe('MapPage bottom drawer', () => {
     )
   })
 
+  it('tidak menampilkan label Rec untuk situs nearby', () => {
+    renderPage()
+    openMarker(0)
+    const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
+    expect(within(sheet).queryByText('Rec.')).not.toBeInTheDocument()
+  })
+
+  it('menampilkan label Rec untuk situs rekomendasi', () => {
+    const extra = poi('situs-tambahan', 'Situs Tambahan', -7.53, 109.31)
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: [...pois, extra] },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    renderPage()
+    openMarker(3)
+    const sheet = screen.getByRole('dialog', { name: 'Situs Tambahan' })
+    expect(within(sheet).getByText('Rec.')).toBeInTheDocument()
+  })
+
   it("menutup drawer lewat tap di luar sheet", async () => {
     renderPage()
     openMarker(1)
@@ -380,12 +402,12 @@ describe('MapPage rute dan modal peringatan', () => {
 })
 
 describe('MapPage drawer aksesibilitas', () => {
-  it('modal, fokus awal di tombol tutup, Escape menutup drawer', async () => {
+  it('modal, fokus awal di dialog, Escape menutup drawer', async () => {
     renderPage('/map?state=drawer')
     const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
     expect(sheet).toHaveAttribute('aria-modal', 'true')
-    const close = within(sheet).getByRole('button', { name: 'Tutup' })
-    await waitFor(() => expect(close).toHaveFocus())
+    await waitFor(() => expect(sheet).toHaveFocus())
+    expect(within(sheet).queryByRole('button', { name: 'Tutup' })).not.toBeInTheDocument()
 
     fireEvent.keyDown(sheet, { key: 'Escape' })
     await waitFor(() =>
@@ -406,11 +428,11 @@ describe('MapPage drawer aksesibilitas', () => {
   it('menjaga fokus Tab di dalam drawer', () => {
     renderPage('/map?state=drawer')
     const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
-    const close = within(sheet).getByRole('button', { name: 'Tutup' })
+    const audio = within(sheet).getByRole('button', { name: 'Putar audio' })
     const detail = within(sheet).getByRole('link', { name: 'Detail situs' })
     detail.focus()
     fireEvent.keyDown(sheet, { key: 'Tab' })
-    expect(close).toHaveFocus()
+    expect(audio).toHaveFocus()
   })
 })
 

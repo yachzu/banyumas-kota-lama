@@ -15,6 +15,7 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
+import { recommendedFromOrdered } from '../utils/home'
 import { itineraryFromMatrix } from '../utils/routeMatrix'
 import { remainingDistancesToStops, remainingFromStopDistances } from '../utils/routeProgress'
 
@@ -133,6 +134,13 @@ export function MapPage() {
   // A category route opened from Home carries the origin that produced the
   // card's numbers, so the map must use the same starting point.
   const originForSort = urlOrigin ?? originCoords
+  // Same recommendation definition as Home so the Rec label matches its cards.
+  const recommendedIds = useMemo(() => {
+    const ordered = hasGeo
+      ? nearestPOIs(allPois, geo.lat as number, geo.lng as number)
+      : [...allPois].sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
+    return new Set(recommendedFromOrdered(ordered, visited).map((poi) => poi.identifier))
+  }, [allPois, hasGeo, geo.lat, geo.lng, visited])
 
   // Nearest-first from the visitor; ids keep their URL order when there is no fix.
   const orderedIds = useMemo(() => {
@@ -786,6 +794,7 @@ export function MapPage() {
             changeDestination={(routeStarted || categoryRoute) && !navigatingDrawer}
             journeyDisabled={locating}
             routeStatus={routeStarted ? routeStatus : 'idle'}
+            recommended={recommendedIds.has(selectedPOI.identifier)}
             onHeight={setSheetHeight}
             onClose={closeSheet}
             onClosed={finishDrawerExit}

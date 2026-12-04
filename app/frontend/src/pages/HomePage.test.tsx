@@ -96,6 +96,29 @@ describe('HomePage jarak dari matriks', () => {
     expect(screen.queryByText('100%')).not.toBeInTheDocument()
   })
 
+  it('memakai RouteArrowRight untuk jarak di kartu rekomendasi situs', () => {
+    const sites = Array.from({ length: 5 }, (_, index) => ({
+      ...poi,
+      id: `situs-${index}`,
+      identifier: `situs-${index}`,
+      nama: `Situs ${index}`,
+      latitude: -7.52 + index * 0.001,
+      longitude: 109.294,
+    }))
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: sites },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+
+    renderHome()
+    const section = screen.getByText('Rekomendasi situs').closest('section') as HTMLElement
+    expect(section.querySelector('.lucide-route-arrow-right')).not.toBeNull()
+    expect(section.querySelector('.lucide-route')).toBeNull()
+  })
+
   it('memakai matrix untuk total dan jarak kumulatif tanpa memanggil /rute', async () => {
     const sites = [
       { ...poi, id: 'a', identifier: 'a', nama: 'Situs A', latitude: -7.521, longitude: 109.2945 },

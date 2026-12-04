@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
+import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPinned, MapPinCheck, OctagonAlert, RouteArrowRight, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
 import type { POI } from '../api/types'
@@ -11,18 +11,19 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
 import { distanceMeters, formatDistance, nearestPOIs, WALKING_MPS, walkMinutes } from '../utils/distance'
-import { progressPhases, routeEstimate, topPopular } from '../utils/home'
+import { progressPhases, recommendedFromOrdered, routeEstimate, topPopular } from '../utils/home'
 import { itineraryFromMatrix } from '../utils/routeMatrix'
 
 type WalkMetric = { distanceM?: number; durationS?: number; estimate?: boolean }
 
-function MetricValue({ metric }: { metric: WalkMetric }) {
+function MetricValue({ metric, singleRoute = false }: { metric: WalkMetric; singleRoute?: boolean }) {
   const { t } = useI18n()
   const title = metric.estimate ? t('home.walkEstimate') : undefined
+  const Icon = singleRoute ? RouteArrowRight : RouteIcon
   return (
     <>
       <span className="flex shrink-0 items-center gap-[5px] whitespace-nowrap" title={title}>
-        <RouteIcon size={16} aria-hidden="true" />
+        <Icon size={16} aria-hidden="true" />
         {metric.distanceM !== undefined
           ? `${metric.estimate ? '≈' : ''}${formatDistance(metric.distanceM)}`
           : '- km'}
@@ -37,10 +38,10 @@ function MetricValue({ metric }: { metric: WalkMetric }) {
   )
 }
 
-function Meta({ poi, metric, showLikes = true, showDistance = true }: { poi: POI; metric: WalkMetric; showLikes?: boolean; showDistance?: boolean }) {
+function Meta({ poi, metric, showLikes = true, showDistance = true, singleRoute = false }: { poi: POI; metric: WalkMetric; showLikes?: boolean; showDistance?: boolean; singleRoute?: boolean }) {
   return (
     <div className="flex items-center gap-[5px] text-xs font-medium text-muted">
-      {showDistance && <MetricValue metric={metric} />}
+      {showDistance && <MetricValue metric={metric} singleRoute={singleRoute} />}
       {showLikes && (
         <span className="flex items-center gap-[5px] text-ink">
           <Heart size={16} aria-hidden="true" />
@@ -200,7 +201,7 @@ function RecommendedCard({
         <h3 className="truncate font-heading text-base font-medium text-ink">{poi.nama}</h3>
         <div className="flex items-center justify-between gap-[10px]">
           <p className="font-heading text-sm font-medium text-ink">{poi.kategori.nama}</p>
-          <Meta poi={poi} metric={metric} showLikes={false} />
+          <Meta poi={poi} metric={metric} showLikes={false} singleRoute />
         </div>
         {isPending ? (
           <div className="flex flex-col gap-[5px]" aria-hidden="true">
@@ -302,11 +303,7 @@ export function HomePage() {
   const byName = (a: POI, b: POI) => a.nama.localeCompare(b.nama, 'id')
   const ordered = hasGeo ? nearestPOIs(pois, geo.lat!, geo.lng!) : [...pois].sort(byName)
   const nearby = ordered.slice(0, 3)
-  const nearbyIds = new Set(nearby.map((poi) => poi.identifier))
-  const unvisited = ordered.filter(
-    (poi) => !nearbyIds.has(poi.identifier) && !visited.includes(poi.identifier),
-  )
-  const recommended = unvisited.length ? unvisited.slice(0, 5) : ordered.slice(3, 8)
+  const recommended = recommendedFromOrdered(ordered, visited)
 
   // ponytail: with no POI data, fall back to 5 dots per phase as in the FigCraft reference.
   const phases = total > 0 ? progressPhases(total) : [5, 5, 5]
