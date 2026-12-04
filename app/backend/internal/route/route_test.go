@@ -2,9 +2,38 @@ package route
 
 import (
 	"testing"
+	"time"
 
 	"github.com/xos/banyumas-kota-tua/internal/models"
 )
+
+func resetRouteCache() {
+	mu.Lock()
+	cache = map[string]cached{}
+	mu.Unlock()
+}
+
+func TestStoreRouteCachesOnlyORS(t *testing.T) {
+	resetRouteCache()
+	storeRoute("fallback", models.Rute{Source: "straight", Fallback: true})
+	mu.Lock()
+	_, cachedFallback := cache["fallback"]
+	mu.Unlock()
+	if cachedFallback {
+		t.Fatal("fallback straight tidak boleh di-cache")
+	}
+
+	storeRoute("ors", models.Rute{Source: "ors"})
+	mu.Lock()
+	hit, ok := cache["ors"]
+	mu.Unlock()
+	if !ok || hit.route.Source != "ors" {
+		t.Fatalf("hasil ORS harus di-cache: %+v", hit)
+	}
+	if time.Until(hit.expires) < 23*time.Hour {
+		t.Fatalf("TTL = %v", time.Until(hit.expires))
+	}
+}
 
 func TestCacheKeySnapsOriginTo100m(t *testing.T) {
 	a := cacheKey([]string{"a", "b"}, &Origin{Latitude: -7.5210348, Longitude: 109.2945012})

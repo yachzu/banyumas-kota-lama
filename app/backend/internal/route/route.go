@@ -76,11 +76,19 @@ func Build(ctx context.Context, db *sql.DB, identifiers []string, origin *Origin
 		route = straight(coords)
 	}
 	route.StopDistancesM = stopDistances(route, positions, origin)
+	return storeRoute(key, route), nil
+}
 
+// storeRoute caches only ORS results. OSRM and straight fallbacks are retried
+// on the next request so one upstream outage does not last 24 hours.
+func storeRoute(key string, route models.Rute) models.Rute {
+	if route.Source != "ors" {
+		return route
+	}
 	mu.Lock()
 	cache[key] = cached{route: route, expires: time.Now().Add(24 * time.Hour)}
 	mu.Unlock()
-	return route, nil
+	return route
 }
 
 // cacheKey snaps the origin to ~100 m (3 decimals) so GPS jitter keeps hitting
