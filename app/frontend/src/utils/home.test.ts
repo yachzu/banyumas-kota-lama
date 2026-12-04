@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { POI } from '../api/types'
 import { distanceMeters } from './distance'
-import { progressPhases, routeEstimate, topPopular } from './home'
+import { progressPhases, recommendedFromOrdered, routeEstimate, topPopular } from './home'
 
 function poi(identifier: string, likeCount: number, lat = 0, lng = 0): POI {
   return {
@@ -25,6 +25,28 @@ describe('progressPhases', () => {
     expect(progressPhases(15)).toEqual([5, 5, 5])
     expect(progressPhases(7)).toEqual([3, 3, 1])
     expect(progressPhases(0)).toEqual([0, 0, 0])
+  })
+})
+
+describe('recommendedFromOrdered', () => {
+  const ordered = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((identifier) => poi(identifier, 0))
+
+  it('melewati tiga terdekat dan mengambil maksimal lima yang belum dikunjungi', () => {
+    expect(recommendedFromOrdered(ordered, ['d']).map((item) => item.identifier)).toEqual([
+      'e',
+      'f',
+      'g',
+    ])
+  })
+
+  it('memakai situs 4–8 saat semua sudah dikunjungi', () => {
+    const all = ordered.map((item) => item.identifier)
+    expect(recommendedFromOrdered(ordered, all).map((item) => item.identifier)).toEqual([
+      'd',
+      'e',
+      'f',
+      'g',
+    ])
   })
 })
 

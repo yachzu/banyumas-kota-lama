@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGeolocation } from '../hooks/useGeolocation'
@@ -31,12 +31,13 @@ describe('OnboardingPage', () => {
 
   beforeEach(() => {
     localStorage.clear()
-    request.mockClear()
+    request.mockReset()
+    request.mockResolvedValue(undefined)
     vi.mocked(useGeolocation).mockReturnValue({ request } as never)
   })
   afterEach(cleanup)
 
-  it('selects a language and starts the tour', () => {
+  it('selects a language and starts the tour', async () => {
     renderPage('/onboarding')
 
     const indonesia = screen.getByRole('button', { name: 'Indonesia' })
@@ -47,28 +48,44 @@ describe('OnboardingPage', () => {
     expect(localStorage.getItem('langPreference')).toBe('en')
 
     fireEvent.click(screen.getByRole('button', { name: 'Start exploring' }))
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/home'))
     expect(localStorage.getItem('onboarded')).toBe('true')
-    expect(screen.getByTestId('path')).toHaveTextContent('/home')
   })
 
-  it('returns to the scanned POI after onboarding', () => {
+  it('returns to the scanned POI after onboarding', async () => {
     renderPage({ pathname: '/onboarding', state: { from: '/poi/kota-lama-banyumas' } })
     fireEvent.click(screen.getByRole('button', { name: 'Mulai jelajah' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('path')).toHaveTextContent('/poi/kota-lama-banyumas'),
+    )
     expect(request).toHaveBeenCalledTimes(1)
-    expect(screen.getByTestId('path')).toHaveTextContent('/poi/kota-lama-banyumas')
     expect(localStorage.getItem('onboarded')).toBe('true')
   })
 
-  it('falls back to home without a target', () => {
+  it('falls back to home without a target', async () => {
     renderPage('/onboarding')
     fireEvent.click(screen.getByRole('button', { name: 'Mulai jelajah' }))
-    expect(screen.getByTestId('path')).toHaveTextContent('/home')
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/home'))
   })
 
-  it('requests location permission from the GPS card', () => {
+  it('menunggu respons izin lokasi sebelum navigasi', async () => {
+    let resolveRequest: (() => void) | undefined
+    request.mockReturnValue(
+      new Promise<void>((resolve) => {
+        resolveRequest = resolve
+      }),
+    )
     renderPage('/onboarding')
-    fireEvent.click(screen.getByRole('button', { name: 'Aktifkan lokasi' }))
-    expect(request).toHaveBeenCalledTimes(1)
+
+    const start = screen.getByRole('button', { name: 'Mulai jelajah' })
+    fireEvent.click(start)
+    expect(start).toBeDisabled()
+    expect(screen.queryByTestId('path')).not.toBeInTheDocument()
+
+    await act(async () => {
+      resolveRequest?.()
+    })
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/home'))
   })
 
   it('sends returning visitors straight to home', () => {

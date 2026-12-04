@@ -16,6 +16,16 @@ export function topPopular(pois: POI[], limit = 5): POI[] {
     .slice(0, limit)
 }
 
+// Home's recommendation list: skip the three nearest sites, then take five
+// unvisited; once everything is visited, show sites 4–8 from the origin.
+export function recommendedFromOrdered(ordered: POI[], visited: string[]): POI[] {
+  const nearbyIds = new Set(ordered.slice(0, 3).map((poi) => poi.identifier))
+  const unvisited = ordered.filter(
+    (poi) => !nearbyIds.has(poi.identifier) && !visited.includes(poi.identifier),
+  )
+  return unvisited.length ? unvisited.slice(0, 5) : ordered.slice(3, 8)
+}
+
 export function routeEstimate(
   pois: POI[],
   origin?: { lat: number; lng: number },

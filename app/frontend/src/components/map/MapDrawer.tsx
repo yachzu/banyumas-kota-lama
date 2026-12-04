@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigation, Pause, Play, RouteArrowRight, Timer, X } from 'lucide-react'
+import { Navigation, Pause, Play, RouteArrowRight, ThumbsUp, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useNarasi } from '../../api/hooks'
 import type { POI } from '../../api/types'
@@ -20,6 +20,7 @@ type Props = {
   changeDestination?: boolean
   journeyDisabled?: boolean
   routeStatus?: RouteStatus
+  recommended?: boolean
   onHeight?: (height: number) => void
   onClose: () => void
   onClosed: () => void
@@ -36,6 +37,7 @@ export function MapDrawer({
   changeDestination = false,
   journeyDisabled = false,
   routeStatus = 'idle',
+  recommended = false,
   onHeight,
   onClose,
   onClosed,
@@ -46,7 +48,6 @@ export function MapDrawer({
   const audio = useRef<HTMLAudioElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
-  const closeButton = useRef<HTMLButtonElement>(null)
   const [contentHeight, setContentHeight] = useState<number>()
   const [playing, setPlaying] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
@@ -86,7 +87,7 @@ export function MapDrawer({
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
-    closeButton.current?.focus()
+    dialog.current?.focus()
     return () => {
       if (previous?.isConnected) previous.focus()
     }
@@ -157,6 +158,7 @@ export function MapDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      tabIndex={-1}
       onKeyDown={trapFocus}
       className={`absolute inset-x-0 bottom-0 z-30 overflow-hidden rounded-t-[24px] border border-line bg-surface ${
         closing ? 'animate-sheet-out' : 'animate-sheet-in'
@@ -170,15 +172,6 @@ export function MapDrawer({
         if (settledDrag) setSettledDrag(false)
       }}
     >
-      <button
-        ref={closeButton}
-        type="button"
-        aria-label={t('map.close')}
-        onClick={onClose}
-        className="absolute right-[15px] top-[15px] z-10 flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white/50"
-      >
-        <X size={24} aria-hidden="true" />
-      </button>
       <div
         ref={content}
         className="flex flex-col gap-[10px] px-[15px] pb-[10px] pt-[10px]"
@@ -279,6 +272,12 @@ export function MapDrawer({
           >
             {t('map.detail')}
           </Link>
+          {recommended && (
+            <span className="ml-auto flex shrink-0 items-center gap-[5px] font-heading text-xs font-medium text-ink">
+              <ThumbsUp size={16} aria-hidden="true" />
+              {t('home.recommendedShort')}
+            </span>
+          )}
         </div>
 
         <audio

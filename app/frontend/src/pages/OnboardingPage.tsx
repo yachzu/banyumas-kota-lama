@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import Topography from '../components/backgrounds/Topography'
 import { useGeolocation } from '../hooks/useGeolocation'
@@ -14,6 +15,7 @@ export function OnboardingPage() {
   const location = useLocation()
   const { request } = useGeolocation()
   const { lang, setLang, t } = useI18n()
+  const [starting, setStarting] = useState(false)
 
   const reduceMotion = mediaMatches('(prefers-reduced-motion: reduce)')
   const isTouch = mediaMatches('(pointer: coarse)')
@@ -21,10 +23,15 @@ export function OnboardingPage() {
   const from = (location.state as { from?: string } | null)?.from
   const target = from?.startsWith('/') && !from.startsWith('//') ? from : '/home'
 
-  const start = () => {
-    markOnboarded()
-    request()
-    navigate(target, { replace: true })
+  const start = async () => {
+    if (starting) return
+    setStarting(true)
+    try {
+      await request()
+    } finally {
+      markOnboarded()
+      navigate(target, { replace: true })
+    }
   }
 
   if (isOnboarded()) {
@@ -127,20 +134,14 @@ export function OnboardingPage() {
           <p className="w-full max-w-[340px] text-center font-heading text-[12px] font-normal leading-[14px] text-[#5C6B66] [text-wrap:balance]">
             {t('onboarding.gps')}
           </p>
-          <button
-            type="button"
-            onClick={request}
-            className="mt-1 rounded-full bg-[#E8DCB0] px-4 py-[7px] font-heading text-[12px] font-medium leading-[14px] text-[#14201C]"
-          >
-            {t('onboarding.enableLocation')}
-          </button>
         </div>
 
         {/* Button */}
         <button
           type="button"
-          onClick={start}
-          className="flex h-[50px] w-full items-center justify-center rounded-[14px] bg-accent font-heading text-[14px] font-medium leading-[17px] text-[#14201C] ring-1 ring-[#D8DFDC] ring-inset"
+          onClick={() => void start()}
+          disabled={starting}
+          className="flex h-[50px] w-full items-center justify-center rounded-[14px] bg-accent font-heading text-[14px] font-medium leading-[17px] text-[#14201C] ring-1 ring-[#D8DFDC] ring-inset disabled:opacity-50"
         >
           {t('onboarding.start')}
         </button>
