@@ -32,6 +32,17 @@ afterEach(() => {
 })
 
 describe('useGeofence', () => {
+  it('mengumumkan setelah dwell tanpa update posisi baru', async () => {
+    const { result } = renderHook(() => useGeofence())
+    await act(async () => {})
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(result.current).toBe('Alun-Alun Banyumas')
+    expect(playChime).toHaveBeenCalledTimes(1)
+  })
+
   it('mengumumkan kunjungan setelah dwell, membunyikan chime, lalu hilang setelah 5 detik', async () => {
     const { result, rerender } = renderHook(() => useGeofence())
     await act(async () => {})
