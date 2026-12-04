@@ -50,6 +50,9 @@ describe('routeEstimate', () => {
     expect(result.identifiers).toEqual(['a', 'b'])
     expect(result.distanceM).toBeCloseTo(expected, 6)
     expect(result.durationS).toBeCloseTo(expected / 1.25, 6)
+    expect(result.stopDistancesM).toHaveLength(2)
+    expect(result.stopDistancesM[0]).toBe(0)
+    expect(result.stopDistancesM[1]).toBeCloseTo(expected, 6)
   })
 
   it('menambahkan kaki origin ke situs pertama', () => {
@@ -60,5 +63,8 @@ describe('routeEstimate', () => {
     const result = routeEstimate(list, origin)
     expect(result.distanceM).toBeCloseTo(firstLeg + between, 6)
     expect(result.durationS).toBeCloseTo((firstLeg + between) / 1.25, 6)
+    expect(result.stopDistancesM).toHaveLength(2)
+    expect(result.stopDistancesM[0]).toBeCloseTo(firstLeg, 6)
+    expect(result.stopDistancesM[1]).toBeCloseTo(firstLeg + between, 6)
   })
 })
