@@ -12,7 +12,10 @@ info:
     (nearest neighbor) dihitung client-side; backend mengambil geometry rute
     walking (directions) dan metadata jarak/waktu per situs (matrix) dari
     OpenRouteService, dengan fallback OSRM/garis lurus dan haversine.
-    Menyesuaikan domain institusi jika tersedia (DEPLOY-005).
+    Semua endpoint dapat mengembalikan 429 (`Retry-After: 60`; rate limit
+    60/menit per visitor dan 600/menit per IP) dan 405 untuk metode yang salah;
+    path/metode tak dikenal mengembalikan JSON `{"message": "..."}`, bukan teks
+    biasa. Menyesuaikan domain institusi jika tersedia (DEPLOY-005).
   version: "1.0.0-mvp"
 
 servers:
