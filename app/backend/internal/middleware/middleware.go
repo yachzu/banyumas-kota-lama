@@ -18,9 +18,19 @@ type bucket struct {
 	reset time.Time
 }
 
-// bucketSweepThreshold bounds the map when clients rotate visitor ids; expired
-// entries are removed once the map grows past this size.
+// bucketSweepThreshold triggers an expired-entry sweep; bucketMaxEntries is a
+// hard cap so rotating visitor ids cannot grow the map without bound.
 const bucketSweepThreshold = 1024
+const bucketMaxEntries = 4096
+
+// ipLimitMultiplier lets many legitimate visitors share one NAT/museum IP
+// while still bounding visitor-id rotation from a single address.
+const ipLimitMultiplier = 10
+
+type limitKey struct {
+	key   string
+	limit int
+}
 
 var (
 	mu      sync.Mutex
@@ -55,17 +65,25 @@ func security(next http.Handler) http.Handler {
 	})
 }
 
-// clientKey prefers the anonymous device identity so tunnel users do not share
-// one bucket; IP stays the fallback for requests without a valid visitor id.
-func clientKey(r *http.Request) string {
-	if visitor := r.Header.Get("X-Visitor-Id"); repositories.ValidateVisitorID(visitor) {
-		return "visitor:" + visitor
-	}
+func clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+// rateLimits always limits the IP; a valid visitor id adds a tighter bucket so
+// one device and one address are both bounded.
+func rateLimits(r *http.Request) []limitKey {
+	limit := limitPerMinute()
+	ip := limitKey{key: "ip:" + clientIP(r), limit: limit}
+	visitor := r.Header.Get("X-Visitor-Id")
+	if !repositories.ValidateVisitorID(visitor) {
+		return []limitKey{ip}
+	}
+	ip.limit = limit * ipLimitMultiplier
+	return []limitKey{ip, {key: "visitor:" + visitor, limit: limit}}
 }
 
 func limitPerMinute() int {
@@ -85,24 +103,44 @@ func sweepExpired(now time.Time) {
 	}
 }
 
+// bucketForLocked returns the bucket for key, resetting it after a minute and
+// keeping the map bounded. ponytail: arbitrary eviction at the hard cap; swap
+// for LRU if hot-bucket drops show up in metrics.
+func bucketForLocked(key string, now time.Time) *bucket {
+	if b, ok := buckets[key]; ok {
+		if !now.After(b.reset) {
+			return b
+		}
+		b = &bucket{reset: now.Add(time.Minute)}
+		buckets[key] = b
+		return b
+	}
+	if len(buckets) >= bucketSweepThreshold {
+		sweepExpired(now)
+	}
+	if len(buckets) >= bucketMaxEntries {
+		for victim := range buckets {
+			delete(buckets, victim)
+			break
+		}
+	}
+	b := &bucket{reset: now.Add(time.Minute)}
+	buckets[key] = b
+	return b
+}
+
 func rateLimit(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		key := clientKey(r)
 		now := time.Now()
 		mu.Lock()
-		b, ok := buckets[key]
-		if !ok {
-			if len(buckets) >= bucketSweepThreshold {
-				sweepExpired(now)
+		blocked := false
+		for _, item := range rateLimits(r) {
+			b := bucketForLocked(item.key, now)
+			b.count++
+			if b.count > item.limit {
+				blocked = true
 			}
-			b = &bucket{reset: now.Add(time.Minute)}
-			buckets[key] = b
-		} else if now.After(b.reset) {
-			b = &bucket{reset: now.Add(time.Minute)}
-			buckets[key] = b
 		}
-		b.count++
-		blocked := b.count > limitPerMinute()
 		mu.Unlock()
 		if blocked {
 			w.Header().Set("Content-Type", "application/json")

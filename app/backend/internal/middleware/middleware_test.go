@@ -136,6 +136,43 @@ func TestPreflightDoesNotConsumeRateLimit(t *testing.T) {
 	}
 }
 
+func TestRateLimitCapsVisitorRotationPerIP(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	handler := okHandler()
+
+	for i := 0; i < 10; i++ {
+		if code := call(handler, "203.0.113.14:9000", fmt.Sprintf("visitor-rot%06d", i)); code != http.StatusOK {
+			t.Fatalf("visitor %d = %d, want 200", i, code)
+		}
+	}
+	if code := call(handler, "203.0.113.14:9000", "visitor-rot000099"); code != http.StatusTooManyRequests {
+		t.Fatalf("visitor ke-11 = %d, want 429", code)
+	}
+}
+
+func TestRateLimitBoundsBucketMap(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "10")
+
+	mu.Lock()
+	for i := 0; i < bucketMaxEntries; i++ {
+		buckets[fmt.Sprintf("live-%d", i)] = &bucket{reset: time.Now().Add(time.Minute)}
+	}
+	mu.Unlock()
+
+	if code := call(okHandler(), "203.0.113.15:9000", ""); code != http.StatusOK {
+		t.Fatalf("request = %d", code)
+	}
+
+	mu.Lock()
+	size := len(buckets)
+	mu.Unlock()
+	if size > bucketMaxEntries {
+		t.Fatalf("buckets = %d, max %d", size, bucketMaxEntries)
+	}
+}
+
 func TestRateLimitSweepsExpiredBuckets(t *testing.T) {
 	resetBuckets()
 	t.Setenv("RATE_LIMIT_PER_MIN", "10")
@@ -153,7 +190,8 @@ func TestRateLimitSweepsExpiredBuckets(t *testing.T) {
 	mu.Lock()
 	size := len(buckets)
 	mu.Unlock()
-	if size != 1 {
-		t.Fatalf("buckets = %d, want 1 setelah sweep", size)
+	// Satu request dengan visitor valid membuat bucket IP + visitor.
+	if size != 2 {
+		t.Fatalf("buckets = %d, want 2 setelah sweep", size)
 	}
 }
