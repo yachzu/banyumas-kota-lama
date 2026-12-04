@@ -4,6 +4,7 @@ package singleflight
 
 import (
 	"context"
+	"fmt"
 	"sync"
 )
 
@@ -39,11 +40,23 @@ func (g *Group[V]) Do(ctx context.Context, key string, fn func() (V, error)) (V,
 	g.calls[key] = pending
 	g.mu.Unlock()
 
-	pending.value, pending.err = fn()
+	// Release the key even when fn panics so later requests are not poisoned.
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			pending.err = fmt.Errorf("singleflight panic: %v", recovered)
+			g.finish(key, pending)
+			panic(recovered)
+		}
+		g.finish(key, pending)
+	}()
 
+	pending.value, pending.err = fn()
+	return pending.value, pending.err
+}
+
+func (g *Group[V]) finish(key string, pending *call[V]) {
 	g.mu.Lock()
 	delete(g.calls, key)
 	close(pending.done)
 	g.mu.Unlock()
-	return pending.value, pending.err
 }

@@ -40,6 +40,27 @@ func TestDoRunsOncePerKey(t *testing.T) {
 	}
 }
 
+func TestDoReleasesKeyAfterPanic(t *testing.T) {
+	var group Group[int]
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Fatal("panic harus diteruskan ke pemanggil")
+			}
+		}()
+		_, _ = group.Do(context.Background(), "key", func() (int, error) {
+			panic("boom")
+		})
+	}()
+
+	got, err := group.Do(context.Background(), "key", func() (int, error) {
+		return 7, nil
+	})
+	if err != nil || got != 7 {
+		t.Fatalf("retry = (%d, %v)", got, err)
+	}
+}
+
 func TestDoPropagatesErrorAndReleasesKey(t *testing.T) {
 	var group Group[int]
 	want := errors.New("boom")

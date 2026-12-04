@@ -101,6 +101,37 @@ func TestRateLimitTrustsForwardedIP(t *testing.T) {
 	}
 }
 
+func TestRateLimitIgnoresForgedXFFPrefix(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	t.Setenv("TRUST_PROXY", "true")
+	t.Setenv("TRUST_PROXY_CIDRS", "")
+	handler := okHandler()
+
+	if code := doWithHeader(handler, "10.0.0.3:9000", "X-Forwarded-For", "1.1.1.1, 203.0.113.60"); code != http.StatusOK {
+		t.Fatalf("request 1 = %d", code)
+	}
+	if code := doWithHeader(handler, "10.0.0.3:9000", "X-Forwarded-For", "2.2.2.2, 203.0.113.60"); code != http.StatusTooManyRequests {
+		t.Fatalf("request 2 = %d, want 429 karena hop terakhir sama", code)
+	}
+}
+
+func TestRateLimitRequiresTrustedProxyCIDR(t *testing.T) {
+	resetBuckets()
+	t.Setenv("RATE_LIMIT_PER_MIN", "1")
+	t.Setenv("TRUST_PROXY", "true")
+	t.Setenv("TRUST_PROXY_CIDRS", "10.0.0.0/8")
+	handler := okHandler()
+
+	// Peer di luar CIDR: header tidak dipercaya, kedua request memakai IP peer.
+	if code := doWithHeader(handler, "192.0.2.9:9000", "X-Forwarded-For", "203.0.113.70"); code != http.StatusOK {
+		t.Fatalf("request 1 = %d", code)
+	}
+	if code := doWithHeader(handler, "192.0.2.9:9000", "X-Forwarded-For", "203.0.113.71"); code != http.StatusTooManyRequests {
+		t.Fatalf("request 2 = %d, want 429", code)
+	}
+}
+
 func TestRateLimitIgnoresForwardedIPWithoutTrust(t *testing.T) {
 	resetBuckets()
 	t.Setenv("RATE_LIMIT_PER_MIN", "1")

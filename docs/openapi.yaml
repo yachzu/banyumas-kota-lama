@@ -15,10 +15,11 @@ info:
     Semua endpoint dapat mengembalikan 429 (`Retry-After: 60`; rate limit
     60/menit per visitor dan 600/menit per IP bila visitor valid; tanpa visitor
     id 60/menit per IP) dan 405 untuk metode yang salah; `/health` dikecualikan
-    dari rate limit. Bila `TRUST_PROXY` aktif, IP diambil dari `X-Forwarded-For`
-    hanya di belakang reverse proxy tepercaya. Path/metode tak dikenal
-    mengembalikan JSON `{"message": "..."}`, bukan teks biasa. Menyesuaikan
-    domain institusi jika tersedia (DEPLOY-005).
+    dari rate limit. Bila `TRUST_PROXY` aktif, IP diambil dari hop paling kanan
+    `X-Forwarded-For`/`X-Real-IP`, dan `TRUST_PROXY_CIDRS` memverifikasi peer
+    proxy tepercaya. Path/metode tak dikenal mengembalikan JSON
+    `{"message": "..."}`, bukan teks biasa. Menyesuaikan domain institusi jika
+    tersedia (DEPLOY-005).
   version: "1.0.0-mvp"
 
 servers:

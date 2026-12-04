@@ -157,8 +157,11 @@ poi_like
 > 600 request/menit per alamat IP (10×) saat visitor valid; tanpa visitor valid
 > hanya bucket `anon-ip` 60/menit, sehingga traffic anonim tidak menurunkan
 > limit IP untuk visitor. `/health` dikecualikan. `TRUST_PROXY=true` membuat IP
-> diambil dari `X-Forwarded-For`/`X-Real-IP` (aktifkan hanya di belakang reverse
-> proxy tepercaya). Dapat diubah lewat env `RATE_LIMIT_PER_MIN`. Map bucket
+> diambil dari hop **paling kanan** `X-Forwarded-For`/`X-Real-IP` (alamat yang
+> dilihat proxy), dan `TRUST_PROXY_CIDRS` (mis. `10.0.0.0/8,172.16.0.0/12`)
+> memverifikasi peer serta melewati hop proxy tepercaya. Aktifkan hanya bila
+> backend tidak dapat diakses publik dan proxy menimpa/menambahkan header
+> dengan benar. Dapat diubah lewat env `RATE_LIMIT_PER_MIN`. Map bucket
 > dibatasi 4096 entri; sweep kedaluwarsa maksimal sekali per menit. Karena
 > `X-Visitor-Id` dibuat klien, limit ini bukan anti-abuse penuh: klien yang
 > merotasi id dari banyak IP tetap bisa memakai kuota ORS. Diterima untuk MVP;

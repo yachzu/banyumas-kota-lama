@@ -98,6 +98,10 @@ func clientIP(r *http.Request) string {
 	if ip := forwardedIP(r); ip != "" {
 		return ip
 	}
+	return directIP(r)
+}
+
+func directIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
@@ -106,23 +110,62 @@ func clientIP(r *http.Request) string {
 }
 
 // forwardedIP is honored only behind a trusted proxy; without TRUST_PROXY the
-// header is attacker-controlled.
+// header is attacker-controlled. Proxy append behavior means the rightmost hop
+// is the address the proxy itself saw; TRUST_PROXY_CIDRS additionally skips
+// trusted proxy hops when scanning from the right.
 func forwardedIP(r *http.Request) string {
 	switch strings.ToLower(os.Getenv("TRUST_PROXY")) {
 	case "1", "true", "yes":
 	default:
 		return ""
 	}
+	trusted := trustedProxies()
+	if len(trusted) > 0 && !ipInCIDRs(directIP(r), trusted) {
+		return ""
+	}
 	if raw := r.Header.Get("X-Forwarded-For"); raw != "" {
-		first := strings.TrimSpace(strings.Split(raw, ",")[0])
-		if net.ParseIP(first) != nil {
-			return first
+		parts := strings.Split(raw, ",")
+		for i := len(parts) - 1; i >= 0; i-- {
+			ip := strings.TrimSpace(parts[i])
+			if net.ParseIP(ip) == nil {
+				return ""
+			}
+			if len(trusted) == 0 || !ipInCIDRs(ip, trusted) {
+				return ip
+			}
 		}
 	}
 	if raw := strings.TrimSpace(r.Header.Get("X-Real-IP")); net.ParseIP(raw) != nil {
 		return raw
 	}
 	return ""
+}
+
+func trustedProxies() []*net.IPNet {
+	var out []*net.IPNet
+	for _, raw := range strings.Split(os.Getenv("TRUST_PROXY_CIDRS"), ",") {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		if _, network, err := net.ParseCIDR(raw); err == nil {
+			out = append(out, network)
+		}
+	}
+	return out
+}
+
+func ipInCIDRs(raw string, networks []*net.IPNet) bool {
+	ip := net.ParseIP(raw)
+	if ip == nil {
+		return false
+	}
+	for _, network := range networks {
+		if network.Contains(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 // rateLimits keeps anonymous traffic in its own bucket so a lower anonymous
