@@ -184,6 +184,11 @@ export function MapPage() {
         : undefined,
     [routeStops, routeWalkQuery.data],
   )
+  // Remaining distances mix matrix totals with polyline progress. Only do that
+  // when both come from ORS; otherwise fall back to the directions numbers.
+  const matrixStopsMatchRoute =
+    routeWalkQuery.data?.data.source === 'ors' &&
+    (routeData?.data.source === undefined || routeData.data.source === 'ors')
   const routeCoords = useMemo(
     () =>
       routeData?.data
@@ -195,7 +200,7 @@ export function MapPage() {
   // current position; the bar's total stays fixed for the whole route.
   const stopDistances = useMemo(() => {
     const user = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
-    if (routeItinerary) {
+    if (routeItinerary && matrixStopsMatchRoute) {
       return routeCoords
         ? remainingFromStopDistances(routeItinerary.stopDistancesM, routeCoords, user)
         : routeItinerary.stopDistancesM
@@ -205,7 +210,7 @@ export function MapPage() {
     return base
       ? remainingFromStopDistances(base, routeCoords, user)
       : remainingDistancesToStops(routeCoords, routeStops, user)
-  }, [routeCoords, routeStops, routeData, routeItinerary, hasGeo, geo.lat, geo.lng])
+  }, [routeCoords, routeStops, routeData, routeItinerary, matrixStopsMatchRoute, hasGeo, geo.lat, geo.lng])
   const visitedIds = preview === 'route-done' ? previewIds : visited
   const nextStop = routeStops.find((stop) => !visitedIds.includes(stop.identifier))
 

@@ -45,7 +45,8 @@ GET /api/v1/rute/matrix?origin=lat,lng
 {
   "data": {
     "pois": [
-      { "identifier": "sumur-mas", "distance_m": 812.4, "duration_s": 612.0 }
+      { "identifier": "sumur-mas", "distance_m": 812.4, "duration_s": 612.0 },
+      { "identifier": "kota-lama-banyumas", "distance_m": 1180.0, "duration_s": 940.0 }
     ],
     "matrix": {
       "identifiers": ["sumur-mas", "kota-lama-banyumas"],
@@ -125,6 +126,14 @@ atau ORS self-hosted adalah opsi lanjutan bila traffic tumbuh.
   `/rute`; route bar Map memakai matrix untuk origin snapshot.
 - Dokumentasi: OpenAPI, TTD, AGENTS, laporan audit, spec matrix lama.
 - Tidak ada perubahan skema database, auth, endpoint, atau dependency.
+
+## Deploy & invalidasi
+
+- **Deploy backend lebih dulu**, lalu frontend. Frontend baru memakai `matrix`;
+  dengan backend lama Home turun diam-diam ke estimasi garis lurus.
+- Cache matrix berkunci identifier + grid origin, bukan koordinat POI. Setelah
+  koreksi koordinat di database, restart/redeploy backend (atau tunggu TTL 24
+  jam) agar angka lama tidak bertahan.
 
 ## Test
 

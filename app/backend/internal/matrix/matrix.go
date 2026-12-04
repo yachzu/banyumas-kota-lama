@@ -1,5 +1,6 @@
 // Package matrix returns walking distance and duration from a visitor's
-// position to every POI using a single ORS matrix request.
+// position to every POI, plus the pairwise POI-to-POI matrix, using a single
+// ORS matrix request.
 package matrix
 
 import (
@@ -58,8 +59,9 @@ var (
 	cache = map[string]cached{}
 )
 
-// Build resolves all POIs and asks ORS for one origin-to-N matrix. On any ORS
-// failure it falls back to straight-line distances so the UI always has data.
+// Build resolves all POIs and asks ORS for the full origin-to-POI plus
+// POI-to-POI matrix. On any ORS failure it falls back to straight-line
+// distances so the UI always has data.
 func Build(ctx context.Context, db *sql.DB, origin *route.Origin) (Result, error) {
 	pois, err := repositories.ListPOI(ctx, db, 0, "")
 	if err != nil {

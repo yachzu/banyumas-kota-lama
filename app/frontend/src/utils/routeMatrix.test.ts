@@ -72,6 +72,21 @@ describe('itineraryFromMatrix', () => {
     expect(itineraryFromMatrix([a, b], missing)).toBeUndefined()
   })
 
+  it('mengembalikan undefined bila baris matrix lebih pendek dari identifier', () => {
+    const short = {
+      ...data,
+      matrix: {
+        ...data.matrix!,
+        distance_m: [
+          [0, 500, 300],
+          [500, 0],
+          [300, 200, 0],
+        ],
+      },
+    }
+    expect(itineraryFromMatrix([b, c], short)).toBeUndefined()
+  })
+
   it('memakai baris pois untuk satu POI tanpa matrix', () => {
     expect(itineraryFromMatrix([a], { pois: data.pois })).toEqual({
       identifiers: ['a'],
