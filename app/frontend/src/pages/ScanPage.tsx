@@ -8,39 +8,53 @@ export function ScanPage() {
   const { t } = useI18n()
   const navigate = useNavigate()
   const scanner = useRef<Html5Qrcode | null>(null)
+  const scanned = useRef(false)
+  const starting = useRef(false)
   const [active, setActive] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [denied, setDenied] = useState(false)
   const [manual, setManual] = useState('')
   const [error, setError] = useState('')
 
   const stop = async () => {
-    if (!scanner.current) return
+    const instance = scanner.current
+    scanner.current = null
+    setActive(false)
+    if (!instance) return
     try {
-      await scanner.current.stop()
-      scanner.current.clear()
+      await instance.stop()
     } catch {
       // scanner is already stopped
     }
-    scanner.current = null
-    setActive(false)
+    try {
+      instance.clear()
+    } catch {
+      // element already cleared
+    }
   }
 
   useEffect(() => () => { void stop() }, [])
 
   const open = (value: string) => {
+    if (scanned.current) return
     const match = value.match(/\/poi\/([^/?#]+)/)
     const identifier = match?.[1] || value.trim().split('/').pop() || ''
     if (!identifier) {
       setError(t('scan.invalid'))
       return
     }
+    scanned.current = true
     void stop().then(() => navigate(`/poi/${identifier}`))
   }
 
   const start = async () => {
+    if (starting.current) return
+    starting.current = true
+    setBusy(true)
     setError('')
+    let instance: Html5Qrcode | undefined
     try {
-      const instance = new Html5Qrcode('qr-reader')
+      instance = new Html5Qrcode('qr-reader')
       await instance.start(
         { facingMode: 'environment' },
         { fps: 10, qrbox: 220 },
@@ -50,8 +64,20 @@ export function ScanPage() {
       scanner.current = instance
       setActive(true)
       setDenied(false)
-    } catch {
-      setDenied(true)
+    } catch (err) {
+      if (instance) {
+        try {
+          instance.clear()
+        } catch {
+          // start failed before the element was usable
+        }
+      }
+      const denied = (err as { name?: string } | null)?.name === 'NotAllowedError'
+      setDenied(denied)
+      if (!denied) setError(t('common.error'))
+    } finally {
+      starting.current = false
+      setBusy(false)
     }
   }
 
@@ -72,8 +98,9 @@ export function ScanPage() {
 
         <button
           type="button"
+          disabled={busy}
           onClick={() => (active ? void stop() : void start())}
-          className="mt-4 w-full rounded-pill bg-accent py-3 font-semibold text-surface"
+          className="mt-4 w-full rounded-pill bg-accent py-3 font-semibold text-surface disabled:opacity-50"
         >
           {active ? t('scan.stop') : t('scan.start')}
         </button>

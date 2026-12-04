@@ -18,8 +18,8 @@ export const useNarasi = (identifier: string, bahasa: string) =>
 export const useKategori = () =>
   useQuery({ queryKey: ['kategori'], queryFn: () => api.kategori() })
 
-// Single source for the /rute key and snapped origin so Home and Map always
-// share one cached response.
+// Single source for the /rute key and snapped origin so every caller (start
+// route, category route) shares one cached response.
 export function ruteQuery(
   identifiers: string[],
   origin?: { lat: number; lng: number },

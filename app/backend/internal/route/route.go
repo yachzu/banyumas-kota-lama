@@ -15,11 +15,14 @@ import (
 
 	"github.com/xos/banyumas-kota-tua/internal/models"
 	"github.com/xos/banyumas-kota-tua/internal/repositories"
+	"github.com/xos/banyumas-kota-tua/internal/singleflight"
 )
 
 const orsURL = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson"
 const defaultOSRM = "https://router.project-osrm.org"
 const WalkingSpeed = 1.25 // meters per second (~4.5 km/h)
+
+const routeCacheMaxEntries = 1024
 
 type cached struct {
 	route   models.Rute
@@ -29,6 +32,7 @@ type cached struct {
 var (
 	mu    sync.Mutex
 	cache = map[string]cached{}
+	load  singleflight.Group[models.Rute]
 )
 
 // Origin is an optional starting point (the visitor's position) placed
@@ -48,39 +52,77 @@ func Build(ctx context.Context, db *sql.DB, identifiers []string, origin *Origin
 	}
 	mu.Unlock()
 
-	positions, err := repositories.Positions(ctx, db, identifiers)
-	if err != nil {
-		return models.Rute{}, err
-	}
-	minPoints := 2
-	if origin != nil {
-		minPoints = 1
-	}
-	if len(positions) < minPoints {
-		return models.Rute{}, fmt.Errorf("minimal dua titik diperlukan")
-	}
+	// Collapse concurrent cache misses for the same key into one ORS call.
+	return load.Do(ctx, key, func() (models.Rute, error) {
+		mu.Lock()
+		if hit, ok := cache[key]; ok && time.Now().Before(hit.expires) {
+			mu.Unlock()
+			return hit.route, nil
+		}
+		mu.Unlock()
 
-	coords := make([][]float64, 0, len(positions)+1)
-	if origin != nil {
-		coords = append(coords, []float64{origin.Longitude, origin.Latitude})
-	}
-	for _, p := range positions {
-		coords = append(coords, []float64{p.Longitude, p.Latitude})
-	}
+		positions, err := repositories.Positions(ctx, db, identifiers)
+		if err != nil {
+			return models.Rute{}, err
+		}
+		minPoints := 2
+		if origin != nil {
+			minPoints = 1
+		}
+		if len(positions) < minPoints {
+			return models.Rute{}, fmt.Errorf("minimal dua titik diperlukan")
+		}
 
-	route, err := fromORS(ctx, coords)
-	if err != nil {
-		route, err = fromOSRM(ctx, coords)
-	}
-	if err != nil {
-		route = straight(coords)
-	}
-	route.StopDistancesM = stopDistances(route, positions, origin)
+		coords := make([][]float64, 0, len(positions)+1)
+		if origin != nil {
+			coords = append(coords, []float64{origin.Longitude, origin.Latitude})
+		}
+		for _, p := range positions {
+			coords = append(coords, []float64{p.Longitude, p.Latitude})
+		}
 
+		route, err := fromORS(ctx, coords)
+		if err != nil {
+			route, err = fromOSRM(ctx, coords)
+		}
+		if err != nil {
+			route = straight(coords)
+		}
+		route.StopDistancesM = stopDistances(route, positions, origin)
+		return storeRoute(key, route), nil
+	})
+}
+
+// storeRoute caches only ORS results. OSRM and straight fallbacks are retried
+// on the next request so one upstream outage does not last 24 hours.
+func storeRoute(key string, route models.Rute) models.Rute {
+	if route.Source != "ors" {
+		return route
+	}
 	mu.Lock()
+	pruneRouteCacheLocked(time.Now())
 	cache[key] = cached{route: route, expires: time.Now().Add(24 * time.Hour)}
 	mu.Unlock()
-	return route, nil
+	return route
+}
+
+// pruneRouteCacheLocked keeps the map bounded. ponytail: arbitrary eviction on
+// overflow; swap for LRU if hot-entry drops show up in metrics.
+func pruneRouteCacheLocked(now time.Time) {
+	if len(cache) < routeCacheMaxEntries {
+		return
+	}
+	for key, entry := range cache {
+		if now.After(entry.expires) {
+			delete(cache, key)
+		}
+	}
+	for len(cache) >= routeCacheMaxEntries {
+		for key := range cache {
+			delete(cache, key)
+			break
+		}
+	}
 }
 
 // cacheKey snaps the origin to ~100 m (3 decimals) so GPS jitter keeps hitting
@@ -251,13 +293,14 @@ func stopDistances(r models.Rute, positions []models.Position, origin *Origin) [
 
 func straight(coords [][]float64) models.Rute {
 	points := toLatLng(coords)
-	points = []float64Pair{points[0], points[len(points)-1]}
 	var distance float64
 	for i := 1; i < len(points); i++ {
 		distance += haversine(points[i-1].Lat, points[i-1].Lng, points[i].Lat, points[i].Lng)
 	}
+	first := points[0]
+	last := points[len(points)-1]
 	return models.Rute{
-		Geometry:  models.LineString{Type: "LineString", Coordinates: [][]float64{{points[0].Lng, points[0].Lat}, {points[len(points)-1].Lng, points[len(points)-1].Lat}}},
+		Geometry:  models.LineString{Type: "LineString", Coordinates: [][]float64{{first.Lng, first.Lat}, {last.Lng, last.Lat}}},
 		DistanceM: distance,
 		DurationS: distance / WalkingSpeed,
 		Source:    "straight",

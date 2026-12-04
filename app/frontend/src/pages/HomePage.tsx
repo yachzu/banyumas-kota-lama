@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPinned, MapPinCheck, OctagonAlert, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
-import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ruteQuery, useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
-import { api } from '../api/client'
+import { useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { SportShoeIcon } from '../components/icons/SportShoeIcon'
@@ -14,6 +12,7 @@ import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
 import { distanceMeters, formatDistance, nearestPOIs, WALKING_MPS, walkMinutes } from '../utils/distance'
 import { progressPhases, routeEstimate, topPopular } from '../utils/home'
+import { itineraryFromMatrix } from '../utils/routeMatrix'
 
 type WalkMetric = { distanceM?: number; durationS?: number; estimate?: boolean }
 
@@ -276,23 +275,13 @@ export function HomePage() {
 
   const pois = poiData?.data || []
   const visited = useVisited()
-  const visitedCount = Math.min(visited.length, pois.length)
+  const knownIds = new Set(pois.map((poi) => poi.identifier))
+  const visitedCount = visited.filter((identifier) => knownIds.has(identifier)).length
   const total = pois.length
   const hasGeo = geo.lat !== undefined && geo.lng !== undefined
   const origin = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
   const walkQuery = useWalkMatrix(origin)
-  // ponytail: defer the four category route calls until the cards are on screen.
-  const [categoriesInView, setCategoriesInView] = useState(false)
-  const categorySection = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const node = categorySection.current
-    if (!node || categoriesInView) return
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setCategoriesInView(true)
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [loading, categoriesInView])
+  const walkMatrix = walkQuery.data?.data
   const walkById = useMemo(
     () => new Map((walkQuery.data?.data.pois || []).map((entry) => [entry.identifier, entry])),
     [walkQuery.data],
@@ -354,21 +343,8 @@ export function HomePage() {
       pois: sorted,
       // Nearest-first from the visitor; alphabetical only without a GPS fix.
       estimate: routeEstimate(sorted, origin),
+      itinerary: walkMatrix ? itineraryFromMatrix(sorted, walkMatrix) : undefined,
     }
-  })
-
-  // One route request per category card, sharing the map's query key so the
-  // header and the route bar use exactly the same numbers.
-  const routeQueries = useQueries({
-    queries: routes.map(({ pois: items }) => {
-      const ids = items.map((poi) => poi.identifier)
-      const { origin: snapped, queryKey } = ruteQuery(ids, origin)
-      return {
-        queryKey,
-        queryFn: () => api.rute(ids, snapped),
-        enabled: categoriesInView && Boolean(snapped) && ids.length >= 2,
-      }
-    }),
   })
 
   return (
@@ -513,18 +489,17 @@ export function HomePage() {
           </div>
         </section>
 
-        <section ref={categorySection} className="mt-5 flex flex-col gap-5">
+        <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.routeCategory')} />
           <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none">
-            {routes.map(({ kategori, pois: items, estimate }, index) => {
+            {routes.map(({ kategori, pois: items, estimate, itinerary }, index) => {
               const shown = items.slice(0, 5)
               const done = items.filter((poi) => visited.includes(poi.identifier)).length
-              const route = routeQueries[index]?.data?.data
-              const headerMetric: WalkMetric = route
+              const headerMetric: WalkMetric = itinerary
                 ? {
-                    distanceM: route.distance_m,
-                    durationS: route.duration_s,
-                    estimate: route.fallback,
+                    distanceM: itinerary.distanceM,
+                    durationS: itinerary.durationS,
+                    estimate: walkMatrix?.source !== 'ors',
                   }
                 : origin
                   ? {
@@ -558,11 +533,14 @@ export function HomePage() {
                   </div>
                   <div className="flex flex-col gap-[2px] bg-[#D8DFDC]/50">
                     {shown.map((poi, index) => {
-                      const routeDistance = route?.stop_distances_m?.[index]
+                      const stopDistance = itinerary?.stopDistancesM[index]
+                      const estimateDistance = origin ? estimate.stopDistancesM[index] : undefined
                       const rowMetric: WalkMetric =
-                        routeDistance !== undefined
-                          ? { distanceM: routeDistance, estimate: route?.fallback }
-                          : metricFor(poi)
+                        stopDistance !== undefined
+                          ? { distanceM: stopDistance, estimate: walkMatrix?.source !== 'ors' }
+                          : estimateDistance !== undefined
+                            ? { distanceM: estimateDistance, estimate: true }
+                            : metricFor(poi)
                       return (
                         <Link
                           key={poi.identifier}

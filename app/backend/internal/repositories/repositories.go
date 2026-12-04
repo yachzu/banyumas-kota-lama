@@ -90,8 +90,14 @@ func SetLike(ctx context.Context, db *sql.DB, identifier, visitorID string, like
 	if !ValidateVisitorID(visitorID) {
 		return models.LikeResult{}, ErrInvalidVisitor
 	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return models.LikeResult{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
 	var poiID string
-	err := db.QueryRowContext(ctx, `SELECT id::text FROM poi WHERE identifier = $1`, identifier).Scan(&poiID)
+	err = tx.QueryRowContext(ctx, `SELECT id::text FROM poi WHERE identifier = $1`, identifier).Scan(&poiID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return models.LikeResult{}, ErrNotFound
 	}
@@ -100,20 +106,28 @@ func SetLike(ctx context.Context, db *sql.DB, identifier, visitorID string, like
 	}
 
 	if liked {
-		_, err = db.ExecContext(ctx, `INSERT INTO poi_like (poi_id, visitor_id) VALUES ($1, $2)
+		_, err = tx.ExecContext(ctx, `INSERT INTO poi_like (poi_id, visitor_id) VALUES ($1, $2)
 			ON CONFLICT (poi_id, visitor_id) DO NOTHING`, poiID, visitorID)
 	} else {
-		_, err = db.ExecContext(ctx, `DELETE FROM poi_like WHERE poi_id = $1 AND visitor_id = $2`, poiID, visitorID)
+		_, err = tx.ExecContext(ctx, `DELETE FROM poi_like WHERE poi_id = $1 AND visitor_id = $2`, poiID, visitorID)
 	}
 	if err != nil {
 		return models.LikeResult{}, err
 	}
 
+	// Read the authoritative state after the mutation, inside the same tx.
 	var count int
-	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM poi_like WHERE poi_id = $1`, poiID).Scan(&count); err != nil {
+	var likedNow bool
+	err = tx.QueryRowContext(ctx, `SELECT count(*), EXISTS(
+		SELECT 1 FROM poi_like WHERE poi_id = $1 AND visitor_id = $2)
+		FROM poi_like WHERE poi_id = $1`, poiID, visitorID).Scan(&count, &likedNow)
+	if err != nil {
 		return models.LikeResult{}, err
 	}
-	return models.LikeResult{Liked: liked, LikeCount: count}, nil
+	if err := tx.Commit(); err != nil {
+		return models.LikeResult{}, err
+	}
+	return models.LikeResult{Liked: likedNow, LikeCount: count}, nil
 }
 
 // GetNarasi returns the narration for the requested language, falling back to en then id.

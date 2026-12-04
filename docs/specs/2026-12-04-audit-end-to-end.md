@@ -5,14 +5,14 @@
 | Tanggal audit | 2026-12-04 |
 | Snapshot kode | `166edab` (branch `development`) |
 | Cakupan | Docs, backend Go, frontend React, migration/seed, aset, dan uji runtime terarah |
-| Status | P0 (H1–H5) diremediasi di branch `audit-fix-p0`; H6–H8 dan Medium/Low menjadi backlog |
+| Status | P0 (H1–H5) di `audit-fix-p0`; H6–H8 + seluruh Medium diremediasi di `audit-fix-p1`; Low menjadi backlog |
 | Metode | Review statis + uji runtime terarah; bukan load test, uji perangkat nyata, atau audit CVE dependency |
 | Dokumen terkait | `docs/PRD.md`, `docs/TTD.md`, `docs/openapi.yaml`, `docs/db-schema.sql`, `AGENTS.md` |
 
 ## 1. Ringkasan Eksekutif
 
 - Tidak ada temuan **Critical** seperti RCE, SQL injection, kebocoran secret, atau kehilangan data. Query SQL sudah parameterized dan `ORS_API_KEY` tetap di server.
-- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. Lima High pertama (H1–H5) sudah diperbaiki di branch ini; tiga High lainnya (H6–H8) adalah hardening operasional yang belum dikerjakan.
+- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. H1–H3 dan H5–H8 serta seluruh Medium (M1–M13; M5 lebih awal) sudah diremediasi; H4 sebagian (health masih liveness-only). Low menjadi backlog.
 - Temuan paling berdampak sebelum perbaikan: **FR-QR-002 (Must Have) tidak terpenuhi**, endpoint rute bisa **500 atau diam-diam membuang POI**, dan skema database mengizinkan `NULL` yang tidak ditangani kode.
 - Dokumen dan kode cukup dekat. Drift utama ada pada **galeri detail**, **ikon PWA**, **error contract OpenAPI**, dan **cakupan test**.
 - Test suite saat snapshot hijau: `go test -count=1 ./...`, `npm test` (153 test), `npm run lint`.
@@ -103,27 +103,27 @@ Default `database/sql` adalah `MaxOpenConns=0` (tak terbatas). Di Vercel dengan 
 
 ### H6 — Kuota ORS mudah habis oleh pemakaian normal
 
-**Status: Terbuka (P1).**
+**Status: Diremediasi (P1, CR-003).**
 
-**Lokasi:** `app/frontend/src/pages/HomePage.tsx`, `docs/TTD.md`.
+**Lokasi:** `app/frontend/src/pages/HomePage.tsx`, `app/backend/internal/matrix/matrix.go`, `docs/TTD.md`.
 
 Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matrix` setiap origin berubah. Origin di-snap ke 3 desimal (~100 m), jadi berjalan 1 km menghasilkan sekitar 10 bucket. Dengan kuota ORS Standard 2.000 Directions/hari dan 500 Matrix/hari, puluhan visitor yang berjalan bisa menghabiskan kuota; fallback OSRM public demo tidak punya SLA.
 
-**Perbaikan yang disarankan:** hapus 4 `/rute` dari Home dan gunakan matrix + `routeEstimate`; monitor header rate limit ORS; tambah limit di edge/IP; pertimbangkan precompute rute populer.
+**Perbaikan:** API-008 diperluas dengan matrix POI→POI (N×N) dan TTL cache 24 jam. Home menghitung total/kumulatif dari satu response matrix dan tidak lagi memanggil `/rute`; Directions hanya dipakai saat rute dibuka. Tanpa freeze origin, jadi akurasi metadata tetap seperti sebelumnya. Test: Home tidak memanggil `/rute`, total/kumulatif kartu = matrix, route bar Map memakai matrix untuk `routeOrigin`, fallback haversine/test matrix. Sisa operasional: monitor header rate limit ORS dan tambah limit edge/IP saat deploy.
 
 ### H7 — Fallback garis lurus ikut di-cache 24 jam
 
-**Status: Terbuka (P1).**
+**Status: Diremediasi (P1).**
 
 **Lokasi:** `app/backend/internal/route/route.go`, pembanding `app/backend/internal/matrix/matrix.go`.
 
 `route.Build` menyimpan hasil apa pun ke cache 24 jam, termasuk `source: "straight"` setelah ORS dan OSRM gagal. Matrix justru tidak menyimpan fallback. Satu kegagalan ganda sementara membuat kombinasi origin/POI memakai garis lurus selama sehari.
 
-**Perbaikan yang disarankan:** cache hanya `source == "ors"`; opsional TTL pendek untuk OSRM; jangan cache `straight`; tambah test cache.
+**Perbaikan:** `storeRoute` hanya menulis cache bila `source == "ors"`; hasil OSRM dan garis lurus dicoba ulang pada request berikutnya. Test `TestStoreRouteCachesOnlyORS`.
 
 ### H8 — Cache rute/matrix dan bucket rate limit tidak dibatasi
 
-**Status: Terbuka (P1).**
+**Status: Diremediasi (P1).**
 
 **Lokasi:** `app/backend/internal/route/route.go`, `app/backend/internal/matrix/matrix.go`, `app/backend/internal/middleware/middleware.go`.
 
@@ -131,25 +131,25 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 - `buckets` rate limiter hanya di-sweep saat `len >= 1024`, dan sweep O(n) untuk setiap kunci baru di atas ambang.
 - Kunci bucket memakai `X-Visitor-Id` buatan klien; penyerang bisa merotasi ID dan tidak pernah kena limit 60/menit.
 
-**Perbaikan yang disarankan:** cache LRU berbatas + sweeper periodik; batasi ukuran map bucket dan sweep berbasis waktu; rate limit gabungan IP + visitor; pertimbangkan edge rate limit.
+**Perbaikan:** kedua cache dibatasi 1024 entri; saat penuh, entri kedaluwarsa disapu lalu satu entri arbitrer dibuang. Rate limiter memakai bucket IP (600/menit) + visitor (60/menit) bila id valid, atau IP saja (60/menit) tanpa id; map bucket dibatasi 4096 entri dengan sweep pada 1024. Test `TestRouteCacheStaysBounded`, `TestMatrixCacheStaysBounded`, `TestRateLimitCapsVisitorRotationPerIP`, `TestRateLimitBoundsBucketMap`. Sisa: rate limit edge/WAF saat deploy untuk serangan multi-IP.
 
 ## 4. Temuan Medium
 
 | ID | Lokasi | Temuan | Status / saran |
 |---|---|---|---|
-| M1 | `MapPage.tsx` | `routeOrigin` hanya diisi jika masih kosong; perubahan `queryKey` tanpa remount memakai origin lama. Ada `setState` saat render. | Terbuka. Reset per `routeKey`, pindahkan ke `useEffect`, test back/forward. |
-| M2 | `repositories.go` | `SetLike` = SELECT + INSERT/DELETE + COUNT terpisah; `Liked` mengembalikan nilai permintaan, bukan keadaan DB. | Terbuka. Bungkus transaksi atau satu CTE; kembalikan `EXISTS` aktual. |
-| M3 | `vite.config.ts` | `manifest.icons: []`; roadmap/PRD mengklaim PWA installable. | Terbuka. Tambah ikon 192/512/maskable + screenshot; uji Lighthouse. |
-| M4 | `PoiDetailPage.tsx` | Hero detail tidak merender gambar; tab Galeri hanya `noGallery`; `galeri_urls` tidak dipakai di detail. | Terbuka. Render carousel dari `galeri_urls` + grid tab; empty state hanya jika kosong. |
+| M1 | `MapPage.tsx` | `routeOrigin` hanya diisi jika masih kosong; perubahan `queryKey` tanpa remount memakai origin lama. Ada `setState` saat render. | **Selesai (P1)**: snapshot per `category:<queryKey>`/`single:<id>` lewat `useEffect`; test navigasi tanpa remount. |
+| M2 | `repositories.go` | `SetLike` = SELECT + INSERT/DELETE + COUNT terpisah; `Liked` mengembalikan nilai permintaan, bukan keadaan DB. | **Selesai (P1)**: satu transaksi; `Liked` dari `EXISTS` setelah mutasi. Diverifikasi dengan Postgres 16 lokal dan job CI ber-service Postgres. |
+| M3 | `vite.config.ts` | `manifest.icons: []`; roadmap/PRD mengklaim PWA installable. | **Selesai (P1)**: ikon 192/512/maskable dari aset repo; screenshot/Lighthouse menyusul saat konten final. |
+| M4 | `PoiDetailPage.tsx` | Hero detail tidak merender gambar; tab Galeri hanya `noGallery`; `galeri_urls` tidak dipakai di detail. | **Selesai (P1)**: grid galeri dari `galeri_urls`; empty state hanya jika kosong. |
 | M5 | `useGeolocation.tsx` | `watchPosition` global mulai saat app load, tanpa consent eksplisit. | **Selesai (`887a8f0`)**: first-time visitor harus menekan **Aktifkan lokasi**; returning visitor tetap auto-start. |
-| M6 | `useGeofence.ts` | Dwell 2 detik hanya dievaluasi saat update posisi; tidak ada timer. | Terbuka. Jadwalkan `setTimeout` saat kandidat masuk, batalkan saat keluar. |
-| M7 | `ScanPage.tsx` | `start()` gagal meninggalkan instance tanpa `clear()`; semua error tampil sebagai "denied"; callback QR bisa memicu beberapa navigasi. | Terbuka. `try/finally` + `clear`, klasifikasikan `NotAllowedError`, guard navigasi. |
-| M8 | `HomePage.tsx` | `visitedCount = Math.min(visited.length, pois.length)` menghitung ID lama. | Terbuka. Filter ID terhadap dataset; bersihkan ID lama. |
-| M9 | `middleware.go` | Tidak ada request log/durasi/status/metrics; recoverer membuang panic tanpa stack. | Terbuka. Structured log + stack + metrics dasar. |
-| M10 | `.github/`, test DB | Tidak ada CI; test DB di-skip tanpa Postgres; tidak ada E2E. | Terbuka. CI dengan service Postgres, jalankan `go test -count=1`, `npm test`, lint, build. |
-| M11 | `docs/openapi.yaml` | Rute mendokumentasikan 404; kode lama 500. 429/405 tidak didokumentasikan; path/metode tak dikenal berupa teks biasa. | **Sebagian selesai (`54f036b`)**: 404 sudah sesuai. 429/405 dan envelope error tetap terbuka. |
-| M12 | `MapDrawer.tsx` | `role="dialog"` tanpa `aria-modal`, focus trap, initial focus, atau tombol tutup; drag di seluruh sheet. | Terbuka. Tambah focus management dan batasi drag ke handle. |
-| M13 | `cmd/server/main.go` | Hanya `ReadHeaderTimeout`; tidak ada `WriteTimeout`/`IdleTimeout`. | Terbuka. Tambah timeout write/idle 10–30 detik. |
+| M6 | `useGeofence.ts` | Dwell 2 detik hanya dievaluasi saat update posisi; tidak ada timer. | **Selesai (P1)**: timer dwell dijadwalkan saat kandidat masuk dan dibatalkan saat keluar. |
+| M7 | `ScanPage.tsx` | `start()` gagal meninggalkan instance tanpa `clear()`; semua error tampil sebagai "denied"; callback QR bisa memicu beberapa navigasi. | **Selesai (P1)**: `clear()` saat gagal, `NotAllowedError` dibedakan, guard decode ganda. |
+| M8 | `HomePage.tsx` | `visitedCount = Math.min(visited.length, pois.length)` menghitung ID lama. | **Selesai (P1)**: hanya identifier yang ada di dataset dihitung. |
+| M9 | `middleware.go` | Tidak ada request log/durasi/status/metrics; recoverer membuang panic tanpa stack. | **Selesai (P1)**: `slog` request log + panic stack. Metrics/APM menyusul bila diperlukan. |
+| M10 | `.github/`, test DB | Tidak ada CI; test DB di-skip tanpa Postgres; tidak ada E2E. | **Selesai (P1)**: GitHub Actions dengan service Postgres + migrasi, backend/race, frontend test/lint/build. E2E tetap backlog. |
+| M11 | `docs/openapi.yaml` | Rute mendokumentasikan 404; kode lama 500. 429/405 tidak didokumentasikan; path/metode tak dikenal berupa teks biasa. | **Selesai (P1)**: 404/405 JSON + dokumentasi 429/405. |
+| M12 | `MapDrawer.tsx` | `role="dialog"` tanpa `aria-modal`, focus trap, initial focus, atau tombol tutup; drag di seluruh sheet. | **Selesai (P1)**: `aria-modal`, fokus awal, Trap Tab, Escape, tombol tutup, drag hanya dari handle. |
+| M13 | `cmd/server/main.go` | Hanya `ReadHeaderTimeout`; tidak ada `WriteTimeout`/`IdleTimeout`. | **Selesai (P1)**: `WriteTimeout` 30 s, `IdleTimeout` 60 s. |
 
 ## 5. Temuan Low
 
@@ -170,13 +170,13 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 | Dokumen | Klaim | Kondisi setelah remediasi |
 |---|---|---|
 | `docs/PRD.md` FR-QR-002 (Must Have) | First visit: onboarding lalu otomatis ke detail POI yang discan | **Sesuai** (`887a8f0`) |
-| `docs/PRD.md` + `docs/roadmap.md` | Galeri detail selesai | **Masih drift**: detail hanya menampilkan `noGallery` |
-| `docs/PRD.md` + `docs/roadmap.md` | PWA installable / manifest selesai | **Masih drift**: `manifest.icons: []` |
+| `docs/PRD.md` + `docs/roadmap.md` | Galeri detail selesai | **Sesuai**: tab Galeri merender `galeri_urls` |
+| `docs/PRD.md` + `docs/roadmap.md` | PWA installable / manifest selesai | **Sesuai**: ikon 192/512/maskable; Lighthouse belum dijalankan |
 | `docs/PRD.md` + `docs/roadmap.md` | Onboarding mencakup izin GPS | **Sesuai** (`887a8f0`), consent berupa tombol eksplisit |
-| `docs/openapi.yaml` | Rute mengembalikan 404 bila POI tidak ditemukan | **Sesuai** (`54f036b`); 429/405 masih belum didokumentasikan |
-| `docs/konten-swap.md` | Swap galeri tanpa perubahan kode | **Masih drift**: detail belum merender `galeri_urls` |
-| `docs/TTD.md` | Cache rute 24 jam; matrix fallback tidak di-cache | **Masih drift**: rute ikut meng-cache `straight` (H7) |
-| `docs/TTD.md` TEST-001 | Functional testing seluruh 8 path/9 operasi dan fitur frontend | **Masih drift**: tidak ada E2E/CI; test DB skip tanpa Postgres |
+| `docs/openapi.yaml` | Rute mengembalikan 404 bila POI tidak ditemukan | **Sesuai** (`54f036b`); 429/405 kini punya response component dan 404/405 JSON |
+| `docs/konten-swap.md` | Swap galeri tanpa perubahan kode | **Sesuai**: detail merender `galeri_urls` (seed masih kosong) |
+| `docs/TTD.md` | Cache rute 24 jam; fallback rute/matrix tidak di-cache | **Sesuai**: hanya `source == "ors"` yang di-cache (H7); cache berbatas 1024 entri |
+| `docs/TTD.md` TEST-001 | Functional testing seluruh 8 path/9 operasi dan fitur frontend | **Sebagian**: CI unit/race + frontend test/lint/build; E2E tetap backlog |
 
 ## 7. Yang Sudah Baik & Risiko yang Diterima
 
@@ -229,21 +229,20 @@ Review fresh-context setelah merge P0 menemukan dua masalah High pada hasil awal
 
 ## 10. Backlog yang Disarankan
 
-**P1 — hardening peluncuran:**
+**P1 — hardening peluncuran (selesai):**
 
-1. H6 — kurangi panggilan rute dari Home dan monitor kuota ORS.
-2. H7 — jangan cache fallback `straight`.
-3. H8 — cache LRU berbatas, sweep bucket berbasis waktu, rate limit edge/IP.
-4. M3/M4 — ikon PWA dan galeri detail, karena dokumen mengklaim selesai.
-5. M9/M10/M11 — logging, CI dengan Postgres, lengkapi OpenAPI (429/405).
+1. H6 — selesai (matrix N×N, TTL 24 jam, Home tanpa `/rute`); sisa monitor kuota ORS dan limit edge/IP saat deploy.
+2. H7 — selesai: cache rute hanya `source == "ors"`.
+3. H8 — selesai: cache rute/matrix berbatas 1024, bucket rate limit berbatas 4096, limit IP + visitor; sisa edge rate limit saat deploy.
+4. M1–M13 — selesai; sisa Lighthouse PWA, screenshot manifest, dan E2E.
 
-**P2 — Medium/Low lainnya:**
+**P2 — Low:**
 
-M1, M2, M6, M7, M8, M12, M13, dan L1–L9.
+L1–L9.
 
 ## 11. Batasan Audit
 
 - Ini review statis + uji runtime terarah, bukan load test, uji perangkat GPS/kamera nyata, atau audit CVE dependency.
 - Perilaku `NULL` sebelum perbaikan disimpulkan dari skema dan kode; tidak ada penyisipan baris NULL saat audit read-only.
-- Test DB di-skip bila Postgres lokal tidak tersedia; hasil `go test` hijau di CI tanpa DB tidak membuktikan seluruh query repository.
-- Temuan H6–H8 dan Medium/Low belum diperbaiki pada branch ini.
+- Test DB di-skip bila Postgres lokal tidak tersedia; CI menjalankannya dengan service Postgres. Hasil `go test` hijau tanpa DB tidak membuktikan seluruh query repository.
+- Temuan Low belum diperbaiki pada branch ini.

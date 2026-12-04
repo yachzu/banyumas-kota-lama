@@ -45,6 +45,11 @@ export interface WalkMetric {
 
 export interface WalkMatrix {
   pois: WalkMetric[]
+  matrix?: {
+    identifiers: string[]
+    distance_m: number[][]
+    duration_s: number[][]
+  }
   source: string
 }
 

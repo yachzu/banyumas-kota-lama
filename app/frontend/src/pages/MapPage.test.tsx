@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { useNarasi, usePOI, useRute, useWalkMatrix } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { I18nProvider } from '../i18n'
@@ -260,15 +260,16 @@ describe('MapPage bottom drawer', () => {
   it("swipe pendek mengembalikan sheet, swipe panjang menutupnya", async () => {
     renderPage()
     openMarker(1)
-    const sheet = screen.getByRole('dialog')
-    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
-    fireEvent.pointerMove(sheet, { clientY: 340, pointerId: 1 })
-    fireEvent.pointerUp(sheet, { clientY: 340, pointerId: 1 })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    const handle = screen.getByTestId('sheet-handle')
+    fireEvent.pointerDown(handle, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 340, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 340, pointerId: 1 })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
-    fireEvent.pointerMove(sheet, { clientY: 460, pointerId: 1 })
-    fireEvent.pointerUp(sheet, { clientY: 460, pointerId: 1 })
+    fireEvent.pointerDown(handle, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 460, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 460, pointerId: 1 })
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })
 })
@@ -375,6 +376,41 @@ describe('MapPage rute dan modal peringatan', () => {
       () => expect(vi.mocked(useRute)).toHaveBeenLastCalledWith([], { lat: -7.521, lng: 109.2945 }),
       { timeout: 3000 },
     )
+  })
+})
+
+describe('MapPage drawer aksesibilitas', () => {
+  it('modal, fokus awal di tombol tutup, Escape menutup drawer', async () => {
+    renderPage('/map?state=drawer')
+    const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
+    expect(sheet).toHaveAttribute('aria-modal', 'true')
+    const close = within(sheet).getByRole('button', { name: 'Tutup' })
+    await waitFor(() => expect(close).toHaveFocus())
+
+    fireEvent.keyDown(sheet, { key: 'Escape' })
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Kota Lama Banyumas' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('mengembalikan fokus ke pemicu saat drawer ditutup', async () => {
+    renderPage()
+    const nav = screen.getByRole('link', { name: 'Beranda' })
+    nav.focus()
+    act(() => leaflet.markers[0].handler?.())
+    const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
+    fireEvent.keyDown(sheet, { key: 'Escape' })
+    await waitFor(() => expect(nav).toHaveFocus())
+  })
+
+  it('menjaga fokus Tab di dalam drawer', () => {
+    renderPage('/map?state=drawer')
+    const sheet = screen.getByRole('dialog', { name: 'Kota Lama Banyumas' })
+    const close = within(sheet).getByRole('button', { name: 'Tutup' })
+    const detail = within(sheet).getByRole('link', { name: 'Detail situs' })
+    detail.focus()
+    fireEvent.keyDown(sheet, { key: 'Tab' })
+    expect(close).toHaveFocus()
   })
 })
 
@@ -1206,6 +1242,220 @@ describe('MapPage fit rute kategori dari Beranda', () => {
 })
 
 describe('MapPage metrik dari matriks', () => {
+  it('mereset origin rute saat query berubah tanpa remount', async () => {
+    function Switch() {
+      const navigate = useNavigate()
+      return (
+        <button type="button" onClick={() => navigate('/map?poi=taman-sari,sumur-mas&origin=-7.6,109.3')}>
+          switch
+        </button>
+      )
+    }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/map?poi=kota-lama-banyumas,sumur-mas&origin=-7.521,109.2945']}>
+          <I18nProvider>
+            <Switch />
+            <MapPage />
+          </I18nProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'switch' }))
+    await waitFor(() => {
+      expect(vi.mocked(useRute).mock.calls.at(-1)?.[1]).toEqual({ lat: -7.6, lng: 109.3 })
+    })
+  })
+
+  it('memakai fallback haversine untuk sisa jarak saat rute gagal', async () => {
+    vi.mocked(useGeolocation).mockReturnValue({
+      lat: -7.5221,
+      lng: 109.2951,
+      accuracy: 8,
+      retry: vi.fn(),
+    } as never)
+    vi.mocked(useWalkMatrix).mockReturnValue({
+      data: {
+        data: {
+          pois: [
+            { identifier: 'kota-lama-banyumas', distance_m: 10, duration_s: 8 },
+            { identifier: 'sumur-mas', distance_m: 750, duration_s: 600 },
+          ],
+          matrix: {
+            identifiers: ['kota-lama-banyumas', 'sumur-mas'],
+            distance_m: [
+              [0, 740],
+              [740, 0],
+            ],
+            duration_s: [
+              [0, 592],
+              [592, 0],
+            ],
+          },
+          source: 'ors',
+        },
+      },
+    } as never)
+    vi.mocked(useRute).mockReturnValue({ data: undefined, isError: true } as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.521,109.2945')
+    const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
+    expect(within(bar).getByText('≈0.00 km')).toBeInTheDocument()
+    expect(within(bar).getAllByText('0.75 km')).toHaveLength(1)
+  })
+
+  it('memakai total matrix untuk route bar, bukan distance_m directions', async () => {
+    vi.mocked(useWalkMatrix).mockReturnValue({
+      data: {
+        data: {
+          pois: [
+            { identifier: 'kota-lama-banyumas', distance_m: 10, duration_s: 8 },
+            { identifier: 'sumur-mas', distance_m: 760, duration_s: 608 },
+          ],
+          matrix: {
+            identifiers: ['kota-lama-banyumas', 'sumur-mas'],
+            distance_m: [
+              [0, 740],
+              [740, 0],
+            ],
+            duration_s: [
+              [0, 592],
+              [592, 0],
+            ],
+          },
+          source: 'ors',
+        },
+      },
+    } as never)
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [109.2945, -7.521],
+              [109.2951, -7.5221],
+            ],
+          },
+          distance_m: 400,
+          duration_s: 320,
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.521,109.2945')
+    const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
+    expect(within(bar).getAllByText('0.75 km').length).toBeGreaterThanOrEqual(2)
+    expect(within(bar).getByText('10 mnt')).toBeInTheDocument()
+    expect(within(bar).queryByText('0.40 km')).not.toBeInTheDocument()
+  })
+
+  it('memakai stop distance directions saat matrix fallback', async () => {
+    vi.mocked(useWalkMatrix).mockReturnValue({
+      data: {
+        data: {
+          pois: [
+            { identifier: 'kota-lama-banyumas', distance_m: 10, duration_s: 8 },
+            { identifier: 'sumur-mas', distance_m: 760, duration_s: 608 },
+          ],
+          matrix: {
+            identifiers: ['kota-lama-banyumas', 'sumur-mas'],
+            distance_m: [
+              [0, 740],
+              [740, 0],
+            ],
+            duration_s: [
+              [0, 592],
+              [592, 0],
+            ],
+          },
+          source: 'straight',
+        },
+      },
+    } as never)
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [109.2945, -7.521],
+              [109.2951, -7.5221],
+            ],
+          },
+          distance_m: 400,
+          duration_s: 320,
+          stop_distances_m: [100, 400],
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.521,109.2945')
+    const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
+    expect(within(bar).getByText('≈0.75 km')).toBeInTheDocument()
+    expect(within(bar).getByText('0.10 km')).toBeInTheDocument()
+    expect(within(bar).getByText('0.40 km')).toBeInTheDocument()
+    expect(within(bar).queryByText('0.01 km')).not.toBeInTheDocument()
+  })
+
+  it('memakai origin snapshot rute, bukan posisi GPS yang bergerak', async () => {
+    const snapshot = { lat: -7.521, lng: 109.2945 }
+    const moved = { lat: -7.7, lng: 109.29 }
+    vi.mocked(useGeolocation).mockReturnValue({
+      ...moved,
+      accuracy: 8,
+      retry: vi.fn(),
+    } as never)
+    vi.mocked(useWalkMatrix).mockImplementation(((origin?: { lat: number; lng: number }) => {
+      const far = origin?.lat === moved.lat && origin.lng === moved.lng
+      return {
+        data: {
+          data: {
+            pois: [
+              { identifier: 'kota-lama-banyumas', distance_m: far ? 5000 : 10, duration_s: 8 },
+              { identifier: 'sumur-mas', distance_m: far ? 5000 : 760, duration_s: 608 },
+            ],
+            matrix: {
+              identifiers: ['kota-lama-banyumas', 'sumur-mas'],
+              distance_m: [
+                [0, far ? 0 : 740],
+                [far ? 0 : 740, 0],
+              ],
+              duration_s: [
+                [0, far ? 0 : 592],
+                [far ? 0 : 592, 0],
+              ],
+            },
+            source: 'ors',
+          },
+        },
+      }
+    }) as never)
+    vi.mocked(useRute).mockReturnValue({
+      data: {
+        data: {
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [109.2945, -7.521],
+              [109.2951, -7.5221],
+            ],
+          },
+          distance_m: 400,
+          duration_s: 320,
+          stop_distances_m: [100, 400],
+          source: 'ors',
+          fallback: false,
+        },
+      },
+    } as never)
+    renderPage(`/map?poi=sumur-mas,kota-lama-banyumas&origin=${snapshot.lat},${snapshot.lng}`)
+    const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
+    expect(within(bar).getByText('0.75 km')).toBeInTheDocument()
+    expect(within(bar).queryByText('5.00 km')).not.toBeInTheDocument()
+  })
+
   it('menampilkan jarak dan waktu matriks tanpa ≈', () => {
     vi.mocked(useWalkMatrix).mockReturnValue({
       data: {

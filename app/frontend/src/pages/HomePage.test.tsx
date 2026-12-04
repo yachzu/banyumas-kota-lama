@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
@@ -9,40 +9,17 @@ import { useVisited } from '../hooks/useVisited'
 import { I18nProvider } from '../i18n'
 import { HomePage } from './HomePage'
 
-vi.mock('../api/hooks', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../api/hooks')>()
-  return {
-    ruteQuery: actual.ruteQuery,
-    usePOI: vi.fn(),
-    useKategori: vi.fn(),
-    useNarasi: vi.fn(),
-    useWalkMatrix: vi.fn(),
-  }
-})
+vi.mock('../api/hooks', () => ({
+  usePOI: vi.fn(),
+  useKategori: vi.fn(),
+  useNarasi: vi.fn(),
+  useWalkMatrix: vi.fn(),
+}))
 vi.mock('../api/client', () => ({
   api: { rute: vi.fn(() => new Promise(() => {})) },
 }))
 vi.mock('../hooks/useGeolocation', () => ({ useGeolocation: vi.fn() }))
 vi.mock('../hooks/useVisited', () => ({ useVisited: vi.fn() }))
-
-class AutoIntersectionObserver {
-  private readonly callback: IntersectionObserverCallback
-
-  constructor(callback: IntersectionObserverCallback) {
-    this.callback = callback
-  }
-
-  observe(target: Element) {
-    this.callback(
-      [{ isIntersecting: true, target } as IntersectionObserverEntry],
-      this as never,
-    )
-  }
-
-  disconnect() {}
-
-  unobserve() {}
-}
 
 describe('HomePage jarak dari matriks', () => {
   const poi = {
@@ -71,7 +48,6 @@ describe('HomePage jarak dari matriks', () => {
 
   beforeEach(() => {
     localStorage.clear()
-    vi.stubGlobal('IntersectionObserver', AutoIntersectionObserver)
     vi.mocked(useGeolocation).mockReturnValue({
       lat: -7.521,
       lng: 109.2945,
@@ -101,26 +77,32 @@ describe('HomePage jarak dari matriks', () => {
 
   afterEach(() => {
     cleanup()
-    vi.unstubAllGlobals()
     localStorage.clear()
   })
 
-  it('menunda request rute kategori sampai section terlihat', async () => {
-    let intersect: (() => void) | undefined
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: IntersectionObserverCallback) {
-          intersect = () =>
-            callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never)
-        }
-        observe() {}
-        disconnect() {}
-        unobserve() {}
-      },
-    )
+  it('menghitung kunjungan hanya untuk POI yang masih ada di dataset', () => {
+    const sites = ['a', 'b', 'c'].map((id) => ({ ...poi, id, identifier: id, nama: `Situs ${id}` }))
     vi.mocked(usePOI).mockReturnValue({
-      data: { data: [poi, { ...poi, id: 'b', identifier: 'b', latitude: -7.52 }] },
+      data: { data: sites },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useVisited).mockReturnValue(['a', 'stale-1', 'stale-2'] as never)
+
+    renderHome()
+    expect(screen.getByText('33%')).toBeInTheDocument()
+    expect(screen.queryByText('100%')).not.toBeInTheDocument()
+  })
+
+  it('memakai matrix untuk total dan jarak kumulatif tanpa memanggil /rute', async () => {
+    const sites = [
+      { ...poi, id: 'a', identifier: 'a', nama: 'Situs A', latitude: -7.521, longitude: 109.2945 },
+      { ...poi, id: 'b', identifier: 'b', nama: 'Situs B', latitude: -7.522, longitude: 109.295 },
+    ]
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: sites },
       isPending: false,
       isError: false,
       error: null,
@@ -133,13 +115,36 @@ describe('HomePage jarak dari matriks', () => {
       error: null,
       refetch: vi.fn(),
     } as never)
+    vi.mocked(useWalkMatrix).mockReturnValue({
+      data: {
+        data: {
+          pois: [
+            { identifier: 'a', distance_m: 1000, duration_s: 800 },
+            { identifier: 'b', distance_m: 2000, duration_s: 1600 },
+          ],
+          matrix: {
+            identifiers: ['a', 'b'],
+            distance_m: [
+              [0, 500],
+              [500, 0],
+            ],
+            duration_s: [
+              [0, 400],
+              [400, 0],
+            ],
+          },
+          source: 'ors',
+        },
+      },
+    } as never)
 
     renderHome()
     expect(await screen.findByText('Mulai rute')).toBeInTheDocument()
+    const card = screen.getByRole('link', { name: 'Mulai rute' }).closest('.rounded-card') as HTMLElement
+    expect(within(card).getAllByText('1.50 km')).toHaveLength(2)
+    expect(within(card).getByText('1.00 km')).toBeInTheDocument()
+    expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
     expect(api.rute).not.toHaveBeenCalled()
-
-    act(() => intersect?.())
-    await waitFor(() => expect(api.rute).toHaveBeenCalled())
   })
 
   it('memakai jarak dan waktu ORS tanpa ≈', () => {
@@ -197,15 +202,12 @@ describe('HomePage jarak dari matriks', () => {
     expect(screen.getAllByText('≈12 mnt').length).toBeGreaterThan(0)
   })
 
-  it('memakai jarak kumulatif dari respons rute yang sama dengan header', async () => {
-    const sites = Array.from({ length: 3 }, (_, index) => ({
-      ...poi,
-      id: `situs-${index}`,
-      identifier: `situs-${index}`,
-      nama: `Situs ${index}`,
-      latitude: -7.52 + index * 0.001,
-      longitude: 109.294,
-    }))
+  it('memakai matrix untuk jarak kumulatif tiga situs', async () => {
+    const sites = [
+      { ...poi, id: 'situs-0', identifier: 'situs-0', nama: 'Situs 0', latitude: -7.521, longitude: 109.294 },
+      { ...poi, id: 'situs-1', identifier: 'situs-1', nama: 'Situs 1', latitude: -7.522, longitude: 109.294 },
+      { ...poi, id: 'situs-2', identifier: 'situs-2', nama: 'Situs 2', latitude: -7.523, longitude: 109.294 },
+    ]
     vi.mocked(usePOI).mockReturnValue({
       data: { data: sites },
       isPending: false,
@@ -220,21 +222,37 @@ describe('HomePage jarak dari matriks', () => {
       error: null,
       refetch: vi.fn(),
     } as never)
-    vi.mocked(api.rute).mockResolvedValue({
+    vi.mocked(useWalkMatrix).mockReturnValue({
       data: {
-        geometry: { type: 'LineString', coordinates: [] },
-        distance_m: 1800,
-        duration_s: 1300,
-        stop_distances_m: [1000, 1500, 1800],
-        source: 'ors',
-        fallback: false,
+        data: {
+          pois: [
+            { identifier: 'situs-0', distance_m: 1000, duration_s: 800 },
+            { identifier: 'situs-1', distance_m: 1500, duration_s: 1200 },
+            { identifier: 'situs-2', distance_m: 1800, duration_s: 1440 },
+          ],
+          matrix: {
+            identifiers: ['situs-0', 'situs-1', 'situs-2'],
+            distance_m: [
+              [0, 500, 700],
+              [500, 0, 300],
+              [700, 300, 0],
+            ],
+            duration_s: [
+              [0, 400, 560],
+              [400, 0, 240],
+              [560, 240, 0],
+            ],
+          },
+          source: 'ors',
+        },
       },
-      meta: { total: 1 },
     } as never)
     renderHome()
-    await waitFor(() => expect(screen.getByText('1.50 km')).toBeInTheDocument())
-    expect(screen.getByText('1.00 km')).toBeInTheDocument()
-    expect(screen.getAllByText('1.80 km').length).toBeGreaterThanOrEqual(2)
+    expect(await screen.findByText('Mulai rute')).toBeInTheDocument()
+    const card = screen.getByRole('link', { name: 'Mulai rute' }).closest('.rounded-card') as HTMLElement
+    expect(within(card).getAllByText('1.80 km')).toHaveLength(2)
+    expect(within(card).getByText('1.50 km')).toBeInTheDocument()
+    expect(within(card).getByText('1.00 km')).toBeInTheDocument()
   })
 
   it('menghitung label dari seluruh situs kategori dan menampilkan +n situs lainnya', () => {

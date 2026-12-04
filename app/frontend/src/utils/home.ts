@@ -21,17 +21,23 @@ export function routeEstimate(
   origin?: { lat: number; lng: number },
 ) {
   let distanceM = 0
-  if (origin && pois.length > 0) {
-    distanceM += distanceMeters(origin.lat, origin.lng, pois[0].latitude, pois[0].longitude)
-  }
-  for (let i = 1; i < pois.length; i++) {
-    const from = pois[i - 1]
-    const to = pois[i]
-    distanceM += distanceMeters(from.latitude, from.longitude, to.latitude, to.longitude)
+  const stopDistancesM: number[] = []
+  for (let i = 0; i < pois.length; i++) {
+    if (i === 0) {
+      if (origin) {
+        distanceM += distanceMeters(origin.lat, origin.lng, pois[i].latitude, pois[i].longitude)
+      }
+    } else {
+      const from = pois[i - 1]
+      const to = pois[i]
+      distanceM += distanceMeters(from.latitude, from.longitude, to.latitude, to.longitude)
+    }
+    stopDistancesM.push(distanceM)
   }
   return {
     identifiers: pois.map((poi) => poi.identifier),
     distanceM,
     durationS: distanceM / WALKING_MPS,
+    stopDistancesM,
   }
 }

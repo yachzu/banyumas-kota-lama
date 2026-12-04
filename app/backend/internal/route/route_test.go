@@ -1,10 +1,63 @@
 package route
 
 import (
+	"fmt"
+	"math"
 	"testing"
+	"time"
 
 	"github.com/xos/banyumas-kota-tua/internal/models"
 )
+
+func resetRouteCache() {
+	mu.Lock()
+	cache = map[string]cached{}
+	mu.Unlock()
+}
+
+func TestRouteCacheStaysBounded(t *testing.T) {
+	resetRouteCache()
+	mu.Lock()
+	for i := 0; i < routeCacheMaxEntries; i++ {
+		cache[fmt.Sprintf("k%d", i)] = cached{expires: time.Now().Add(time.Hour)}
+	}
+	mu.Unlock()
+
+	storeRoute("new", models.Rute{Source: "ors"})
+
+	mu.Lock()
+	size := len(cache)
+	_, ok := cache["new"]
+	mu.Unlock()
+	if size > routeCacheMaxEntries {
+		t.Fatalf("cache = %d, max %d", size, routeCacheMaxEntries)
+	}
+	if !ok {
+		t.Fatal("entri baru harus tersimpan setelah eviction")
+	}
+}
+
+func TestStoreRouteCachesOnlyORS(t *testing.T) {
+	resetRouteCache()
+	storeRoute("fallback", models.Rute{Source: "straight", Fallback: true})
+	mu.Lock()
+	_, cachedFallback := cache["fallback"]
+	mu.Unlock()
+	if cachedFallback {
+		t.Fatal("fallback straight tidak boleh di-cache")
+	}
+
+	storeRoute("ors", models.Rute{Source: "ors"})
+	mu.Lock()
+	hit, ok := cache["ors"]
+	mu.Unlock()
+	if !ok || hit.route.Source != "ors" {
+		t.Fatalf("hasil ORS harus di-cache: %+v", hit)
+	}
+	if time.Until(hit.expires) < 23*time.Hour {
+		t.Fatalf("TTL = %v", time.Until(hit.expires))
+	}
+}
 
 func TestCacheKeySnapsOriginTo100m(t *testing.T) {
 	a := cacheKey([]string{"a", "b"}, &Origin{Latitude: -7.5210348, Longitude: 109.2945012})
@@ -29,6 +82,20 @@ func TestStraightFallback(t *testing.T) {
 	}
 	if got.Geometry.Coordinates[0][0] != 109.0 {
 		t.Fatalf("geometry tidak [lng,lat]: %v", got.Geometry.Coordinates[0])
+	}
+}
+
+func TestStraightFallbackSumsEveryLeg(t *testing.T) {
+	coords := [][]float64{{109.0, -7.0}, {109.0, -7.01}, {109.01, -7.01}}
+	got := straight(coords)
+	first := haversine(-7.0, 109.0, -7.01, 109.0)
+	second := haversine(-7.01, 109.0, -7.01, 109.01)
+	want := first + second
+	if math.Abs(got.DistanceM-want) > 1 {
+		t.Fatalf("distance = %v, want %v", got.DistanceM, want)
+	}
+	if got.Geometry.Coordinates[1][0] != 109.01 {
+		t.Fatalf("geometry harus tetap garis 2 titik: %v", got.Geometry.Coordinates)
 	}
 }
 

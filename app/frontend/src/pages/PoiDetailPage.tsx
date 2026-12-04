@@ -125,6 +125,7 @@ export function PoiDetailPage() {
   const navigate = useNavigate()
   const { lang, setLang, t } = useI18n()
   const [tab, setTab] = useState<Tab>('narration')
+  const [heroFailed, setHeroFailed] = useState(false)
   const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
   const { data: narasi } = useNarasi(identifier, lang)
   const like = useLike()
@@ -174,7 +175,15 @@ export function PoiDetailPage() {
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-none">
         {/* Carousel 402x300 */}
         <div className="relative shrink-0 overflow-hidden bg-[#3F51B5]" style={{ height: 300, borderRadius: '0 0 32px 32px' }}>
-          <div className="flex items-center justify-between px-[15px]" style={{ height: 68 }}>
+          {poi.galeri_urls[0] && !heroFailed && (
+            <img
+              src={poi.galeri_urls[0]}
+              alt={`${poi.nama} utama`}
+              onError={() => setHeroFailed(true)}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
+          <div className="relative z-10 flex items-center justify-between px-[15px]" style={{ height: 68 }}>
             <button
               type="button"
               onClick={() => navigate(-1)}
@@ -254,13 +263,31 @@ export function PoiDetailPage() {
             ))}
           </div>
           <div className="overflow-y-auto px-5 py-5" style={{ height: 295 }}>
-            <p className="whitespace-pre-line font-heading text-sm font-medium leading-6 text-ink">
-              {tab === 'narration'
-                ? narasi?.teks_narasi || '…'
-                : tab === 'gallery'
-                  ? t('detail.noGallery')
+            {tab === 'gallery' ? (
+              poi.galeri_urls.length ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {poi.galeri_urls.map((url, index) => (
+                    <img
+                      key={`${url}-${index}`}
+                      src={url}
+                      alt={`${poi.nama} ${index + 1}`}
+                      loading="lazy"
+                      className="aspect-square w-full rounded-[12px] object-cover"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="font-heading text-sm font-medium leading-6 text-ink">
+                  {t('detail.noGallery')}
+                </p>
+              )
+            ) : (
+              <p className="whitespace-pre-line font-heading text-sm font-medium leading-6 text-ink">
+                {tab === 'narration'
+                  ? narasi?.teks_narasi || '…'
                   : Object.values(poi.metadata || {}).map(String).join(' · ')}
-            </p>
+              </p>
+            )}
           </div>
         </div>
 

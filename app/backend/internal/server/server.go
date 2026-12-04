@@ -24,5 +24,39 @@ func New(db *sql.DB) http.Handler {
 	mux.HandleFunc("GET /api/v1/kategori", handlers.ListKategori(db))
 	mux.HandleFunc("GET /api/v1/rute", handlers.GetRute(db))
 	mux.HandleFunc("GET /api/v1/rute/matrix", handlers.GetWalkMatrix(db))
+
+	// ServeMux answers unknown paths/methods with plain text; keep the JSON
+	// error contract by registering method-less fallbacks. Method-specific
+	// patterns above still win.
+	mux.HandleFunc("/", jsonError(http.StatusNotFound))
+	for path, allow := range map[string]string{
+		"/health":                         "GET",
+		"/api/v1/poi":                     "GET",
+		"/api/v1/poi/{identifier}":        "GET",
+		"/api/v1/poi/{identifier}/narasi": "GET",
+		"/api/v1/poi/{identifier}/like":   "PUT, DELETE",
+		"/api/v1/kategori":                "GET",
+		"/api/v1/rute":                    "GET",
+		"/api/v1/rute/matrix":             "GET",
+	} {
+		mux.HandleFunc(path, methodNotAllowed(allow))
+	}
 	return middleware.Wrap(mux)
+}
+
+func jsonError(code int) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(code)
+		_ = json.NewEncoder(w).Encode(map[string]string{"message": http.StatusText(code)})
+	}
+}
+
+func methodNotAllowed(allow string) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Allow", allow)
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		_ = json.NewEncoder(w).Encode(map[string]string{"message": "metode tidak diizinkan"})
+	}
 }

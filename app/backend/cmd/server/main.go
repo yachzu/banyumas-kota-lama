@@ -30,6 +30,8 @@ func main() {
 		Addr:              ":" + port,
 		Handler:           server.NewLazy(open),
 		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	go func() {
