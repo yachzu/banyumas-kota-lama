@@ -5,7 +5,7 @@
 | Tanggal audit | 2026-12-04 |
 | Snapshot kode | `166edab` (branch `development`) |
 | Cakupan | Docs, backend Go, frontend React, migration/seed, aset, dan uji runtime terarah |
-| Status | P0 (H1–H5) diremediasi di branch `audit-fix`; H6–H8 dan Medium/Low menjadi backlog |
+| Status | P0 (H1–H5) diremediasi di branch `audit-fix-p0`; H6–H8 dan Medium/Low menjadi backlog |
 | Metode | Review statis + uji runtime terarah; bukan load test, uji perangkat nyata, atau audit CVE dependency |
 | Dokumen terkait | `docs/PRD.md`, `docs/TTD.md`, `docs/openapi.yaml`, `docs/db-schema.sql`, `AGENTS.md` |
 
@@ -52,7 +52,7 @@ Uji HTTP langsung terhadap server lokal sebelum perbaikan rute:
 
 `/poi/:identifier` adalah route biasa tanpa guard onboarding. `OnboardingPage` selalu `navigate('/home')` dan tidak menyimpan target. Akibatnya scan QR pertama kali langsung membuka detail tanpa onboarding, sedangkan masuk lewat `/` lalu onboarding menghilangkan POI yang dipindai.
 
-**Perbaikan:** `OnboardingGate` menyimpan `pathname + search` di router state; onboarding memvalidasi target dan kembali ke sana; tombol **Aktifkan lokasi** menjadi consent GPS eksplisit; `GeoProvider` tidak memulai `watchPosition` untuk first-time visitor sebelum diminta. Test: `OnboardingGate.test.tsx`, `OnboardingPage.test.tsx`, `useGeolocation.test.tsx`.
+**Perbaikan:** `OnboardingGate` menyimpan `pathname + search` di router state; onboarding memvalidasi target dan kembali ke sana; tombol **Aktifkan lokasi** menjadi consent GPS eksplisit; `Mulai jelajah` juga memanggil `request()` agar alur QR langsung memulai watch; `GeoProvider` tidak memulai `watchPosition` untuk first-time visitor sebelum diminta. Test: `OnboardingGate.test.tsx`, `OnboardingPage.test.tsx`, `useGeolocation.test.tsx`.
 
 **Sisa:** alur `navigate(-1)` dari deep link masih bisa keluar aplikasi (L6).
 
@@ -210,11 +210,24 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 Verifikasi setelah remediasi:
 
 - `go test -race ./...` hijau (dengan DB lokal).
-- `npm test` 161 test / 24 file hijau.
+- `npm test` 162 test / 25 file hijau.
 - `npm run lint` bersih.
 - `npm run build` sukses; PWA generate 24 entri precache.
 
-## 9. Backlog yang Disarankan
+## 9. Tindak Lanjut Review Pasca-P0
+
+Review fresh-context setelah merge P0 menemukan dua masalah High pada hasil awal; keduanya sudah diperbaiki.
+
+| ID | Temuan | Perbaikan | Status |
+|---|---|---|---|
+| R1 | `NewLazy` menahan mutex saat `open()` + `Ping()`, sehingga saat DB down semua request (termasuk `/health`) mengantre dan retry terjadi per request. | Open tidak lagi di bawah lock; request lain langsung mendapat fallback; `PingContext` dibatasi 5 detik; test request kedua + `/health` saat open. | Selesai (`e523c9a`) |
+| R2 | Melewati tombol lokasi membuat `requested=false` permanen; Map berhenti di "mencari lokasi" dan tombol locate tidak bekerja. | `Mulai jelajah` memanggil `request()`; provider mengekspos `requested`; tombol locate meminta izin bila belum diminta; test Map diperbarui. | Selesai (`77adcd3`) |
+| R3 | `localStorage` diblokir membuat gate onboarding memantul terus. | Fallback in-memory + test. | Selesai (`77adcd3`) |
+| R4 | `docs/db-schema.sql` melewatkan `0003`; spec sinkronisasi masih menyebut `0001`–`0003`. | Referensi migrasi dilengkapi. | Selesai (`8811e51`) |
+
+**Sisa:** `/health` masih liveness-only; belum mengecek `db.Ping`. Ini tetap backlog.
+
+## 10. Backlog yang Disarankan
 
 **P1 — hardening peluncuran:**
 
@@ -228,7 +241,7 @@ Verifikasi setelah remediasi:
 
 M1, M2, M6, M7, M8, M12, M13, dan L1–L9.
 
-## 10. Batasan Audit
+## 11. Batasan Audit
 
 - Ini review statis + uji runtime terarah, bukan load test, uji perangkat GPS/kamera nyata, atau audit CVE dependency.
 - Perilaku `NULL` sebelum perbaikan disimpulkan dari skema dan kode; tidak ada penyisipan baris NULL saat audit read-only.
