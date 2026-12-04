@@ -361,6 +361,7 @@ export function MapPage() {
   const locate = () => {
     if (!hasGeo) {
       if (geo.error) setModal('focused')
+      else if (!geo.requested) geo.request()
       return
     }
     map.current?.flyTo([geo.lat as number, geo.lng as number], 17)

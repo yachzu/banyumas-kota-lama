@@ -11,7 +11,11 @@ type GeoState = {
   error?: string
 }
 
-type GeoContextValue = GeoState & { request: () => void; retry: () => void }
+type GeoContextValue = GeoState & {
+  request: () => void
+  requested: boolean
+  retry: () => void
+}
 
 const GeoContext = createContext<GeoContextValue | undefined>(undefined)
 
@@ -47,7 +51,7 @@ export function GeoProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   return (
-    <GeoContext.Provider value={{ ...state, request, retry: request }}>
+    <GeoContext.Provider value={{ ...state, request, requested, retry: request }}>
       {children}
     </GeoContext.Provider>
   )

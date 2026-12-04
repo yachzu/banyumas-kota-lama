@@ -23,6 +23,7 @@ export function OnboardingPage() {
 
   const start = () => {
     markOnboarded()
+    request()
     navigate(target, { replace: true })
   }
 

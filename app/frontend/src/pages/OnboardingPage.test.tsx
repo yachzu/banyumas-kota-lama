@@ -54,6 +54,7 @@ describe('OnboardingPage', () => {
   it('returns to the scanned POI after onboarding', () => {
     renderPage({ pathname: '/onboarding', state: { from: '/poi/kota-lama-banyumas' } })
     fireEvent.click(screen.getByRole('button', { name: 'Mulai jelajah' }))
+    expect(request).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('path')).toHaveTextContent('/poi/kota-lama-banyumas')
     expect(localStorage.getItem('onboarded')).toBe('true')
   })
