@@ -2,6 +2,7 @@ package matrix
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -30,7 +31,7 @@ func TestFromORSParsesFirstRow(t *testing.T) {
 			t.Errorf("authorization = %q", r.Header.Get("Authorization"))
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"distances":[[120.5]],"durations":[[96]]}`))
+		_, _ = w.Write([]byte(`{"distances":[[0,120.5],[120.5,0]],"durations":[[0,96],[96,0]]}`))
 	}))
 	defer server.Close()
 
@@ -56,9 +57,57 @@ func TestFromORSParsesFirstRow(t *testing.T) {
 	}
 }
 
+func TestFromORSParsesPairwiseMatrix(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Locations    [][]float64 `json:"locations"`
+			Sources      []int       `json:"sources"`
+			Destinations []int       `json:"destinations"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		if len(body.Locations) != 3 || len(body.Sources) != 3 || len(body.Destinations) != 3 {
+			t.Errorf("request harus meminta matrix penuh: locations=%d sources=%d destinations=%d",
+				len(body.Locations), len(body.Sources), len(body.Destinations))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+			"distances":[[0,120.5,300.25],[120.5,0,180.75],[300.25,180.75,0]],
+			"durations":[[0,96,240],[96,0,144],[240,144,0]]
+		}`))
+	}))
+	defer server.Close()
+
+	oldURL, oldKey := orsMatrixURL, os.Getenv("ORS_API_KEY")
+	orsMatrixURL = server.URL
+	_ = os.Setenv("ORS_API_KEY", "test-key")
+	defer func() {
+		orsMatrixURL = oldURL
+		_ = os.Setenv("ORS_API_KEY", oldKey)
+	}()
+
+	got, err := fromORS(context.Background(), &route.Origin{Latitude: -7.5, Longitude: 109.2}, []models.POI{
+		{Identifier: "a", Latitude: -7.51, Longitude: 109.21},
+		{Identifier: "b", Latitude: -7.52, Longitude: 109.22},
+	})
+	if err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if len(got.POIs) != 2 || got.POIs[0].DistanceM != 120.5 || got.POIs[1].DistanceM != 300.25 {
+		t.Fatalf("pois = %+v", got.POIs)
+	}
+	if len(got.Matrix.Identifiers) != 2 || got.Matrix.Identifiers[0] != "a" || got.Matrix.Identifiers[1] != "b" {
+		t.Fatalf("identifiers = %v", got.Matrix.Identifiers)
+	}
+	if got.Matrix.DistancesM[0][1] != 180.75 || got.Matrix.DurationsS[1][0] != 144 {
+		t.Fatalf("matrix = %+v", got.Matrix)
+	}
+}
+
 func TestFromORSRejectsNullCell(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"distances":[[null]],"durations":[[96]]}`))
+		_, _ = w.Write([]byte(`{"distances":[[0,120.5],[120.5,null]],"durations":[[0,96],[96,0]]}`))
 	}))
 	defer server.Close()
 
@@ -79,10 +128,12 @@ func TestFromORSRejectsNullCell(t *testing.T) {
 }
 
 func TestFallbackUsesStraightLineAndWalkingSpeed(t *testing.T) {
-	got := fallback(&route.Origin{Latitude: 0, Longitude: 0}, []models.POI{
+	pois := []models.POI{
 		{Identifier: "a", Latitude: 0, Longitude: 0.01},
-	})
-	if got.Source != "straight" || len(got.POIs) != 1 {
+		{Identifier: "b", Latitude: 0, Longitude: 0.02},
+	}
+	got := fallback(&route.Origin{Latitude: 0, Longitude: 0}, pois)
+	if got.Source != "straight" || len(got.POIs) != 2 {
 		t.Fatalf("result = %+v", got)
 	}
 	if got.POIs[0].DistanceM < 1000 || got.POIs[0].DistanceM > 1200 {
@@ -90,5 +141,14 @@ func TestFallbackUsesStraightLineAndWalkingSpeed(t *testing.T) {
 	}
 	if got.POIs[0].DurationS != got.POIs[0].DistanceM/route.WalkingSpeed {
 		t.Fatalf("duration = %v", got.POIs[0].DurationS)
+	}
+	if len(got.Matrix.Identifiers) != 2 || got.Matrix.Identifiers[0] != "a" || got.Matrix.Identifiers[1] != "b" {
+		t.Fatalf("identifiers = %v", got.Matrix.Identifiers)
+	}
+	if got.Matrix.DistancesM[0][1] < 1000 || got.Matrix.DistancesM[0][1] > 1200 {
+		t.Fatalf("pairwise distance = %v", got.Matrix.DistancesM[0][1])
+	}
+	if got.Matrix.DurationsS[0][1] != got.Matrix.DistancesM[0][1]/route.WalkingSpeed {
+		t.Fatalf("pairwise duration = %v", got.Matrix.DurationsS[0][1])
 	}
 }

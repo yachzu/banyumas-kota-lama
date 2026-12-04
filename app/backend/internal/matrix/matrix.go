@@ -20,7 +20,7 @@ import (
 	"github.com/xos/banyumas-kota-tua/internal/route"
 )
 
-const cacheTTL = time.Hour
+const cacheTTL = 24 * time.Hour
 
 // orsMatrixURL is a variable so tests can point it at an httptest server.
 var orsMatrixURL = "https://api.heigit.org/openrouteservice/v2/matrix/foot-walking"
@@ -32,9 +32,19 @@ type Entry struct {
 	DurationS  float64 `json:"duration_s"`
 }
 
-// Result is the compact one-row matrix returned to the frontend.
+// Matrix is the pairwise walking matrix between POIs. Row is the source,
+// column the destination; the origin is not included because its row is
+// already represented by Result.POIs.
+type Matrix struct {
+	Identifiers []string    `json:"identifiers"`
+	DistancesM  [][]float64 `json:"distance_m"`
+	DurationsS  [][]float64 `json:"duration_s"`
+}
+
+// Result is the compact origin row plus the pairwise POI matrix.
 type Result struct {
 	POIs   []Entry `json:"pois"`
+	Matrix Matrix  `json:"matrix"`
 	Source string  `json:"source"`
 }
 
@@ -56,7 +66,11 @@ func Build(ctx context.Context, db *sql.DB, origin *route.Origin) (Result, error
 		return Result{}, err
 	}
 	if len(pois) == 0 {
-		return Result{POIs: []Entry{}, Source: "ors"}, nil
+		return Result{
+			POIs:   []Entry{},
+			Matrix: Matrix{Identifiers: []string{}, DistancesM: [][]float64{}, DurationsS: [][]float64{}},
+			Source: "ors",
+		}, nil
 	}
 
 	ids := make([]string, len(pois))
@@ -97,16 +111,16 @@ func fromORS(ctx context.Context, origin *route.Origin, pois []models.POI) (Resu
 
 	locations := make([][]float64, 0, len(pois)+1)
 	locations = append(locations, []float64{origin.Longitude, origin.Latitude})
-	destinations := make([]int, 0, len(pois))
+	indexes := make([]int, len(pois)+1)
 	for i, poi := range pois {
 		locations = append(locations, []float64{poi.Longitude, poi.Latitude})
-		destinations = append(destinations, i+1)
+		indexes[i+1] = i + 1
 	}
 
 	body, err := json.Marshal(map[string]any{
 		"locations":    locations,
-		"sources":      []int{0},
-		"destinations": destinations,
+		"sources":      indexes,
+		"destinations": indexes,
 		"metrics":      []string{"distance", "duration"},
 		"units":        "m",
 	})
@@ -137,34 +151,88 @@ func fromORS(ctx context.Context, origin *route.Origin, pois []models.POI) (Resu
 	if err := json.NewDecoder(res.Body).Decode(&parsed); err != nil {
 		return Result{}, err
 	}
-	if len(parsed.Distances) == 0 || len(parsed.Distances[0]) < len(pois) ||
-		len(parsed.Durations) == 0 || len(parsed.Durations[0]) < len(pois) {
-		return Result{}, fmt.Errorf("matriks ORS tidak lengkap")
-	}
 
-	out := make([]Entry, len(pois))
+	size := len(pois)
+	ids := make([]string, size)
+	out := make([]Entry, size)
+	distances := make([][]float64, size)
+	durations := make([][]float64, size)
 	for i, poi := range pois {
-		distance := parsed.Distances[0][i]
-		duration := parsed.Durations[0][i]
-		if distance == nil || duration == nil ||
-			math.IsNaN(*distance) || math.IsNaN(*duration) ||
-			*distance < 0 || *duration < 0 {
-			return Result{}, fmt.Errorf("matriks ORS tidak lengkap")
+		ids[i] = poi.Identifier
+		distance, err := matrixValue(parsed.Distances, 0, i+1)
+		if err != nil {
+			return Result{}, err
 		}
-		out[i] = Entry{Identifier: poi.Identifier, DistanceM: *distance, DurationS: *duration}
+		duration, err := matrixValue(parsed.Durations, 0, i+1)
+		if err != nil {
+			return Result{}, err
+		}
+		out[i] = Entry{Identifier: poi.Identifier, DistanceM: distance, DurationS: duration}
+
+		distances[i] = make([]float64, size)
+		durations[i] = make([]float64, size)
+		for j := range pois {
+			distances[i][j], err = matrixValue(parsed.Distances, i+1, j+1)
+			if err != nil {
+				return Result{}, err
+			}
+			durations[i][j], err = matrixValue(parsed.Durations, i+1, j+1)
+			if err != nil {
+				return Result{}, err
+			}
+		}
 	}
-	return Result{POIs: out, Source: "ors"}, nil
+	return Result{
+		POIs: out,
+		Matrix: Matrix{
+			Identifiers: ids,
+			DistancesM:  distances,
+			DurationsS:  durations,
+		},
+		Source: "ors",
+	}, nil
+}
+
+func matrixValue(rows [][]*float64, row, col int) (float64, error) {
+	if row >= len(rows) || col >= len(rows[row]) {
+		return 0, fmt.Errorf("matriks ORS tidak lengkap")
+	}
+	value := rows[row][col]
+	if value == nil || math.IsNaN(*value) || math.IsInf(*value, 0) || *value < 0 {
+		return 0, fmt.Errorf("matriks ORS tidak lengkap")
+	}
+	return *value, nil
 }
 
 func fallback(origin *route.Origin, pois []models.POI) Result {
 	out := make([]Entry, len(pois))
+	ids := make([]string, len(pois))
+	distances := make([][]float64, len(pois))
+	durations := make([][]float64, len(pois))
 	for i, poi := range pois {
+		ids[i] = poi.Identifier
 		distance := route.Haversine(origin.Latitude, origin.Longitude, poi.Latitude, poi.Longitude)
 		out[i] = Entry{
 			Identifier: poi.Identifier,
 			DistanceM:  distance,
 			DurationS:  distance / route.WalkingSpeed,
 		}
+
+		distances[i] = make([]float64, len(pois))
+		durations[i] = make([]float64, len(pois))
+		for j, other := range pois {
+			leg := route.Haversine(poi.Latitude, poi.Longitude, other.Latitude, other.Longitude)
+			distances[i][j] = leg
+			durations[i][j] = leg / route.WalkingSpeed
+		}
 	}
-	return Result{POIs: out, Source: "straight"}
+	return Result{
+		POIs: out,
+		Matrix: Matrix{
+			Identifiers: ids,
+			DistancesM:  distances,
+			DurationsS:  durations,
+		},
+		Source: "straight",
+	}
 }
