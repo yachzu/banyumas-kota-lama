@@ -71,7 +71,7 @@
 | Internationalization | i18n custom ringan (JSON + helper `t()`) | Mendukung 4 bahasa: id, en, cn, jp |
 | Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang/gelap, tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
 
-> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`. Endpoint matrix memakai host yang sama dengan path `.../v2/matrix/foot-walking`; response memuat `pois` (origin→POI) dan `matrix` (POI→POI). Hasil ORS di-cache 24 jam (rute juga 24 jam), sedangkan fallback haversine tidak di-cache agar ORS dicoba lagi pada permintaan berikutnya. Kunci cache membulatkan `origin` ke 3 desimal (~100 m) dan frontend memakai pembulatan yang sama, sehingga getaran GPS tidak memicu request ORS baru.
+> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`. Endpoint matrix memakai host yang sama dengan path `.../v2/matrix/foot-walking`; response memuat `pois` (origin→POI) dan `matrix` (POI→POI). Hasil ORS di-cache 24 jam (rute juga) dan hanya hasil ORS yang di-cache; fallback OSRM/garis lurus pada rute serta fallback matrix tidak di-cache agar permintaan berikutnya mencoba ORS lagi. Cache per proses dibatasi 1024 entri. Kunci cache membulatkan `origin` ke 3 desimal (~100 m) dan frontend memakai pembulatan yang sama, sehingga getaran GPS tidak memicu request ORS baru.
 
 ## 3. Skema Data (Database)
 
@@ -125,7 +125,7 @@ poi_like
 | API-002 | GET | `/api/v1/poi/:identifier` | Detail satu POI berdasarkan slug/identifier (dipakai dari QR) |
 | API-003 | GET | `/api/v1/poi/:identifier/narasi?lang=id\|en\|cn\|jp` | Narasi + audio_url sesuai bahasa. Fallback: bahasa diminta → `en` → `id`; `lang` default `id`; 404 hanya jika POI tidak ada |
 | API-004 | GET | `/api/v1/kategori` | Daftar kategori |
-| API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...&origin=<lat>,<lng>` | Geometry rute walking. `poi` 2–10 identifier tanpa duplikat; bila `origin` (posisi pengguna, opsional) dikirim, 1–10 identifier sudah cukup dan rute dimulai dari `origin`. Rantai: ORS `foot-walking` (8 s) → OSRM public demo (5 s, durasi dihitung ulang 4,5 km/jam) → garis lurus. `data.source` = `ors`/`osrm`/`straight`, `data.fallback` = `true` kecuali `ors`; `data.stop_distances_m` berisi jarak kumulatif dari awal rute ke tiap POI (dihitung dari geometri yang sama); cache TTL 24 jam dengan kunci `origin` dibulatkan 3 desimal (~100 m) agar getaran GPS tidak membuat entri baru |
+| API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...&origin=<lat>,<lng>` | Geometry rute walking. `poi` 2–10 identifier tanpa duplikat; bila `origin` (posisi pengguna, opsional) dikirim, 1–10 identifier sudah cukup dan rute dimulai dari `origin`. Rantai: ORS `foot-walking` (8 s) → OSRM public demo (5 s, durasi dihitung ulang 4,5 km/jam) → garis lurus. `data.source` = `ors`/`osrm`/`straight`, `data.fallback` = `true` kecuali `ors`; `data.stop_distances_m` berisi jarak kumulatif dari awal rute ke tiap POI (dihitung dari geometri yang sama); cache TTL 24 jam **hanya untuk `source: "ors"`** dengan kunci `origin` dibulatkan 3 desimal (~100 m); hasil OSRM/garis lurus tidak di-cache |
 | API-006 | PUT | `/api/v1/poi/:identifier/like` | Menyukai POI. Wajib header `X-Visitor-Id` (UUID anonim). Idempoten. Respons `{data:{liked, like_count}, meta}` |
 | API-007 | DELETE | `/api/v1/poi/:identifier/like` | Membatalkan like. Header `X-Visitor-Id` wajib. Respons sama dengan API-006 |
 | API-008 | GET | `/api/v1/rute/matrix?origin=<lat>,<lng>` | Jarak/waktu jalan kaki dari `origin` ke **setiap** POI (`pois`) sekaligus matrix antar-POI (`matrix.distance_m`/`matrix.duration_s`, N×N) dalam satu request ORS Matrix. `origin` wajib dan tervalidasi. Response `{data:{pois:[{identifier,distance_m,duration_s}],matrix:{identifiers,distance_m,duration_s},source},meta}`; `source` = `ors`/`straight`. Bila ORS gagal, backend memakai haversine 4,5 km/jam untuk seluruh matriks. Cache TTL 24 jam untuk hasil ORS dengan kunci `origin` 3 desimal (~100 m, sama dengan API-005); fallback tidak di-cache. Kuota ORS Standard: Directions 2.000/hari, Matrix 500/hari |
@@ -152,14 +152,15 @@ poi_like
 
 > **Catatan tegas:** Tidak ada endpoint `POST/PUT/DELETE` publik maupun admin pada MVP ini (FR-API-005), **kecuali API-006/007 (CR-001)**. Endpoint rute bersifat read-only (FR-API-007); backend hanya mengambil geometry, tidak menentukan urutan POI. Tidak ada endpoint pencarian POI terdekat (FR-API-008) — nearest neighbor dihitung client-side. Perubahan data konten dilakukan langsung di database oleh developer. Tidak ada header Authorization di MVP ini.
 
-> **Rate limit:** 60 request/menit per kunci, dapat diubah lewat env
-> `RATE_LIMIT_PER_MIN`. Kunci bucket adalah `X-Visitor-Id` bila formatnya valid
-> (dikirim frontend pada semua request), fallback ke alamat IP. Tujuannya agar
-> beberapa perangkat di balik tunnel/proxy tidak berbagi satu bucket; lihat
-> `docs/specs/2026-12-03-api-efficiency-design.md`. Karena `X-Visitor-Id`
-> dibuat klien, limit ini bukan anti-abuse: klien yang sengaja merotasi id tetap
-> bisa memakai kuota ORS. Diterima untuk MVP; penguatan butuh identitas
-> terverifikasi atau limit tambahan di edge.
+> **Rate limit:** 60 request/menit per visitor (`X-Visitor-Id` valid), dan
+> 600 request/menit per alamat IP (10×) saat visitor valid; tanpa visitor valid
+> hanya bucket IP 60/menit. Dapat diubah lewat env `RATE_LIMIT_PER_MIN`.
+> Tujuannya agar beberapa perangkat di balik tunnel/proxy tidak berbagi satu
+> bucket, tetapi rotasi visitor id dari satu IP tetap dibatasi. Map bucket
+> dibatasi 4096 entri (sweep kedaluwarsa pada 1024). Karena `X-Visitor-Id`
+> dibuat klien, limit ini bukan anti-abuse penuh: klien yang merotasi id dari
+> banyak IP tetap bisa memakai kuota ORS. Diterima untuk MVP; penguatan butuh
+> identitas terverifikasi atau limit tambahan di edge.
 
 > **Risiko yang diterima (CR-001):** identitas like bersifat anonim (`X-Visitor-Id` dari perangkat), jadi pengguna dapat membuat visitor baru untuk menaikkan `like_count`, atau memakai id seed yang diketahui untuk menurunkannya. Rate limit per `X-Visitor-Id` hanya membatasi satu identitas dan **bukan anti-manipulasi**: klien dapat merotasi id untuk menambah like atau memakai kuota ORS. Ini diterima untuk MVP karena tidak ada akun dan tidak ada analytics; proteksi berbasis akun/tanda tangan visitor perlu Change Request tersendiri bila peringkat popularitas harus anti-manipulasi.
 

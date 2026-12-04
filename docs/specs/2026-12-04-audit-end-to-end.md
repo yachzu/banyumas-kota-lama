@@ -5,14 +5,14 @@
 | Tanggal audit | 2026-12-04 |
 | Snapshot kode | `166edab` (branch `development`) |
 | Cakupan | Docs, backend Go, frontend React, migration/seed, aset, dan uji runtime terarah |
-| Status | P0 (H1–H5) diremediasi di branch `audit-fix-p0`; H6 diremediasi di `audit-fix-p1` (CR-003); H7–H8 dan Medium/Low menjadi backlog |
+| Status | P0 (H1–H5) diremediasi di `audit-fix-p0`; H6 diremediasi di `audit-fix-p1` (CR-003); H7–H8 diremediasi di `audit-fix-p1`; Medium/Low menjadi backlog |
 | Metode | Review statis + uji runtime terarah; bukan load test, uji perangkat nyata, atau audit CVE dependency |
 | Dokumen terkait | `docs/PRD.md`, `docs/TTD.md`, `docs/openapi.yaml`, `docs/db-schema.sql`, `AGENTS.md` |
 
 ## 1. Ringkasan Eksekutif
 
 - Tidak ada temuan **Critical** seperti RCE, SQL injection, kebocoran secret, atau kehilangan data. Query SQL sudah parameterized dan `ORS_API_KEY` tetap di server.
-- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. Lima High pertama (H1–H5) sudah diperbaiki di branch `audit-fix-p0`; H6 sudah diperbaiki di `audit-fix-p1` lewat CR-003; H7–H8 adalah hardening operasional yang belum dikerjakan.
+- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. Lima High pertama (H1–H5) sudah diperbaiki di `audit-fix-p0`; H6, H7, dan H8 sudah diperbaiki di `audit-fix-p1`.
 - Temuan paling berdampak sebelum perbaikan: **FR-QR-002 (Must Have) tidak terpenuhi**, endpoint rute bisa **500 atau diam-diam membuang POI**, dan skema database mengizinkan `NULL` yang tidak ditangani kode.
 - Dokumen dan kode cukup dekat. Drift utama ada pada **galeri detail**, **ikon PWA**, **error contract OpenAPI**, dan **cakupan test**.
 - Test suite saat snapshot hijau: `go test -count=1 ./...`, `npm test` (153 test), `npm run lint`.
@@ -113,17 +113,17 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 
 ### H7 — Fallback garis lurus ikut di-cache 24 jam
 
-**Status: Terbuka (P1).**
+**Status: Diremediasi (P1).**
 
 **Lokasi:** `app/backend/internal/route/route.go`, pembanding `app/backend/internal/matrix/matrix.go`.
 
 `route.Build` menyimpan hasil apa pun ke cache 24 jam, termasuk `source: "straight"` setelah ORS dan OSRM gagal. Matrix justru tidak menyimpan fallback. Satu kegagalan ganda sementara membuat kombinasi origin/POI memakai garis lurus selama sehari.
 
-**Perbaikan yang disarankan:** cache hanya `source == "ors"`; opsional TTL pendek untuk OSRM; jangan cache `straight`; tambah test cache.
+**Perbaikan:** `storeRoute` hanya menulis cache bila `source == "ors"`; hasil OSRM dan garis lurus dicoba ulang pada request berikutnya. Test `TestStoreRouteCachesOnlyORS`.
 
 ### H8 — Cache rute/matrix dan bucket rate limit tidak dibatasi
 
-**Status: Terbuka (P1).**
+**Status: Diremediasi (P1).**
 
 **Lokasi:** `app/backend/internal/route/route.go`, `app/backend/internal/matrix/matrix.go`, `app/backend/internal/middleware/middleware.go`.
 
@@ -131,7 +131,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 - `buckets` rate limiter hanya di-sweep saat `len >= 1024`, dan sweep O(n) untuk setiap kunci baru di atas ambang.
 - Kunci bucket memakai `X-Visitor-Id` buatan klien; penyerang bisa merotasi ID dan tidak pernah kena limit 60/menit.
 
-**Perbaikan yang disarankan:** cache LRU berbatas + sweeper periodik; batasi ukuran map bucket dan sweep berbasis waktu; rate limit gabungan IP + visitor; pertimbangkan edge rate limit.
+**Perbaikan:** kedua cache dibatasi 1024 entri; saat penuh, entri kedaluwarsa disapu lalu satu entri arbitrer dibuang. Rate limiter memakai bucket IP (600/menit) + visitor (60/menit) bila id valid, atau IP saja (60/menit) tanpa id; map bucket dibatasi 4096 entri dengan sweep pada 1024. Test `TestRouteCacheStaysBounded`, `TestMatrixCacheStaysBounded`, `TestRateLimitCapsVisitorRotationPerIP`, `TestRateLimitBoundsBucketMap`. Sisa: rate limit edge/WAF saat deploy untuk serangan multi-IP.
 
 ## 4. Temuan Medium
 
@@ -175,7 +175,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 | `docs/PRD.md` + `docs/roadmap.md` | Onboarding mencakup izin GPS | **Sesuai** (`887a8f0`), consent berupa tombol eksplisit |
 | `docs/openapi.yaml` | Rute mengembalikan 404 bila POI tidak ditemukan | **Sesuai** (`54f036b`); 429/405 masih belum didokumentasikan |
 | `docs/konten-swap.md` | Swap galeri tanpa perubahan kode | **Masih drift**: detail belum merender `galeri_urls` |
-| `docs/TTD.md` | Cache rute 24 jam; matrix fallback tidak di-cache | **Masih drift**: rute ikut meng-cache `straight` (H7) |
+| `docs/TTD.md` | Cache rute 24 jam; fallback rute/matrix tidak di-cache | **Sesuai**: hanya `source == "ors"` yang di-cache (H7); cache berbatas 1024 entri |
 | `docs/TTD.md` TEST-001 | Functional testing seluruh 8 path/9 operasi dan fitur frontend | **Masih drift**: tidak ada E2E/CI; test DB skip tanpa Postgres |
 
 ## 7. Yang Sudah Baik & Risiko yang Diterima
@@ -232,8 +232,8 @@ Review fresh-context setelah merge P0 menemukan dua masalah High pada hasil awal
 **P1 — hardening peluncuran:**
 
 1. H6 — selesai (matrix N×N, TTL 24 jam, Home tanpa `/rute`); sisa monitor kuota ORS dan limit edge/IP saat deploy.
-2. H7 — jangan cache fallback `straight`.
-3. H8 — cache LRU berbatas, sweep bucket berbasis waktu, rate limit edge/IP.
+2. H7 — selesai: cache rute hanya `source == "ors"`.
+3. H8 — selesai: cache rute/matrix berbatas 1024, bucket rate limit berbatas 4096, limit IP + visitor; sisa edge rate limit saat deploy.
 4. M3/M4 — ikon PWA dan galeri detail, karena dokumen mengklaim selesai.
 5. M9/M10/M11 — logging, CI dengan Postgres, lengkapi OpenAPI (429/405).
 
@@ -246,4 +246,4 @@ M1, M2, M6, M7, M8, M12, M13, dan L1–L9.
 - Ini review statis + uji runtime terarah, bukan load test, uji perangkat GPS/kamera nyata, atau audit CVE dependency.
 - Perilaku `NULL` sebelum perbaikan disimpulkan dari skema dan kode; tidak ada penyisipan baris NULL saat audit read-only.
 - Test DB di-skip bila Postgres lokal tidak tersedia; hasil `go test` hijau di CI tanpa DB tidak membuktikan seluruh query repository.
-- Temuan H7–H8 dan Medium/Low belum diperbaiki pada branch ini.
+- Temuan Medium/Low belum diperbaiki pada branch ini.
