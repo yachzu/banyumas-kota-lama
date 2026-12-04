@@ -210,7 +210,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 Verifikasi setelah remediasi:
 
 - `go test -race ./...` hijau (dengan DB lokal).
-- `npm test` 160 test / 24 file hijau.
+- `npm test` 161 test / 24 file hijau.
 - `npm run lint` bersih.
 - `npm run build` sukses; PWA generate 24 entri precache.
 
