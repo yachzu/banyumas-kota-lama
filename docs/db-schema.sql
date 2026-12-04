@@ -11,7 +11,8 @@
 --
 -- Catatan: DDL ini adalah pendamping dokumentasi. SUMBER KEBENARAN skema
 -- adalah `app/backend/migrations/0001_initial_schema.sql`, `0002_seed_poi.sql`,
--- dan `0004_required_columns.sql` (dijalankan lewat `go run ./cmd/migrate up`).
+-- `0003_poi_like.sql`, dan `0004_required_columns.sql`
+-- (dijalankan lewat `go run ./cmd/migrate up`).
 -- Seed contoh di bawah hanya ilustrasi — data aktual: 12 POI, 48 narasi.
 -- ============================================================
 
