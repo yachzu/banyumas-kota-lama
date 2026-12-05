@@ -88,9 +88,11 @@ export function MapDrawer({
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
-    dialog.current?.focus()
+    // preventScroll: the sheet starts translated below; without it the browser
+    // scrolls the overflow-hidden map area to reveal the focused dialog.
+    dialog.current?.focus({ preventScroll: true })
     return () => {
-      if (previous?.isConnected) previous.focus()
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
     }
   }, [])
 

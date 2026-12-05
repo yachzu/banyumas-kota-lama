@@ -427,6 +427,16 @@ describe('MapPage drawer aksesibilitas', () => {
     )
   })
 
+  it('memfokuskan dialog tanpa men-scroll area peta', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    try {
+      renderPage('/map?state=drawer')
+      await waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: true }))
+    } finally {
+      focus.mockRestore()
+    }
+  })
+
   it('mengembalikan fokus ke pemicu saat drawer ditutup', async () => {
     renderPage()
     const nav = screen.getByRole('link', { name: 'Beranda' })
