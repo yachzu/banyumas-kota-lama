@@ -5,14 +5,14 @@
 | Tanggal audit | 2026-12-04 |
 | Snapshot kode | `166edab` (branch `development`) |
 | Cakupan | Docs, backend Go, frontend React, migration/seed, aset, dan uji runtime terarah |
-| Status | P0 (H1–H5) di `audit-fix-p0`; H6–H8 + seluruh Medium diremediasi di `audit-fix-p1`; Low menjadi backlog |
+| Status | Seluruh High, Medium, review R1–R4, dan Low L1–L9 selesai (L2/L5 diterima); merge ke `development` = `0833277` |
 | Metode | Review statis + uji runtime terarah; bukan load test, uji perangkat nyata, atau audit CVE dependency |
 | Dokumen terkait | `docs/PRD.md`, `docs/TTD.md`, `docs/openapi.yaml`, `docs/db-schema.sql`, `AGENTS.md` |
 
 ## 1. Ringkasan Eksekutif
 
 - Tidak ada temuan **Critical** seperti RCE, SQL injection, kebocoran secret, atau kehilangan data. Query SQL sudah parameterized dan `ORS_API_KEY` tetap di server.
-- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. H1–H3 dan H5–H8 serta seluruh Medium (M1–M13; M5 lebih awal) sudah diremediasi; H4 sebagian (health masih liveness-only). Low menjadi backlog.
+- Audit menemukan **8 High**, **13 Medium**, dan **9 Low**. H1–H3 dan H5–H8, seluruh Medium (M1–M13), serta Low L1, L3, L4, L6–L9 sudah diremediasi; H4 sebagian (health masih liveness-only); L2 dan L5 diterima dengan alasan tertulis.
 - Temuan paling berdampak sebelum perbaikan: **FR-QR-002 (Must Have) tidak terpenuhi**, endpoint rute bisa **500 atau diam-diam membuang POI**, dan skema database mengizinkan `NULL` yang tidak ditangani kode.
 - Dokumen dan kode cukup dekat. Drift utama ada pada **galeri detail**, **ikon PWA**, **error contract OpenAPI**, dan **cakupan test**.
 - Test suite saat snapshot hijau: `go test -count=1 ./...`, `npm test` (153 test), `npm run lint`.

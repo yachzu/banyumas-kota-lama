@@ -57,7 +57,7 @@
 | Deployment production (Cloudflare + Vercel) | ⏳ Menunggu kredensial & konfigurasi deploy |
 | E2E/Playwright | ⏳ Tidak ada di scope saat ini |
 
-Test saat ini: `go test ./...` (backend), `npm test` (202 test / 29 file), `npm run lint`, `npm run build` (frontend) — hijau di `audit`, menunggu merge ke `development`.
+Test saat ini: `go test ./...` (backend), `npm test` (202 test / 29 file), `npm run lint`, `npm run build` (frontend) — hijau di `development`.
 
 ---
 
