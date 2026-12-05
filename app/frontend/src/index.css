@@ -23,6 +23,7 @@ html {
   background: var(--surface);
   color: var(--text);
   overscroll-behavior-y: none;
+  overflow-x: hidden;
 }
 
 .scrollbar-none {
@@ -41,6 +42,7 @@ h1, h2, h3 {
 body {
   margin: 0;
   overscroll-behavior-y: none;
+  overflow-x: hidden;
 }
 
 @keyframes hero-fade-up {

@@ -45,8 +45,9 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
    (tanpa border bawah, mengikuti frame).
 2. **Carousel** — maksimal 5 gambar dari `galeri_urls` (fallback `placehold.co` bila
    kosong), dot = jumlah gambar, autoplay 5 detik dengan `scrollTo` halus, swipe manual
-   tetap jalan dan me-reset timer. Scrollbar track disembunyikan (`scrollbar-none`) dan
-   track memakai latar `#3F51B5` agar tidak ada strip warna di ujung slide. Dot sejajar
+   tetap jalan dan me-reset timer. Scrollbar track disembunyikan (`scrollbar-none`), latar
+   `surface-raised` + `overscroll-x-contain` sehingga tidak ada strip warna di ujung slide.
+   Dot sejajar
    atas tombol back/love (`pt-15`), bukan di tengah baris. Gambar gagal muat dilewati.
 3. **Love** — tombol tanpa background, heart aktif `#E91E63`.
 4. **Metadata header** — 4 item 16px (ikon 16, teks 12 Medium): jarak, waktu, `like_count`,
@@ -69,7 +70,9 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
 10. **CTA** — di dalam kartu, setelah isi tab (bukan section terpisah): tombol 230×42
     `bg-accent text-ink` berlabel `map.startJourney` + link "Buka di Google Maps" yang
     hanya tampil saat rute dibuka di peta aplikasi.
-11. **Nama situs** — clamp 2 baris; narasi `text-justify`, line-height 20px.
+11. **Nama situs** — clamp 2 baris, line-height 24px agar descender tidak terpotong; narasi
+    `text-justify`, line-height 20px. `html`/`body` memakai `overflow-x: hidden` supaya swipe
+    carousel tidak menggeser halaman.
 
 ## Isi tab Lainnya
 

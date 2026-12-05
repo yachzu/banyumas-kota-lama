@@ -328,12 +328,12 @@ export function PoiDetailPage() {
           <div className="flex min-h-full flex-col gap-5">
             {/* Carousel 402x300 */}
             <div
-              className="relative shrink-0 overflow-hidden bg-[#3F51B5]"
+              className="relative shrink-0 overflow-hidden bg-surface-raised"
               style={{ height: 300, borderRadius: '0 0 32px 32px' }}
             >
               <div
                 ref={track}
-                className="scrollbar-none flex h-full snap-x snap-mandatory overflow-x-auto bg-[#3F51B5]"
+                className="scrollbar-none flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-surface-raised"
                 onScroll={(event) => {
                   const element = event.currentTarget
                   setSlide(Math.round(element.scrollLeft / (element.clientWidth || 1)))
@@ -397,7 +397,7 @@ export function PoiDetailPage() {
               <div className="absolute inset-x-0 bottom-0" style={{ height: 137, background: 'rgba(239,237,233,0.25)' }}>
                 <div className="flex h-full flex-col justify-end px-5 pb-5">
                   <p className="text-sm font-medium text-ink">{poi.kategori.nama}</p>
-                  <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-[22px] text-ink">{poi.nama}</h1>
+                  <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6 text-ink">{poi.nama}</h1>
                   <div className="mt-1 flex items-center gap-[5px] text-xs font-medium text-ink">
                     {headerMeta.map((item) => (
                       <span key={item.key} className="flex items-center gap-[5px]">
