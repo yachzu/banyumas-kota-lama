@@ -6,7 +6,7 @@
 | Versi | 1.0 (MVP) |
 | Tanggal | 6 Desember 2026 (terakhir disinkronkan dengan kode) |
 | Tujuan | Konteks wajib dibaca AI agent sebelum membantu development |
-| Status | MVP + penyempurnaan UI/i18n di branch `feat/detail-situs-ui` (belum di-merge ke `development`); menunggu deploy produksi & konten final UNSOED |
+| Status | MVP + penyempurnaan UI/i18n sudah di-merge ke `development` (6 Des 2026); menunggu deploy produksi & konten final UNSOED |
 
 ---
 
@@ -143,10 +143,9 @@ Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 |---|---|
 | K-DOC-001 | Spec desain dan rencana implementasi disimpan langsung di `docs/specs/` dan `docs/plans/`. **TIDAK ADA** folder `docs/superpowers/`. Nama file mengikuti pola yang sudah ada. |
 
-Branch kerja aktif: `feat/detail-situs-ui` (pekerjaan Detail Situs
-sesuai FigCraft, i18n nama situs/kategori, skeleton + kartu error, panel state dev).
-`development` = `4181df1` (MVP + peta/rute + scan); `main` = baseline rilis `v1.0.0`,
-belum di-merge. Per 6 Desember 2026 belum ada merge `feat/detail-situs-ui` → `development`.
+Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui` per 6 Desember
+2026: Detail Situs sesuai FigCraft, i18n nama situs/kategori, skeleton + kartu error, panel
+state dev). `main` = baseline rilis `v1.0.0`, belum di-merge.
 Test: `go test ./...` dari `app/backend`; `npm test` (36 file / 265 test), `npm run lint`,
-`npm run build` dari `app/frontend` — hijau di branch ini. Tidak ada `deploy/`, `e2e/`,
+`npm run build` dari `app/frontend` — hijau di `development`. Tidak ada `deploy/`, `e2e/`,
 `vercel.json`, atau `wrangler.*` di repo saat ini — jangan diklaim sudah ada.

@@ -1,7 +1,7 @@
 # Desain — Kamus i18n untuk Nama Kategori & Nama Situs
 
 Tanggal: 2026-12-06
-Status: Disetujui & terimplementasi (`feat/detail-situs-ui`)
+Status: Disetujui & terimplementasi (merge ke `development`, 6 Desember 2026)
 
 ## Intent
 

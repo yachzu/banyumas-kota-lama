@@ -5,7 +5,7 @@
 |---|---|
 | Versi | 1.0 (MVP) |
 | Tanggal | 16 Agustus 2026 (status disinkronkan 6 Desember 2026) |
-| Status | MVP di `development`; penyempurnaan Detail Situs/i18n di `feat/detail-situs-ui` (belum di-merge) — menunggu deploy produksi & konten final UNSOED |
+| Status | MVP + Detail Situs/i18n sudah di `development` (merge 6 Des 2026) — menunggu deploy produksi & konten final UNSOED |
 | Referensi | `PRD.md`, `TTD.md`, `AGENTS.md` (semua di repo ini) |
 
 ---
@@ -51,7 +51,7 @@
 | Frontend: Tentang (panduan, cara kerja, bahasa, tema, preferensi rute) | ✅ Selesai |
 | Frontend: Rute Wisata (user → situs dan user → terdekat → terjauh; polyline dua lapis; total statis; sisa jarak per situs; preferensi rute) | ✅ Selesai |
 | Merge `feat/map-states` → `development` (peta, route bar, ORS matrix, perbaikan marker & fit) | ✅ Selesai 3 Des 2026 |
-| Merge `feat/detail-situs-ui` → `development` (Detail Situs, i18n, skeleton/error, state dev) | ⏳ Belum (6 Des 2026) |
+| Merge `feat/detail-situs-ui` → `development` (Detail Situs, i18n, skeleton/error, state dev) | ✅ Selesai 6 Des 2026 |
 | Efisiensi API/ORS (snap origin 3 desimal, cache query 5 menit, rate limit IP + visitor, matrix N×N, gate viewport) | ✅ Selesai 4 Des 2026 |
 | Frontend: i18n (4 bahasa) | ✅ Selesai |
 | Frontend: PWA manifest & service worker | ✅ Selesai (precache app shell; audio & boundary butuh jaringan) |

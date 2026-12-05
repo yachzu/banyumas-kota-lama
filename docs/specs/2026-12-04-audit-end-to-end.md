@@ -247,9 +247,10 @@ Review fresh-context setelah merge P0 menemukan dua masalah High pada hasil awal
 
 ## 12. Delta Setelah Audit (6 Desember 2026)
 
-Pekerjaan berikut terjadi setelah snapshot `166edab`/merge `0833277`, seluruhnya di
-branch `feat/detail-situs-ui` (belum di-merge ke `development`). Bagian ini bukan temuan
-audit baru; dicatat agar dokumen tetap sinkron dengan kode.
+Pekerjaan berikut terjadi setelah snapshot `166edab`/merge `0833277`, di branch
+`feat/detail-situs-ui` dan sudah di-merge ke `development` pada 6 Desember 2026 (branch
+fitur dihapus). Bagian ini bukan temuan audit baru; dicatat agar dokumen tetap sinkron
+dengan kode.
 
 | Area | Perubahan |
 |---|---|

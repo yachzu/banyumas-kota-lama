@@ -1,7 +1,7 @@
 # Desain — Detail Situs: penyamaan dengan frame FigCraft
 
 Tanggal: 2026-12-05
-Status: Disetujui & terimplementasi (`feat/detail-situs-ui`, 6 Desember 2026)
+Status: Disetujui & terimplementasi (merge ke `development`, 6 Desember 2026)
 
 ## Intent
 

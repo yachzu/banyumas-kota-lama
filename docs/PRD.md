@@ -5,7 +5,7 @@
 |---|---|
 | Versi | 1.0 (MVP) |
 | Tanggal | 16 Agustus 2026 (disinkronkan 6 Desember 2026) |
-| Status | Implemented — MVP di `development`, penyempurnaan Detail Situs/i18n di `feat/detail-situs-ui` (belum di-merge); menunggu deploy produksi & konten final UNSOED |
+| Status | Implemented — MVP + penyempurnaan Detail Situs/i18n sudah di `development` (merge 6 Des 2026); menunggu deploy produksi & konten final UNSOED |
 
 ---
 
