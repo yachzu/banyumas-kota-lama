@@ -6,6 +6,7 @@ import { useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
 import { ErrorCard } from '../components/ErrorCard'
+import { Sk } from '../components/Skeleton'
 import { SportShoeIcon } from '../components/icons/SportShoeIcon'
 import { PoiCard } from '../components/PoiCard'
 import { useGreeting } from '../hooks/useGreeting'
@@ -66,10 +67,6 @@ function SectionHeader({ title, action }: { title: string; action?: string }) {
       )}
     </div>
   )
-}
-
-function Sk({ className }: { className: string }) {
-  return <div aria-hidden="true" className={`rounded-[6px] bg-[#D8DFDC] ${className}`} />
 }
 
 function HomeSkeleton() {
@@ -233,6 +230,17 @@ export function HomePage() {
       document.removeEventListener('pointerdown', onPointer)
       document.removeEventListener('keydown', onKey)
     }
+  }, [])
+
+  // Warm the map chunk while Home is idle: a tap then skips the skeleton on
+  // normal connections. ponytail: no prefetch on save-data or 2G.
+  useEffect(() => {
+    const connection = (
+      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+    ).connection
+    if (connection?.saveData || /2g/.test(connection?.effectiveType ?? '')) return
+    const timer = window.setTimeout(() => void import('./MapPage'), 1500)
+    return () => window.clearTimeout(timer)
   }, [])
 
   const loading = poiQuery.isPending || kategoriQuery.isPending

@@ -265,8 +265,19 @@ describe('PoiDetailPage bahasa', () => {
   })
 })
 
-describe('PoiDetailPage error', () => {
-  it('menampilkan kartu error jaringan dengan tombol coba lagi', () => {
+describe('PoiDetailPage loading', () => {
+  it('menampilkan skeleton halaman saat data situs dimuat', () => {
+    vi.mocked(usePOIDetail).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+    } as never)
+    renderPage()
+    expect(screen.getByTestId('detail-skeleton')).toBeInTheDocument()
+  })
+})
+
+describe('PoiDetailPage error', () => {  it('menampilkan kartu error jaringan dengan tombol coba lagi', () => {
     const refetch = vi.fn()
     vi.mocked(usePOIDetail).mockReturnValue({
       data: undefined,

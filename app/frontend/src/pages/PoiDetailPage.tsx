@@ -21,6 +21,7 @@ import { useRoutePreference } from '../hooks/useRoutePreference'
 import { AudioButton } from '../components/AudioButton'
 import { BottomNav } from '../components/BottomNav'
 import { ErrorCard } from '../components/ErrorCard'
+import { DetailSkeleton } from '../components/RouteSkeleton'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import {
   distanceMeters,
@@ -331,7 +332,7 @@ export function PoiDetailPage() {
     navigate(`/map?poi=${encodeURIComponent(poi.identifier)}`)
   }
 
-  if (poiRequest.isLoading) return <div className="p-6 text-sm text-muted">{t('common.loading')}</div>
+  if (poiRequest.isLoading) return <DetailSkeleton />
   if (poiRequest.isError || !poi) {
     const status = (poiRequest.error as { status?: number } | null)?.status
     // A vanished identifier is not a network problem; only real failures get retry.
