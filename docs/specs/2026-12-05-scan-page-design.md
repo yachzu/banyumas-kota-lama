@@ -39,7 +39,7 @@ Dev-only `?state=warning|requesting|denied|scan` memaksa state dan melewati peng
 ## Goals
 
 - Layar izin/ditolak: `bg-surface-raised` full-screen, X kanan atas, ikon kamera 100px, judul 20px semibold, body 14px medium, tombol gold 300×41 `rounded-control`; dark otomatis lewat token.
-- Layar scan: video full-screen, target 256px dengan 4 sudut + garis horizontal beranimasi naik-turun, area luar target digelapkan lewat `box-shadow` cutout, hint bawah, X. Tombol senter kiri atas memakai `torchFeature()` dari track kamera; aktif kuning, nonaktif putih, `disabled` bila perangkat tidak mendukung.
+- Layar scan: video full-screen, target 256px radius 12px dengan 4 sudut yang mengikuti lengkung target + garis horizontal beranimasi naik-turun, area luar target digelapkan lewat `box-shadow` cutout, hint bawah, X. Tombol senter kiri atas memakai `torchFeature()` dari track kamera; aktif kuning, nonaktif putih, ikon bergaris miring + `disabled` bila perangkat tidak mendukung.
 - `#qr-reader` selalu ter-mount; CSS `index.css` memaksa `position: absolute` dan video `100%`/`object-fit: cover` karena library men-set inline `position: relative` + lebar px.
 - Decode URL `/poi/<identifier>`; guard satu decode; error QR tak dikenal tampil di area hint.
 - i18n `scan.*` diperbarui di empat bahasa (termasuk `scan.torch`); input manual dan tombol start/stop lama dihapus.

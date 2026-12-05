@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
-import { Camera, CameraOff, Flashlight, X } from 'lucide-react'
+import { Camera, CameraOff, Flashlight, FlashlightOff, X } from 'lucide-react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../i18n'
 
@@ -10,10 +10,10 @@ type Phase = 'checking' | 'warning' | 'requesting' | 'scanning' | 'denied'
 const PERMISSION_TIMEOUT_MS = 15_000
 
 const CORNERS = [
-  'M32 74.67 V56 a24 24 0 0 1 24-24 H74.67',
-  'M181.33 32 H200 a24 24 0 0 1 24 24 V74.67',
-  'M224 181.33 V200 a24 24 0 0 1-24 24 H181.33',
-  'M74.67 224 H56 a24 24 0 0 1-24-24 V181.33',
+  'M56 2 H14 A12 12 0 0 0 2 14 V56',
+  'M200 2 H242 A12 12 0 0 1 254 14 V56',
+  'M254 200 V242 A12 12 0 0 1 242 254 H200',
+  'M56 254 H14 A12 12 0 0 1 2 242 V200',
 ]
 
 // html5-qrcode rejects with a plain string, so the error name alone is not enough.
@@ -234,7 +234,11 @@ export function ScanPage() {
               torchOn ? 'text-yellow-300' : 'text-white'
             }`}
           >
-            <Flashlight size={24} strokeWidth={2} aria-hidden="true" />
+            {torchSupported ? (
+              <Flashlight size={24} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <FlashlightOff size={24} strokeWidth={2} aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
@@ -245,13 +249,13 @@ export function ScanPage() {
             <X size={24} strokeWidth={2} aria-hidden="true" />
           </button>
           <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
-            <div className="scan-frame relative h-64 w-64 rounded-[24px]">
+            <div className="scan-frame relative h-64 w-64 rounded-[12px]">
               <svg
                 viewBox="0 0 256 256"
                 className="absolute inset-0 h-full w-full text-white drop-shadow"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="10.67"
+                strokeWidth="4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
