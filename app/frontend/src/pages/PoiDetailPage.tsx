@@ -139,20 +139,20 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
               if (element.paused) void element.play()
               else element.pause()
             }}
-            className="flex h-[45px] w-[45px] items-center justify-center rounded-pill border border-line bg-accent"
+            className="flex h-[40px] w-[40px] items-center justify-center rounded-pill border border-line bg-accent"
             aria-label={playing ? t('map.pauseAudio') : t('map.playAudio')}
           >
             {playing ? (
-              <Pause size={24} fill="currentColor" className="text-ink" aria-hidden="true" />
+              <Pause size={20} fill="currentColor" className="text-ink" aria-hidden="true" />
             ) : (
-              <Play size={24} fill="currentColor" className="-ml-[2px] text-ink" aria-hidden="true" />
+              <Play size={20} fill="currentColor" className="-ml-[2px] text-ink" aria-hidden="true" />
             )}
-          </button>
-          <button type="button" onClick={() => seek(5)} className="w-[35px] text-center text-sm font-medium text-muted">
-            +5s
           </button>
           <button type="button" onClick={() => seek(-5)} className="w-[35px] text-center text-sm font-medium text-muted">
             -5s
+          </button>
+          <button type="button" onClick={() => seek(5)} className="w-[35px] text-center text-sm font-medium text-muted">
+            +5s
           </button>
         </div>
 
@@ -333,7 +333,7 @@ export function PoiDetailPage() {
             >
               <div
                 ref={track}
-                className="flex h-full snap-x snap-mandatory overflow-x-auto"
+                className="scrollbar-none flex h-full snap-x snap-mandatory overflow-x-auto bg-[#3F51B5]"
                 onScroll={(event) => {
                   const element = event.currentTarget
                   setSlide(Math.round(element.scrollLeft / (element.clientWidth || 1)))
@@ -349,7 +349,7 @@ export function PoiDetailPage() {
                   />
                 ))}
               </div>
-              <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-[15px]" style={{ height: 68 }}>
+              <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between px-[15px] pt-[15px]" style={{ height: 68 }}>
                 <button
                   type="button"
                   onClick={() =>

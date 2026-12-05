@@ -45,14 +45,16 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
    (tanpa border bawah, mengikuti frame).
 2. **Carousel** — maksimal 5 gambar dari `galeri_urls` (fallback `placehold.co` bila
    kosong), dot = jumlah gambar, autoplay 5 detik dengan `scrollTo` halus, swipe manual
-   tetap jalan dan me-reset timer. Gambar gagal muat dilewati.
+   tetap jalan dan me-reset timer. Scrollbar track disembunyikan (`scrollbar-none`) dan
+   track memakai latar `#3F51B5` agar tidak ada strip warna di ujung slide. Dot sejajar
+   atas tombol back/love (`pt-15`), bukan di tengah baris. Gambar gagal muat dilewati.
 3. **Love** — tombol tanpa background, heart aktif `#E91E63`.
 4. **Metadata header** — 4 item 16px (ikon 16, teks 12 Medium): jarak, waktu, `like_count`,
    `Rec.` (hanya bila lolos `recommendedFromOrdered` — sama dengan Home & drawer Peta).
    Tanpa `origin`, jarak tampil `- km` dan waktu `- mnt` (`map.minutes` dengan `n = '-'`),
    mengikuti placeholder `PoiCard`.
-5. **Audio control** — tombol mengikuti drawer: 45×45 `bg-accent` border `line`, ikon lucide
-   `Play`/`Pause` 24 **filled**, `+5s` / `-5s` `text-muted`.
+5. **Audio control** — tombol 40×40 `bg-accent` border `line`, ikon lucide `Play`/`Pause` 20
+   **filled** (proporsi 50%), `−5s` di kiri dan `+5s` di kanan, keduanya `text-muted`.
 6. **Pill bahasa** — pola sama dengan About: `<details>` + panel `rounded-card border
    shadow-lg` (bendera, label, `Check`), chevron berputar saat open, tutup saat klik luar
    / Escape. Ukuran 92×30 dan warna pill dipertahankan.
