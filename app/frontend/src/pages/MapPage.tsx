@@ -15,6 +15,8 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { useVisited } from '../hooks/useVisited'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
+import { recommendedFromOrdered } from '../utils/home'
+import { itineraryFromMatrix } from '../utils/routeMatrix'
 import { remainingDistancesToStops, remainingFromStopDistances } from '../utils/routeProgress'
 
 // Fallback only; once POIs load the map centres on their centroid.
@@ -132,6 +134,13 @@ export function MapPage() {
   // A category route opened from Home carries the origin that produced the
   // card's numbers, so the map must use the same starting point.
   const originForSort = urlOrigin ?? originCoords
+  // Same recommendation definition as Home so the Rec label matches its cards.
+  const recommendedIds = useMemo(() => {
+    const ordered = hasGeo
+      ? nearestPOIs(allPois, geo.lat as number, geo.lng as number)
+      : [...allPois].sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
+    return new Set(recommendedFromOrdered(ordered, visited).map((poi) => poi.identifier))
+  }, [allPois, hasGeo, geo.lat, geo.lng, visited])
 
   // Nearest-first from the visitor; ids keep their URL order when there is no fix.
   const orderedIds = useMemo(() => {
@@ -149,16 +158,30 @@ export function MapPage() {
   const routeIds = categoryRoute ? orderedIds : routeStarted && routePoi ? [routePoi] : []
   // Snapshot the starting point once per route: refetching on every GPS tick
   // would spam the API and re-fit an active route.
-  const [routeOrigin, setRouteOrigin] = useState<{ lat: number; lng: number } | undefined>(urlOrigin)
-  const [routeOriginFor, setRouteOriginFor] = useState('')
-  if (categoryRoute && routeOriginFor !== queryKey) {
-    setRouteOriginFor(queryKey)
-    if (!routeOrigin) setRouteOrigin(originCoords)
-  } else if (routeStarted && !categoryRoute && !routeOrigin && originCoords) {
-    setRouteOrigin(originCoords)
-  }
+  const [routeOrigin, setRouteOrigin] = useState<{ lat: number; lng: number } | undefined>(
+    () => urlOrigin ?? originCoords,
+  )
+  // Snapshot once per route identity; a new category/single route resets it.
+  const snapshotId = categoryRoute
+    ? `category:${queryKey}`
+    : routeStarted && routePoi
+      ? `single:${routePoi}`
+      : ''
+  const snapshotDone = useRef('')
+  useEffect(() => {
+    if (!snapshotId) {
+      snapshotDone.current = ''
+      return
+    }
+    const missingOrigin = !routeOrigin
+    if (snapshotDone.current === snapshotId && !missingOrigin) return
+    snapshotDone.current = snapshotId
+    setRouteOrigin(categoryRoute ? (urlOrigin ?? originCoords) : originCoords)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshotId, originCoords?.lat, originCoords?.lng])
   const routeKey = `${routeIds.join(',')}|${routeOrigin ? `${routeOrigin.lat},${routeOrigin.lng}` : ''}`
   const { data: routeData, isError: routeError } = useRute(routeIds, routeOrigin)
+  const routeWalkQuery = useWalkMatrix(routeOrigin)
   const routeStatus: RouteStatus =
     routeIds.length === 0
       ? 'idle'
@@ -175,6 +198,18 @@ export function MapPage() {
         .filter((poi): poi is POI => Boolean(poi)),
     [orderedIds, allPois],
   )
+  const routeItinerary = useMemo(
+    () =>
+      routeWalkQuery.data?.data
+        ? itineraryFromMatrix(routeStops, routeWalkQuery.data.data)
+        : undefined,
+    [routeStops, routeWalkQuery.data],
+  )
+  // The bar total stays on the matrix so it matches the Home card. Per-stop
+  // rows only use matrix distances when the polyline has the same ORS source.
+  const matrixStopsMatchRoute =
+    routeWalkQuery.data?.data.source === 'ors' &&
+    (routeData?.data.source === undefined || routeData.data.source === 'ors')
   const routeCoords = useMemo(
     () =>
       routeData?.data
@@ -185,13 +220,18 @@ export function MapPage() {
   // Remaining distance per stop follows the drawn polyline from the visitor's
   // current position; the bar's total stays fixed for the whole route.
   const stopDistances = useMemo(() => {
-    if (!routeCoords) return undefined
     const user = hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined
+    if (routeItinerary && matrixStopsMatchRoute && routeCoords) {
+      return routeCoords
+        ? remainingFromStopDistances(routeItinerary.stopDistancesM, routeCoords, user)
+        : routeItinerary.stopDistancesM
+    }
+    if (!routeCoords) return undefined
     const base = routeData?.data.stop_distances_m
     return base
       ? remainingFromStopDistances(base, routeCoords, user)
       : remainingDistancesToStops(routeCoords, routeStops, user)
-  }, [routeCoords, routeStops, routeData, hasGeo, geo.lat, geo.lng])
+  }, [routeCoords, routeStops, routeData, routeItinerary, matrixStopsMatchRoute, hasGeo, geo.lat, geo.lng])
   const visitedIds = preview === 'route-done' ? previewIds : visited
   const nextStop = routeStops.find((stop) => !visitedIds.includes(stop.identifier))
 
@@ -361,6 +401,7 @@ export function MapPage() {
   const locate = () => {
     if (!hasGeo) {
       if (geo.error) setModal('focused')
+      else if (!geo.requested) geo.request()
       return
     }
     map.current?.flyTo([geo.lat as number, geo.lng as number], 17)
@@ -368,7 +409,7 @@ export function MapPage() {
   const closeRoute = () => {
     setRouteExpanded(false)
     setRouteOrigin(undefined)
-    setRouteOriginFor('')
+    snapshotDone.current = ''
     for (const key of Object.keys(sessionStorage)) {
       if (key.startsWith(FITTED_KEY)) sessionStorage.removeItem(key)
     }
@@ -731,9 +772,9 @@ export function MapPage() {
             visited={visitedIds}
             user={hasGeo ? { lat: geo.lat as number, lng: geo.lng as number } : undefined}
             stopDistances={stopDistances}
-            distanceM={routeData?.data.distance_m}
-            durationS={routeData?.data.duration_s}
-            estimate={routeData?.data.fallback}
+            distanceM={routeItinerary?.distanceM ?? routeData?.data.distance_m}
+            durationS={routeItinerary?.durationS ?? routeData?.data.duration_s}
+            estimate={routeItinerary ? routeWalkQuery.data?.data.source !== 'ors' : routeData?.data.fallback}
             expanded={routeExpanded}
             onToggleList={() => setRouteExpanded((open) => !open)}
             onClose={closeRoute}
@@ -753,6 +794,7 @@ export function MapPage() {
             changeDestination={(routeStarted || categoryRoute) && !navigatingDrawer}
             journeyDisabled={locating}
             routeStatus={routeStarted ? routeStatus : 'idle'}
+            recommended={recommendedIds.has(selectedPOI.identifier)}
             onHeight={setSheetHeight}
             onClose={closeSheet}
             onClosed={finishDrawerExit}
@@ -763,9 +805,9 @@ export function MapPage() {
         {routeStarted && barPoi && !drawerOpen && (
           <RouteBar
             poi={barPoi}
-            distanceM={routeData?.data.distance_m}
-            durationS={routeData?.data.duration_s}
-            estimate={routeData?.data.fallback}
+            distanceM={routeItinerary?.distanceM ?? routeData?.data.distance_m}
+            durationS={routeItinerary?.durationS ?? routeData?.data.duration_s}
+            estimate={routeItinerary ? routeWalkQuery.data?.data.source !== 'ors' : routeData?.data.fallback}
             closing={barClosing}
             onReopen={() => closeBar('reopen')}
             onClose={() => closeBar('end')}

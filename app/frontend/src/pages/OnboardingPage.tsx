@@ -1,6 +1,9 @@
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import Topography from '../components/backgrounds/Topography'
+import { useGeolocation } from '../hooks/useGeolocation'
 import { LANGUAGES, useI18n } from '../i18n'
+import { isOnboarded, markOnboarded } from '../utils/onboarding'
 
 const mediaMatches = (query: string): boolean =>
   typeof window !== 'undefined' &&
@@ -9,18 +12,30 @@ const mediaMatches = (query: string): boolean =>
 
 export function OnboardingPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { request } = useGeolocation()
   const { lang, setLang, t } = useI18n()
+  const [starting, setStarting] = useState(false)
 
   const reduceMotion = mediaMatches('(prefers-reduced-motion: reduce)')
   const isTouch = mediaMatches('(pointer: coarse)')
 
-  const start = () => {
-    localStorage.setItem('onboarded', 'true')
-    navigate('/home', { replace: true })
+  const from = (location.state as { from?: string } | null)?.from
+  const target = from?.startsWith('/') && !from.startsWith('//') ? from : '/home'
+
+  const start = async () => {
+    if (starting) return
+    setStarting(true)
+    try {
+      await request()
+    } finally {
+      markOnboarded()
+      navigate(target, { replace: true })
+    }
   }
 
-  if (localStorage.getItem('onboarded') === 'true') {
-    return <Navigate to="/home" replace />
+  if (isOnboarded()) {
+    return <Navigate to={target} replace />
   }
 
   return (
@@ -100,7 +115,7 @@ export function OnboardingPage() {
         </div>
 
         {/* Reminder */}
-        <div className="flex h-[126px] w-full flex-col items-center justify-center gap-[5px] rounded-[24px] bg-white ring-1 ring-[#D8DFDC] ring-inset">
+        <div className="flex min-h-[126px] w-full flex-col items-center justify-center gap-[5px] rounded-[24px] bg-white px-5 py-4 ring-1 ring-[#D8DFDC] ring-inset">
           <svg
             width="24"
             height="24"
@@ -124,8 +139,9 @@ export function OnboardingPage() {
         {/* Button */}
         <button
           type="button"
-          onClick={start}
-          className="flex h-[50px] w-full items-center justify-center rounded-[14px] bg-accent font-heading text-[14px] font-medium leading-[17px] text-[#14201C] ring-1 ring-[#D8DFDC] ring-inset"
+          onClick={() => void start()}
+          disabled={starting}
+          className="flex h-[50px] w-full items-center justify-center rounded-[14px] bg-accent font-heading text-[14px] font-medium leading-[17px] text-[#14201C] ring-1 ring-[#D8DFDC] ring-inset disabled:opacity-50"
         >
           {t('onboarding.start')}
         </button>

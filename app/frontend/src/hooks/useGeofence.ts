@@ -14,6 +14,7 @@ export function useGeofence() {
   const candidate = useRef<{ identifier: string; since: number } | null>(null)
   const announced = useRef(new Set<string>())
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const dwellTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     let cancelled = false
@@ -29,38 +30,54 @@ export function useGeofence() {
   }, [])
 
   useEffect(() => {
-    if (!boundaries || lat === undefined || lng === undefined || accuracy === undefined) return
+    if (!boundaries || lat === undefined || lng === undefined || accuracy === undefined) {
+      candidate.current = null
+      clearTimeout(dwellTimer.current)
+      return
+    }
     if (accuracy > 12) {
       candidate.current = null
+      clearTimeout(dwellTimer.current)
       return
     }
 
     const match = resolveVisit(boundaries, lat, lng, accuracy)
     if (!match) {
       candidate.current = null
+      clearTimeout(dwellTimer.current)
       return
     }
 
     const identifier = match.properties.identifier
+    const announce = () => {
+      if (candidate.current?.identifier !== identifier) return
+      candidate.current = null
+      if (announced.current.has(identifier)) return
+      if (markVisited(identifier)) announced.current.add(identifier)
+
+      setToast(match.properties.nama || identifier)
+      playChime()
+      clearTimeout(toastTimer.current)
+      toastTimer.current = setTimeout(() => setToast(null), TOAST_MS)
+    }
+
     const now = Date.now()
     if (candidate.current?.identifier !== identifier) {
       candidate.current = { identifier, since: now }
+      clearTimeout(dwellTimer.current)
+      dwellTimer.current = setTimeout(announce, DWELL_MS)
       return
     }
     if (now - candidate.current.since < DWELL_MS) return
 
-    candidate.current = null
-    if (announced.current.has(identifier)) return
-    if (markVisited(identifier)) announced.current.add(identifier)
-
-    setToast(match.properties.nama || identifier)
-    playChime()
-    clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setToast(null), TOAST_MS)
+    announce()
   }, [boundaries, lat, lng, accuracy])
 
   useEffect(() => {
-    return () => clearTimeout(toastTimer.current)
+    return () => {
+      clearTimeout(toastTimer.current)
+      clearTimeout(dwellTimer.current)
+    }
   }, [])
 
   return toast

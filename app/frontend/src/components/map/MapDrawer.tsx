@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigation, Pause, Play, RouteArrowRight, Timer } from 'lucide-react'
+import { Navigation, Pause, Play, RouteArrowRight, ThumbsUp, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useNarasi } from '../../api/hooks'
 import type { POI } from '../../api/types'
@@ -20,6 +20,7 @@ type Props = {
   changeDestination?: boolean
   journeyDisabled?: boolean
   routeStatus?: RouteStatus
+  recommended?: boolean
   onHeight?: (height: number) => void
   onClose: () => void
   onClosed: () => void
@@ -36,6 +37,7 @@ export function MapDrawer({
   changeDestination = false,
   journeyDisabled = false,
   routeStatus = 'idle',
+  recommended = false,
   onHeight,
   onClose,
   onClosed,
@@ -45,10 +47,12 @@ export function MapDrawer({
   const { data: narasi } = useNarasi(poi.identifier, lang)
   const audio = useRef<HTMLAudioElement>(null)
   const content = useRef<HTMLDivElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState<number>()
   const [playing, setPlaying] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
   const dragStart = useRef<number | null>(null)
+  const dragged = useRef(0)
   const [settledDrag, setSettledDrag] = useState(false)
   const [dy, setDy] = useState(0)
 
@@ -82,20 +86,59 @@ export function MapDrawer({
     }
   }, [])
 
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    // preventScroll: the sheet starts translated below; without it the browser
+    // scrolls the overflow-hidden map area to reveal the focused dialog.
+    dialog.current?.focus({ preventScroll: true })
+    return () => {
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [])
+
+  const trapFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      onClose()
+      return
+    }
+    if (event.key !== 'Tab' || !dialog.current) return
+    const focusable = Array.from(
+      dialog.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ),
+    )
+    if (!focusable.length) return
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
   const tie = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
+    // Keep taps on controls working; drags start anywhere else in the sheet.
+    if ((event.target as HTMLElement).closest('a, button, input, select, textarea, audio, [role="button"]')) return
     dragStart.current = event.clientY
+    dragged.current = 0
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
 
   const drag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (dragStart.current === null) return
-    setDy(Math.max(0, event.clientY - dragStart.current))
+    dragged.current = Math.max(0, event.clientY - dragStart.current)
+    setDy(dragged.current)
   }
 
   const release = () => {
-    const distance = dy
+    const distance = dragged.current
     dragStart.current = null
+    dragged.current = 0
     setDy(0)
     if (distance > SWIPE_CLOSE_PX) {
       onClose()
@@ -119,9 +162,17 @@ export function MapDrawer({
 
   return (
     <div
+      ref={dialog}
       role="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
-      className={`absolute inset-x-0 bottom-0 z-30 overflow-hidden rounded-t-[24px] border border-line bg-surface ${
+      tabIndex={-1}
+      onKeyDown={trapFocus}
+      onPointerDown={tie}
+      onPointerMove={drag}
+      onPointerUp={release}
+      onPointerCancel={release}
+      className={`absolute inset-x-0 bottom-0 z-30 touch-none overflow-hidden rounded-t-[24px] border border-line bg-surface ${
         closing ? 'animate-sheet-out' : 'animate-sheet-in'
       }`}
       style={{
@@ -129,22 +180,20 @@ export function MapDrawer({
         transform: dy ? `translateY(${dy}px)` : undefined,
         animation: dy || settledDrag ? 'none' : undefined,
       }}
-      onPointerDown={tie}
-      onPointerMove={drag}
-      onPointerUp={release}
-      onPointerCancel={release}
       onClick={() => {
         if (settledDrag) setSettledDrag(false)
       }}
     >
       <div
         ref={content}
-        className="flex touch-none flex-col gap-[10px] px-[15px] pb-[10px] pt-[10px]"
+        className="flex flex-col gap-[10px] px-[15px] pb-[10px] pt-[4px]"
       >
         <div
-          className="mx-auto h-[3px] w-[50px] shrink-0 rounded-pill bg-muted/50"
-          aria-hidden="true"
-        />
+          data-testid="sheet-handle"
+          className="mx-auto flex h-[12px] w-[80px] shrink-0 items-center justify-center"
+        >
+          <div className="h-[3px] w-[50px] rounded-pill bg-muted/50" aria-hidden="true" />
+        </div>
 
         <div className="relative h-[250px] w-full shrink-0 overflow-hidden rounded-[14px]">
           {poi.galeri_urls[0] && !imageFailed ? (
@@ -231,6 +280,12 @@ export function MapDrawer({
           >
             {t('map.detail')}
           </Link>
+          {recommended && (
+            <span className="ml-auto flex shrink-0 items-center gap-[5px] font-heading text-xs font-medium text-ink">
+              <ThumbsUp size={16} aria-hidden="true" />
+              {t('home.recommendedShort')}
+            </span>
+          )}
         </div>
 
         <audio

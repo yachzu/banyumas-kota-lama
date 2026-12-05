@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"log"
 	"net/http"
@@ -20,18 +21,17 @@ func main() {
 		port = "8080"
 	}
 
-	conn, _, err := db.Open()
-	if err != nil {
-		log.Printf("database tidak tersedia, mode health-only: %v", err)
-	}
-	if conn != nil {
-		defer conn.Close()
+	open := func() (*sql.DB, error) {
+		conn, _, err := db.Open()
+		return conn, err
 	}
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           server.New(conn),
+		Handler:           server.NewLazy(open),
 		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	go func() {

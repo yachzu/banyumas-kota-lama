@@ -47,8 +47,8 @@ describe('RouteBar', () => {
     expect(screen.getByText('1.20 km')).toBeInTheDocument()
     expect(screen.getByText('15 mnt')).toBeInTheDocument()
     const rows = screen.getAllByRole('listitem')
-    expect(within(rows[0]).getByText('0.00 km')).toBeInTheDocument()
-    expect(within(rows[1]).getByText('0.40 km')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('0 m')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('400 m')).toBeInTheDocument()
   })
 
   it('menambahkan ≈ saat data berasal dari fallback', () => {

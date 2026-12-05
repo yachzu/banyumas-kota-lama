@@ -16,22 +16,38 @@ export function topPopular(pois: POI[], limit = 5): POI[] {
     .slice(0, limit)
 }
 
+// Home's recommendation list: skip the three nearest sites, then take five
+// unvisited; once everything is visited, show sites 4–8 from the origin.
+export function recommendedFromOrdered(ordered: POI[], visited: string[]): POI[] {
+  const nearbyIds = new Set(ordered.slice(0, 3).map((poi) => poi.identifier))
+  const unvisited = ordered.filter(
+    (poi) => !nearbyIds.has(poi.identifier) && !visited.includes(poi.identifier),
+  )
+  return unvisited.length ? unvisited.slice(0, 5) : ordered.slice(3, 8)
+}
+
 export function routeEstimate(
   pois: POI[],
   origin?: { lat: number; lng: number },
 ) {
   let distanceM = 0
-  if (origin && pois.length > 0) {
-    distanceM += distanceMeters(origin.lat, origin.lng, pois[0].latitude, pois[0].longitude)
-  }
-  for (let i = 1; i < pois.length; i++) {
-    const from = pois[i - 1]
-    const to = pois[i]
-    distanceM += distanceMeters(from.latitude, from.longitude, to.latitude, to.longitude)
+  const stopDistancesM: number[] = []
+  for (let i = 0; i < pois.length; i++) {
+    if (i === 0) {
+      if (origin) {
+        distanceM += distanceMeters(origin.lat, origin.lng, pois[i].latitude, pois[i].longitude)
+      }
+    } else {
+      const from = pois[i - 1]
+      const to = pois[i]
+      distanceM += distanceMeters(from.latitude, from.longitude, to.latitude, to.longitude)
+    }
+    stopDistancesM.push(distanceM)
   }
   return {
     identifiers: pois.map((poi) => poi.identifier),
     distanceM,
     durationS: distanceM / WALKING_MPS,
+    stopDistancesM,
   }
 }

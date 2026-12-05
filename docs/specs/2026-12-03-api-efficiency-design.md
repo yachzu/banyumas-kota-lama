@@ -85,11 +85,15 @@ tunnel tidak lagi 429.
   sehingga parity tidak bergantung pada dua format string yang kebetulan sama.
 - `visitorHeaders()` dihapus; `request()` men-set header untuk semua request.
 
-## Rencana berikutnya (belum dikerjakan)
+## Rencana berikutnya
 
 **C2 — Matrix N×N.** Perluas response `/api/v1/rute/matrix` dengan jarak
 antar-POI (origin + semua POI sebagai source), lalu pakai angka matrix yang
 sama di Beranda dan route bar; `/rute` menjadi penyedia geometry. Syarat:
 CR terpisah, `stop_distances_m` ditinjau ulang, dan seluruh tes `MapPage`
-dijalankan kembali. Baru diambil jika pemakaian directions mendekati kuota
-harian.
+dijalankan kembali.
+
+**Status 2026-12-04: dikerjakan di P1 sebagai CR-003.** Response API-008 kini
+memuat `matrix` POI→POI, TTL cache matrix 24 jam, Home tidak lagi memanggil
+`/rute`, dan route bar Map memakai matrix untuk `routeOrigin` snapshot. Desain:
+`docs/specs/2026-12-04-matrix-nxn-design.md`.

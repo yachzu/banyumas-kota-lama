@@ -2,8 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { snapOrigin } from '../utils/distance'
 import { api } from './client'
 
-export const usePOI = () =>
-  useQuery({ queryKey: ['poi'], queryFn: () => api.poi() })
+export const usePOI = (kategoriId?: number) =>
+  useQuery({
+    queryKey: ['poi', kategoriId ?? 'all'],
+    queryFn: () => api.poi(kategoriId),
+  })
 
 export const usePOIDetail = (identifier: string) =>
   useQuery({ queryKey: ['poi', identifier], queryFn: () => api.poiDetail(identifier), enabled: !!identifier })
@@ -18,8 +21,8 @@ export const useNarasi = (identifier: string, bahasa: string) =>
 export const useKategori = () =>
   useQuery({ queryKey: ['kategori'], queryFn: () => api.kategori() })
 
-// Single source for the /rute key and snapped origin so Home and Map always
-// share one cached response.
+// Single source for the /rute key and snapped origin so every caller (start
+// route, category route) shares one cached response.
 export function ruteQuery(
   identifiers: string[],
   origin?: { lat: number; lng: number },

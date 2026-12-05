@@ -4,6 +4,11 @@ Tanggal: 2026-12-03
 Status: Disetujui (CR-002)
 Terkait: `docs/specs/2026-12-02-map-states-design.md`
 
+> **Revisi 2026-12-04 (CR-003):** response API-008 diperluas dengan `matrix`
+> POI→POI. Header kartu kategori dan route bar kini memakai matrix yang sama;
+> Home tidak lagi memanggil `/rute`. TTL matrix menjadi 24 jam. Lihat
+> `docs/specs/2026-12-04-matrix-nxn-design.md`.
+
 ## Masalah
 
 Card Beranda, kartu Spot, dan drawer peta menampilkan jarak/waktu garis lurus
@@ -50,11 +55,14 @@ GET /api/v1/rute/matrix?origin=lat,lng
 
 - `origin` wajib, tervalidasi (`parseOrigin`), format `lat,lng`.
 - Backend memanggil `POST https://api.heigit.org/openrouteservice/v2/matrix/foot-walking`
-  dengan `locations = [origin, ...POI]`, `sources = [0]`,
-  `destinations = [1..N]`, `metrics = ["distance","duration"]`, `units = "m"`.
+  dengan `locations = [origin, ...POI]`, `sources`/`destinations` semua indeks,
+  `metrics = ["distance","duration"]`, `units = "m"`; baris/kolom origin dipotong
+  menjadi `pois`, sisanya menjadi `matrix` POI→POI (CR-003).
 - `source` = `ors` | `straight`.
-- Cache: origin dibulatkan 4 desimal + daftar identifier, TTL 1 jam, hanya untuk
-  hasil ORS. Fallback tidak di-cache agar ORS dicoba lagi.
+- Cache: origin dibulatkan 3 desimal + daftar identifier, TTL 24 jam, hanya untuk
+  hasil ORS. Fallback tidak di-cache agar ORS dicoba lagi. Blok request lama
+  (`sources = [0]`, `destinations = [1..N]`, 4 desimal, TTL 1 jam) sudah
+  digantikan CR-003.
 
 ## Fallback
 

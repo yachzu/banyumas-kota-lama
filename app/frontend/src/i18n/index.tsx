@@ -1,5 +1,6 @@
 /* oxlint-disable react/only-export-components */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { readLocal, writeLocal } from '../utils/storage'
 import id from './id.json'
 import en from './en.json'
 import cn from './cn.json'
@@ -24,7 +25,7 @@ type I18nContextValue = {
 const I18nContext = createContext<I18nContextValue | null>(null)
 
 function initialLang(): Lang {
-  const saved = localStorage.getItem('langPreference')
+  const saved = readLocal('langPreference')
   return saved === 'en' || saved === 'cn' || saved === 'jp' ? saved : 'id'
 }
 
@@ -37,7 +38,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang])
 
   const setLang = (next: Lang) => {
-    localStorage.setItem('langPreference', next)
+    writeLocal('langPreference', next)
     setLangState(next)
   }
 

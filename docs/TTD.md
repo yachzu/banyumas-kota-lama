@@ -29,7 +29,8 @@
                      v
               [ Go net/http + ServeMux ]
              middleware: CORS, rate limit,
-             security headers, recovery
+             security headers, logging,
+             recovery (panic + stack)
                      |
             ----------+----------
             |                   |
@@ -42,7 +43,7 @@
 **Prinsip arsitektur:**
 - Public Web Application dan static assets (gambar, audio) di-deploy bersama pada static hosting (Cloudflare).
 - **Urutan rute (nearest neighbor) dihitung client-side** dari posisi pengguna; koordinat itu dikirim sebagai `origin` agar geometry dimulai dari pengguna. Geometry walking diambil backend dari OpenRouteService profil `foot-walking` memakai `ORS_API_KEY`. API key tidak pernah dikirim ke browser.
-- **Metadata jarak/waktu per situs** (card, drawer) diambil dari satu request ORS Matrix `origin → semua POI`; route bar memakai `distance_m`/`duration_s` dari ORS Directions yang sama dengan polyline. Bila matrix gagal, backend menghitung haversine 4,5 km/jam dan menandai `source: "straight"` — frontend menampilkan `≈` hanya untuk data fallback ini.
+- **Metadata jarak/waktu per situs dan itinerary** diambil dari satu request ORS Matrix: `pois` berisi `origin → semua POI`, `matrix` berisi jarak/waktu antar-POI. Header kartu kategori dan route bar memakai matrix yang sama untuk `origin` snapshot, sehingga total dan jarak kumulatifnya identik; Home tidak memanggil `/rute`, dan `/rute` menyediakan geometry plus fallback metrik route bar bila matrix tidak tersedia. Bila matrix gagal, backend menghitung haversine 4,5 km/jam untuk seluruh matriks dan menandai `source: "straight"` — frontend menampilkan `≈` hanya untuk data fallback ini.
 - Backend API ditargetkan deploy ke **Vercel** (fungsi Go serverless). **Hybrid setup:** jalur alternatif VPS + **Nginx** reverse proxy di depan Go `net/http` (+ Docker) tersedia untuk migrasi/scale-up. Belum ada `vercel.json`/`wrangler.*` atau folder `deploy/` di repo saat ini — konfigurasi deploy masih tertunda.
 - Backend bersifat read-only **kecuali** like anonim (CR-001): `PUT`/`DELETE /api/v1/poi/:identifier/like` memakai `X-Visitor-Id`, tanpa auth. `like_count`/`liked_by_me` adalah hasil query, bukan kolom tersimpan.
 - Database **PostgreSQL** tidak diekspos langsung ke publik — hanya diakses oleh backend.
@@ -71,11 +72,11 @@
 | Internationalization | i18n custom ringan (JSON + helper `t()`) | Mendukung 4 bahasa: id, en, cn, jp |
 | Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang/gelap, tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
 
-> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`. Endpoint matrix memakai host yang sama dengan path `.../v2/matrix/foot-walking`; hasil ORS di-cache 1 jam (rute 24 jam), sedangkan fallback haversine tidak di-cache agar ORS dicoba lagi pada permintaan berikutnya. Kunci cache membulatkan `origin` ke 3 desimal (~100 m) dan frontend memakai pembulatan yang sama, sehingga getaran GPS tidak memicu request ORS baru.
+> **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`. Endpoint matrix memakai host yang sama dengan path `.../v2/matrix/foot-walking`; response memuat `pois` (origin→POI) dan `matrix` (POI→POI). Hasil ORS di-cache 24 jam (rute juga) dan hanya hasil ORS yang di-cache; fallback OSRM/garis lurus pada rute serta fallback matrix tidak di-cache agar permintaan berikutnya mencoba ORS lagi. Cache per proses dibatasi 1024 entri. Kunci cache membulatkan `origin` ke 3 desimal (~100 m) dan frontend memakai pembulatan yang sama, sehingga getaran GPS tidak memicu request ORS baru.
 
 ## 3. Skema Data (Database)
 
-Skema **4 tabel**: `kategori`, `poi`, `narasi`, `poi_like`. Tidak ada tabel `rute`, `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, atau `poi_like_count` — galeri disimpan sebagai array path/URL langsung di tabel `poi`; rute wisata dihitung dinamis client-side dari data POI; `like_count`/`liked_by_me` adalah turunan query dari `poi_like`. Sumber kebenaran DDL: `app/backend/migrations/0001`–`0003`, pendamping `docs/db-schema.sql`.
+Skema **4 tabel**: `kategori`, `poi`, `narasi`, `poi_like`. Tidak ada tabel `rute`, `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, atau `poi_like_count` — galeri disimpan sebagai array path/URL langsung di tabel `poi`; rute wisata dihitung dinamis client-side dari data POI; `like_count`/`liked_by_me` adalah turunan query dari `poi_like`. Sumber kebenaran DDL: `app/backend/migrations/0001`–`0004`, pendamping `docs/db-schema.sql`.
 
 ```
 kategori
@@ -125,10 +126,10 @@ poi_like
 | API-002 | GET | `/api/v1/poi/:identifier` | Detail satu POI berdasarkan slug/identifier (dipakai dari QR) |
 | API-003 | GET | `/api/v1/poi/:identifier/narasi?lang=id\|en\|cn\|jp` | Narasi + audio_url sesuai bahasa. Fallback: bahasa diminta → `en` → `id`; `lang` default `id`; 404 hanya jika POI tidak ada |
 | API-004 | GET | `/api/v1/kategori` | Daftar kategori |
-| API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...&origin=<lat>,<lng>` | Geometry rute walking. `poi` 2–10 identifier tanpa duplikat; bila `origin` (posisi pengguna, opsional) dikirim, 1–10 identifier sudah cukup dan rute dimulai dari `origin`. Rantai: ORS `foot-walking` (8 s) → OSRM public demo (5 s, durasi dihitung ulang 4,5 km/jam) → garis lurus. `data.source` = `ors`/`osrm`/`straight`, `data.fallback` = `true` kecuali `ors`; `data.stop_distances_m` berisi jarak kumulatif dari awal rute ke tiap POI (dihitung dari geometri yang sama); cache TTL 24 jam dengan kunci `origin` dibulatkan 3 desimal (~100 m) agar getaran GPS tidak membuat entri baru |
+| API-005 | GET | `/api/v1/rute?poi=<id1>,<id2>,...&origin=<lat>,<lng>` | Geometry rute walking. `poi` 2–10 identifier tanpa duplikat; bila `origin` (posisi pengguna, opsional) dikirim, 1–10 identifier sudah cukup dan rute dimulai dari `origin`. Rantai: ORS `foot-walking` (8 s) → OSRM public demo (5 s, durasi dihitung ulang 4,5 km/jam) → garis lurus. `data.source` = `ors`/`osrm`/`straight`, `data.fallback` = `true` kecuali `ors`; `data.stop_distances_m` berisi jarak kumulatif dari awal rute ke tiap POI (dihitung dari geometri yang sama); cache TTL 24 jam **hanya untuk `source: "ors"`** dengan kunci `origin` dibulatkan 3 desimal (~100 m); hasil OSRM/garis lurus tidak di-cache |
 | API-006 | PUT | `/api/v1/poi/:identifier/like` | Menyukai POI. Wajib header `X-Visitor-Id` (UUID anonim). Idempoten. Respons `{data:{liked, like_count}, meta}` |
 | API-007 | DELETE | `/api/v1/poi/:identifier/like` | Membatalkan like. Header `X-Visitor-Id` wajib. Respons sama dengan API-006 |
-| API-008 | GET | `/api/v1/rute/matrix?origin=<lat>,<lng>` | Jarak/waktu jalan kaki dari `origin` ke **setiap** POI dalam satu request ORS Matrix. `origin` wajib dan tervalidasi. Response `{data:{pois:[{identifier,distance_m,duration_s}],source},meta}`; `source` = `ors`/`straight`. Bila ORS gagal, backend memakai haversine 4,5 km/jam. Cache TTL 1 jam untuk hasil ORS dengan kunci `origin` 3 desimal (~100 m, sama dengan API-005); fallback tidak di-cache. Kuota ORS Standard: Directions 2.000/hari, Matrix 500/hari |
+| API-008 | GET | `/api/v1/rute/matrix?origin=<lat>,<lng>` | Jarak/waktu jalan kaki dari `origin` ke **setiap** POI (`pois`) sekaligus matrix antar-POI (`matrix.distance_m`/`matrix.duration_s`, N×N) dalam satu request ORS Matrix. `origin` wajib dan tervalidasi. Response `{data:{pois:[{identifier,distance_m,duration_s}],matrix:{identifiers,distance_m,duration_s},source},meta}`; `source` = `ors`/`straight`. Bila ORS gagal, backend memakai haversine 4,5 km/jam untuk seluruh matriks. Cache TTL 24 jam untuk hasil ORS dengan kunci `origin` 3 desimal (~100 m, sama dengan API-005); fallback tidak di-cache. Kuota ORS Standard: Directions 2.000/hari, Matrix 500/hari |
 
 > **CR-001:** kontrak read-only dimodifikasi hanya untuk API-006/007 dan field
 > `like_count`/`liked_by_me` pada API-001/002. `liked_by_me` dihitung dari header
@@ -139,6 +140,12 @@ poi_like
 > GET/read-only; tidak menambah tabel atau dependency. Detail desain:
 > `docs/specs/2026-12-03-walk-matrix-design.md`.
 
+> **CR-003:** memperluas response API-008 dengan matrix POI→POI dan menaikkan
+> TTL cache matrix menjadi 24 jam. Home berhenti memanggil `/rute` untuk kartu
+> kategori; `/rute` hanya menyediakan geometry. Path/operasi tetap 8/9, tanpa
+> tabel/auth/dependency baru. Detail desain:
+> `docs/specs/2026-12-04-matrix-nxn-design.md`.
+
 > **Envelope & error:** semua response list/detail/kategori/rute ber-envelope `{data, meta}`;
 > narasi mengembalikan objek langsung; SEMUA error mengikuti kontrak
 > `{"message": "..."}` (400/404/405/429/500/503 — termasuk panic recovery &
@@ -146,14 +153,19 @@ poi_like
 
 > **Catatan tegas:** Tidak ada endpoint `POST/PUT/DELETE` publik maupun admin pada MVP ini (FR-API-005), **kecuali API-006/007 (CR-001)**. Endpoint rute bersifat read-only (FR-API-007); backend hanya mengambil geometry, tidak menentukan urutan POI. Tidak ada endpoint pencarian POI terdekat (FR-API-008) — nearest neighbor dihitung client-side. Perubahan data konten dilakukan langsung di database oleh developer. Tidak ada header Authorization di MVP ini.
 
-> **Rate limit:** 60 request/menit per kunci, dapat diubah lewat env
-> `RATE_LIMIT_PER_MIN`. Kunci bucket adalah `X-Visitor-Id` bila formatnya valid
-> (dikirim frontend pada semua request), fallback ke alamat IP. Tujuannya agar
-> beberapa perangkat di balik tunnel/proxy tidak berbagi satu bucket; lihat
-> `docs/specs/2026-12-03-api-efficiency-design.md`. Karena `X-Visitor-Id`
-> dibuat klien, limit ini bukan anti-abuse: klien yang sengaja merotasi id tetap
-> bisa memakai kuota ORS. Diterima untuk MVP; penguatan butuh identitas
-> terverifikasi atau limit tambahan di edge.
+> **Rate limit:** 60 request/menit per visitor (`X-Visitor-Id` valid) dan
+> 600 request/menit per alamat IP (10×) saat visitor valid; tanpa visitor valid
+> hanya bucket `anon-ip` 60/menit, sehingga traffic anonim tidak menurunkan
+> limit IP untuk visitor. `/health` dikecualikan. `TRUST_PROXY=true` membuat IP
+> diambil dari hop **paling kanan** `X-Forwarded-For`/`X-Real-IP` (alamat yang
+> dilihat proxy), dan `TRUST_PROXY_CIDRS` (mis. `10.0.0.0/8,172.16.0.0/12`)
+> memverifikasi peer serta melewati hop proxy tepercaya. Aktifkan hanya bila
+> backend tidak dapat diakses publik dan proxy menimpa/menambahkan header
+> dengan benar. Dapat diubah lewat env `RATE_LIMIT_PER_MIN`. Map bucket
+> dibatasi 4096 entri; sweep kedaluwarsa maksimal sekali per menit. Karena
+> `X-Visitor-Id` dibuat klien, limit ini bukan anti-abuse penuh: klien yang
+> merotasi id dari banyak IP tetap bisa memakai kuota ORS. Diterima untuk MVP;
+> penguatan butuh identitas terverifikasi atau limit tambahan di edge.
 
 > **Risiko yang diterima (CR-001):** identitas like bersifat anonim (`X-Visitor-Id` dari perangkat), jadi pengguna dapat membuat visitor baru untuk menaikkan `like_count`, atau memakai id seed yang diketahui untuk menurunkannya. Rate limit per `X-Visitor-Id` hanya membatasi satu identitas dan **bukan anti-manipulasi**: klien dapat merotasi id untuk menambah like atau memakai kuota ORS. Ini diterima untuk MVP karena tidak ada akun dan tidak ada analytics; proteksi berbasis akun/tanda tangan visitor perlu Change Request tersendiri bila peringkat popularitas harus anti-manipulasi.
 
@@ -211,6 +223,7 @@ poi_like
 | DEPLOY-003 | Jalur migrasi/scale-up: backend dijalankan di VPS sebagai container **Docker** dengan **Nginx** reverse proxy di depan, menangani domain/subdomain API (mis. `api.domain.id`); ORS self-host bisa dipertimbangkan di jalur ini |
 | DEPLOY-004 | HTTPS/SSL dikonfigurasi di layer frontend (built-in static hosting) maupun backend (built-in di Vercel; via Nginx + certificate, mis. Let's Encrypt, bila VPS) |
 | DEPLOY-005 | Konfigurasi domain didasarkan pada domain institusi (jika ada) atau domain developer untuk produksi, tetap dengan HTTPS terpasang |
+| DEPLOY-006 | `http.Server` memakai `ReadHeaderTimeout` 5 s, `WriteTimeout` 30 s, dan `IdleTimeout` 60 s; request log dan panic stack ditulis via `log/slog` |
 
 ## 7. Yang TIDAK Ada di Arsitektur Ini (Penting untuk AI Agent)
 
@@ -234,7 +247,7 @@ poi_like
 | TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus; matrix: ORS sukses dan fallback haversine |
 | TEST-003 | Responsive Testing | Tampilan di berbagai ukuran layar mobile |
 | TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 8 path aktif, ORS directions & matrix dapat dijangkau dari backend |
-| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build` dari `app/frontend` — semuanya hijau di `development` |
+| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build` dari `app/frontend` — semuanya hijau di `development`. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`) dan job frontend |
 
 > Belum ada Playwright/E2E di repo; TEST-003 masih manual dan TEST-004 tertunda
 > sampai kredensial deploy tersedia.

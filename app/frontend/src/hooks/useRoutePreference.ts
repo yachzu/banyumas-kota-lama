@@ -1,17 +1,18 @@
 import { useState } from 'react'
+import { readLocal, writeLocal } from '../utils/storage'
 
 const KEY = 'routeAppPreference'
 export type RouteApp = 'inapp' | 'external'
 
 function read(): RouteApp {
-  return localStorage.getItem(KEY) === 'external' ? 'external' : 'inapp'
+  return readLocal(KEY) === 'external' ? 'external' : 'inapp'
 }
 
 export function useRoutePreference() {
   const [routeApp, setRouteAppState] = useState<RouteApp>(read)
 
   const setRouteApp = (value: RouteApp) => {
-    localStorage.setItem(KEY, value)
+    writeLocal(KEY, value)
     setRouteAppState(value)
   }
 

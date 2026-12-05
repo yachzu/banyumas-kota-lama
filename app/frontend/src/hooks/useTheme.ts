@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { writeLocal } from '../utils/storage'
 
 export type Theme = 'light' | 'dark'
 
@@ -10,7 +11,7 @@ export function useTheme() {
   const toggle = () => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
     document.documentElement.dataset.theme = next
-    localStorage.setItem('themePreference', next)
+    writeLocal('themePreference', next)
     setTheme(next)
   }
 

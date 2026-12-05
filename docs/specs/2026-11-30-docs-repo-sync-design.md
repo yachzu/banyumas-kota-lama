@@ -32,7 +32,7 @@ README, AGENTS, PRD, TTD, roadmap, OpenAPI, db-schema, branching, konten-swap, s
 
 - `AGENTS.md` tetap konteks wajib agent; Section 1, 4, 5, 8 harus sinkron dengan README/TTD.
 - `docs/openapi.yaml` tetap spesifikasi formal; `info.description` tidak boleh lagi menyebut read-only/5 endpoint.
-- `docs/db-schema.sql` adalah DDL pendamping; migration `0001`–`0003` tetap sumber kebenaran skema.
+- `docs/db-schema.sql` adalah DDL pendamping; migration `0001`–`0004` tetap sumber kebenaran skema.
 - `content/` adalah sumber narasi/koordinat; duplikasi koordinat di `content/coordinates.json` dan `content/*/coordinate.md` tidak dihapus, cukup diberi catatan peran.
 - Go mod menyatakan `go 1.26.10`; docs tidak boleh lagi menulis Go 1.22+.
 - Tidak ada E2E/Playwright dan tidak ada `vercel.json`/`wrangler.*`; docs tidak boleh mengklaim keduanya sudah ada.

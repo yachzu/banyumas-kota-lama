@@ -1,0 +1,105 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLike, useNarasi, usePOIDetail, useWalkMatrix } from '../api/hooks'
+import type { POI } from '../api/types'
+import { useGeolocation } from '../hooks/useGeolocation'
+import { useRoutePreference } from '../hooks/useRoutePreference'
+import { I18nProvider } from '../i18n'
+import { PoiDetailPage } from './PoiDetailPage'
+
+vi.mock('../api/hooks', () => ({
+  usePOIDetail: vi.fn(),
+  useNarasi: vi.fn(),
+  useLike: vi.fn(),
+  useWalkMatrix: vi.fn(),
+}))
+vi.mock('../hooks/useGeolocation', () => ({ useGeolocation: vi.fn() }))
+vi.mock('../hooks/useRoutePreference', () => ({ useRoutePreference: vi.fn() }))
+
+const poi = {
+  id: 'sumur-mas',
+  identifier: 'sumur-mas',
+  nama: 'Sumur Mas',
+  kategori: { id: 1, nama: 'Kawasan Bersejarah' },
+  latitude: -7.5221,
+  longitude: 109.2951,
+  galeri_urls: ['/foto-a.jpg', '/foto-b.jpg'],
+  metadata: {},
+  like_count: 3,
+  liked_by_me: false,
+} satisfies POI
+
+function PathProbe() {
+  const { pathname } = useLocation()
+  return <span data-testid="path">{pathname}</span>
+}
+
+function renderPage(entries = ['/poi/sumur-mas'], index?: number) {
+  return render(
+    <MemoryRouter initialEntries={entries} initialIndex={index}>
+      <I18nProvider>
+        <PathProbe />
+        <Routes>
+          <Route path="/poi/:identifier" element={<PoiDetailPage />} />
+        </Routes>
+      </I18nProvider>
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  vi.mocked(usePOIDetail).mockReturnValue({
+    data: { data: poi },
+    isLoading: false,
+    isError: false,
+  } as never)
+  vi.mocked(useNarasi).mockReturnValue({ data: undefined } as never)
+  vi.mocked(useLike).mockReturnValue({ mutate: vi.fn(), isPending: false } as never)
+  vi.mocked(useWalkMatrix).mockReturnValue({ data: undefined } as never)
+  vi.mocked(useGeolocation).mockReturnValue({ retry: vi.fn() } as never)
+  vi.mocked(useRoutePreference).mockReturnValue({ routeApp: 'app' } as never)
+})
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
+
+describe('PoiDetailPage tombol kembali', () => {
+  it('kembali ke beranda bila detail dibuka langsung dari QR', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Kembali' }))
+    expect(screen.getByTestId('path')).toHaveTextContent('/home')
+  })
+
+  it('memakai riwayat bila halaman sebelumnya ada', () => {
+    renderPage(['/spot', '/poi/sumur-mas'], 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Kembali' }))
+    expect(screen.getByTestId('path')).toHaveTextContent('/spot')
+  })
+})
+
+describe('PoiDetailPage galeri', () => {
+  it('merender semua galeri_urls di tab Galeri', () => {
+    renderPage()
+    expect(screen.getByRole('img', { name: 'Sumur Mas utama' })).toHaveAttribute('src', '/foto-a.jpg')
+    fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
+    expect(screen.getByRole('img', { name: 'Sumur Mas 1' })).toHaveAttribute('src', '/foto-a.jpg')
+    expect(screen.getByRole('img', { name: 'Sumur Mas 2' })).toHaveAttribute('src', '/foto-b.jpg')
+    expect(screen.queryByText('Belum ada foto. Konten menyusul dari UNSOED.')).not.toBeInTheDocument()
+  })
+
+  it('menampilkan empty state hanya bila galeri kosong', () => {
+    vi.mocked(usePOIDetail).mockReturnValue({
+      data: { data: { ...poi, galeri_urls: [] } },
+      isLoading: false,
+      isError: false,
+    } as never)
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
+    expect(screen.getByText('Belum ada foto. Konten menyusul dari UNSOED.')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /Sumur Mas/ })).not.toBeInTheDocument()
+  })
+})

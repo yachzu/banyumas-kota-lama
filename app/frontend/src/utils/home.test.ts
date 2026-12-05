@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { POI } from '../api/types'
 import { distanceMeters } from './distance'
-import { progressPhases, routeEstimate, topPopular } from './home'
+import { progressPhases, recommendedFromOrdered, routeEstimate, topPopular } from './home'
 
 function poi(identifier: string, likeCount: number, lat = 0, lng = 0): POI {
   return {
@@ -28,6 +28,28 @@ describe('progressPhases', () => {
   })
 })
 
+describe('recommendedFromOrdered', () => {
+  const ordered = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((identifier) => poi(identifier, 0))
+
+  it('melewati tiga terdekat dan mengambil maksimal lima yang belum dikunjungi', () => {
+    expect(recommendedFromOrdered(ordered, ['d']).map((item) => item.identifier)).toEqual([
+      'e',
+      'f',
+      'g',
+    ])
+  })
+
+  it('memakai situs 4–8 saat semua sudah dikunjungi', () => {
+    const all = ordered.map((item) => item.identifier)
+    expect(recommendedFromOrdered(ordered, all).map((item) => item.identifier)).toEqual([
+      'd',
+      'e',
+      'f',
+      'g',
+    ])
+  })
+})
+
 describe('topPopular', () => {
   it('mengurutkan like count turun, tie-break identifier, maksimal lima', () => {
     const list = [
@@ -50,6 +72,9 @@ describe('routeEstimate', () => {
     expect(result.identifiers).toEqual(['a', 'b'])
     expect(result.distanceM).toBeCloseTo(expected, 6)
     expect(result.durationS).toBeCloseTo(expected / 1.25, 6)
+    expect(result.stopDistancesM).toHaveLength(2)
+    expect(result.stopDistancesM[0]).toBe(0)
+    expect(result.stopDistancesM[1]).toBeCloseTo(expected, 6)
   })
 
   it('menambahkan kaki origin ke situs pertama', () => {
@@ -60,5 +85,8 @@ describe('routeEstimate', () => {
     const result = routeEstimate(list, origin)
     expect(result.distanceM).toBeCloseTo(firstLeg + between, 6)
     expect(result.durationS).toBeCloseTo((firstLeg + between) / 1.25, 6)
+    expect(result.stopDistancesM).toHaveLength(2)
+    expect(result.stopDistancesM[0]).toBeCloseTo(firstLeg, 6)
+    expect(result.stopDistancesM[1]).toBeCloseTo(firstLeg + between, 6)
   })
 })

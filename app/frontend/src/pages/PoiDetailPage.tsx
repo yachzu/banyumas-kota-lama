@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentType } from 'react'
 import { ArrowLeft, Heart, Image as ImageIcon, List, MapPin } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useLike, useNarasi, usePOIDetail, useWalkMatrix } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useRoutePreference } from '../hooks/useRoutePreference'
@@ -11,10 +11,10 @@ import { markVisited } from '../utils/visits'
 
 type Tab = 'narration' | 'gallery' | 'other'
 
-const tabs: { key: Tab; icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>; label: string }[] = [
-  { key: 'narration', icon: MapPin, label: 'Narasi' },
-  { key: 'gallery', icon: ImageIcon, label: 'Galeri' },
-  { key: 'other', icon: List, label: 'Lainnya' },
+const tabs: { key: Tab; icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>; labelKey: string }[] = [
+  { key: 'narration', icon: MapPin, labelKey: 'detail.narration' },
+  { key: 'gallery', icon: ImageIcon, labelKey: 'detail.gallery' },
+  { key: 'other', icon: List, labelKey: 'detail.other' },
 ]
 
 function formatTime(seconds: number) {
@@ -25,6 +25,7 @@ function formatTime(seconds: number) {
 }
 
 function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onLangChange?: (lang: Lang) => void }) {
+  const { t } = useI18n()
   const audio = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
@@ -38,10 +39,7 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
   }
 
   return (
-    <div
-      className="rounded-[32px] bg-white px-[10px] pb-[10px] pt-5"
-      style={{ width: 372, height: 100 }}
-    >
+    <div className="h-[100px] w-full max-w-[372px] rounded-[32px] bg-white px-[10px] pb-[10px] pt-5">
       <div className="flex h-[14px] items-center gap-[10px] px-[10px]">
         <span className="w-[29px] shrink-0 text-xs font-medium text-ink">{formatTime(current)}</span>
         <input
@@ -55,7 +53,7 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
             setCurrent(value)
           }}
           className="h-[12px] flex-1 appearance-none bg-transparent accent-accent"
-          aria-label="Audio progress"
+          aria-label={t('detail.audioProgress')}
           style={{
             background: `linear-gradient(to right, #CDB26A ${percent}%, #D8DFDC ${percent}%)`,
             height: 5,
@@ -76,7 +74,7 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
               else element.pause()
             }}
             className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-accent-soft text-ink"
-            aria-label={playing ? 'Pause' : 'Play'}
+            aria-label={playing ? t('map.pauseAudio') : t('map.playAudio')}
           >
             {playing ? '❚❚' : '▶'}
           </button>
@@ -122,9 +120,11 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
 
 export function PoiDetailPage() {
   const { identifier = '' } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const { lang, setLang, t } = useI18n()
   const [tab, setTab] = useState<Tab>('narration')
+  const [heroFailed, setHeroFailed] = useState(false)
   const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
   const { data: narasi } = useNarasi(identifier, lang)
   const like = useLike()
@@ -165,8 +165,8 @@ export function PoiDetailPage() {
 
   if (poi) markVisited(poi.identifier)
 
-  if (isLoading) return <div className="p-6 text-sm text-muted">Loading…</div>
-  if (isError || !poi) return <div className="p-6 text-sm text-danger">POI not found.</div>
+  if (isLoading) return <div className="p-6 text-sm text-muted">{t('common.loading')}</div>
+  if (isError || !poi) return <div className="p-6 text-sm text-danger">{t('common.notFound')}</div>
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#F5F7F6]">
@@ -174,10 +174,22 @@ export function PoiDetailPage() {
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-none">
         {/* Carousel 402x300 */}
         <div className="relative shrink-0 overflow-hidden bg-[#3F51B5]" style={{ height: 300, borderRadius: '0 0 32px 32px' }}>
-          <div className="flex items-center justify-between px-[15px]" style={{ height: 68 }}>
+          {poi.galeri_urls[0] && !heroFailed && (
+            <img
+              src={poi.galeri_urls[0]}
+              alt={`${poi.nama} utama`}
+              onError={() => setHeroFailed(true)}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
+          <div className="relative z-10 flex items-center justify-between px-[15px]" style={{ height: 68 }}>
             <button
               type="button"
-              onClick={() => navigate(-1)}
+              onClick={() =>
+                location.key === 'default'
+                  ? navigate('/home', { replace: true })
+                  : navigate(-1)
+              }
               className="flex items-center justify-center rounded-full bg-white/50"
               style={{ width: 38, height: 38 }}
               aria-label={t('detail.back')}
@@ -247,20 +259,38 @@ export function PoiDetailPage() {
                   tab === item.key ? 'bg-accent-soft' : 'bg-transparent'
                 }`}
                 style={{ height: 44 }}
-                aria-label={item.label}
+                aria-label={t(item.labelKey)}
               >
                 <item.icon size={24} aria-hidden="true" />
               </button>
             ))}
           </div>
           <div className="overflow-y-auto px-5 py-5" style={{ height: 295 }}>
-            <p className="whitespace-pre-line font-heading text-sm font-medium leading-6 text-ink">
-              {tab === 'narration'
-                ? narasi?.teks_narasi || '…'
-                : tab === 'gallery'
-                  ? t('detail.noGallery')
+            {tab === 'gallery' ? (
+              poi.galeri_urls.length ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {poi.galeri_urls.map((url, index) => (
+                    <img
+                      key={`${url}-${index}`}
+                      src={url}
+                      alt={`${poi.nama} ${index + 1}`}
+                      loading="lazy"
+                      className="aspect-square w-full rounded-[12px] object-cover"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="font-heading text-sm font-medium leading-6 text-ink">
+                  {t('detail.noGallery')}
+                </p>
+              )
+            ) : (
+              <p className="whitespace-pre-line font-heading text-sm font-medium leading-6 text-ink">
+                {tab === 'narration'
+                  ? narasi?.teks_narasi || '…'
                   : Object.values(poi.metadata || {}).map(String).join(' · ')}
-            </p>
+              </p>
+            )}
           </div>
         </div>
 

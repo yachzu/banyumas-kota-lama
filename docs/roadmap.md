@@ -34,7 +34,7 @@
 |------|--------|
 | Dokumentasi (PRD, TTD, db-schema, openapi, roadmap) | ✅ Selesai & tersinkron |
 | Desain acuan FigCraft (13 layar + komponen + variable tema) | ✅ Selesai; UI final mengikuti penyesuaian, bukan frame 402×874 tetap |
-| Database schema & seed data (migrasi `0001`–`0003`) | ✅ Selesai |
+| Database schema & seed data (migrasi `0001`–`0004`) | ✅ Selesai |
 | Backend API (8 path / 9 operasi) | ✅ Selesai |
 | Backend: ORS `foot-walking` + fallback OSRM/garis lurus, ORS Matrix + haversine (CR-002) | ✅ Selesai |
 | Frontend: Onboarding (bahasa + izin GPS) | ✅ Selesai |
@@ -46,9 +46,9 @@
 | Frontend: Tentang (panduan, cara kerja, bahasa, tema, preferensi rute) | ✅ Selesai |
 | Frontend: Rute Wisata (user → situs dan user → terdekat → terjauh; polyline dua lapis; total statis; sisa jarak per situs; preferensi rute) | ✅ Selesai |
 | Merge `feat/map-states` → `development` (peta, route bar, ORS matrix, perbaikan marker & fit) | ✅ Selesai 3 Des 2026 |
-| Efisiensi API/ORS (snap origin 3 desimal, cache query 5 menit, rate limit per `X-Visitor-Id`, gate viewport) | ✅ Selesai 3 Des 2026 |
+| Efisiensi API/ORS (snap origin 3 desimal, cache query 5 menit, rate limit IP + visitor, matrix N×N, gate viewport) | ✅ Selesai 4 Des 2026 |
 | Frontend: i18n (4 bahasa) | ✅ Selesai |
-| Frontend: PWA manifest & service worker | ✅ Selesai |
+| Frontend: PWA manifest & service worker | ✅ Selesai (precache app shell; audio & boundary butuh jaringan) |
 | Frontend: Lucide icons + Topography background | ✅ Selesai |
 | Frontend: State loading/error, animasi entrance, dan sapaan sun-based (NOAA) | ✅ Selesai |
 | Konten: 12 POI + 48 narasi + koordinat + boundary final | ✅ Selesai (seed/development) |
@@ -57,7 +57,7 @@
 | Deployment production (Cloudflare + Vercel) | ⏳ Menunggu kredensial & konfigurasi deploy |
 | E2E/Playwright | ⏳ Tidak ada di scope saat ini |
 
-Test saat ini: `go test ./...` (backend), `npm test` (153 test), `npm run lint`, `npm run build` (frontend) — hijau di `development`.
+Test saat ini: `go test ./...` (backend), `npm test` (202 test / 29 file), `npm run lint`, `npm run build` (frontend) — hijau di `audit`, menunggu merge ke `development`.
 
 ---
 

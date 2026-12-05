@@ -10,6 +10,7 @@
     "back": "Kembali",
     "retry": "Coba lagi",
     "loading": "Memuat…",
+    "notFound": "Situs tidak ditemukan.",
     "error": "Terjadi kesalahan.",
     "like": "Suka"
   },
@@ -142,6 +143,7 @@
     "route": "Rute wisata",
     "estimated": "rute perkiraan",
     "noGallery": "Belum ada foto. Konten menyusul dari UNSOED.",
+    "audioProgress": "Progres audio",
     "distance": "Jarak",
     "duration": "Durasi"
   }

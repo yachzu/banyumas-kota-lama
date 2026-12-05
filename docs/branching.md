@@ -25,6 +25,8 @@
 | `feat/<ringkas>` | pendek | Satu fitur. PR ke `development`. |
 | `fix/<ringkas>` | pendek | Satu perbaikan. PR ke `development`. |
 | `chore/<ringkas>` | pendek | Tooling, dependency, docs. PR ke `development`. |
+| `audit` | sementara | Akumulasi hasil audit P0/P1/P2; basis `development`, merge ke `development` setelah diterima. |
+| `audit-fix-p0`, `audit-fix-p1`, ... | sementara | Perbaikan + laporan per putaran audit. Di-merge ke `audit`, bukan langsung ke `development`. |
 
 Aturan penamaan: huruf kecil, `-` sebagai pemisah, maksimal 4 kata.
 
@@ -57,6 +59,13 @@ bukti commit mana yang jalan di production.
 5. Review minimal 1 orang, lalu squash-merge.
 6. Rilis: PR `development` → `main`, tag `vX.Y.Z`, deploy dari tag.
 7. Hapus branch fitur setelah merge.
+
+### Alur audit
+
+1. `audit` dibuat dari `development`; `audit-fix-pN` dibuat dari branch fix yang relevan.
+2. Laporan audit disimpan di `docs/specs/`.
+3. `audit-fix-pN` di-merge ke `audit` dengan `--no-ff` agar riwayat tetap terlihat.
+4. Setelah semua putaran audit diterima, `audit` di-merge ke `development`; arsip `audit-fix-pN` dipertahankan sampai tidak diperlukan, lalu dihapus.
 
 ## 5. Proteksi `main`
 

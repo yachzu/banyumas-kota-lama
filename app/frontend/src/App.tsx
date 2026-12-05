@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { DesignOverlay } from './components/DesignOverlay'
 import { GeofenceToast } from './components/GeofenceToast'
+import { OnboardingGate } from './components/OnboardingGate'
 import { AboutPage } from './pages/AboutPage'
 import { HomePage } from './pages/HomePage'
 import { OnboardingPage } from './pages/OnboardingPage'
@@ -25,7 +26,14 @@ export default function App() {
           <Route path="/scan" element={<ScanPage />} />
           <Route path="/spot" element={<SpotPage />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/poi/:identifier" element={<PoiDetailPage />} />
+          <Route
+            path="/poi/:identifier"
+            element={
+              <OnboardingGate>
+                <PoiDetailPage />
+              </OnboardingGate>
+            }
+          />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </Suspense>

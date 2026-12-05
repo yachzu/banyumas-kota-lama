@@ -9,9 +9,10 @@ import App from './App'
 import { GeoProvider } from './hooks/useGeolocation'
 import { I18nProvider } from './i18n'
 import { queryClient } from './api/queryClient'
+import { readLocal } from './utils/storage'
 
 // ponytail: start with the system theme, then apply any saved preference.
-const saved = localStorage.getItem('themePreference')
+const saved = readLocal('themePreference')
 document.documentElement.dataset.theme =
   saved === 'light' || saved === 'dark'
     ? saved
