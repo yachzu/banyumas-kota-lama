@@ -1,25 +1,46 @@
 import { useEffect, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
-import { useNavigate } from 'react-router-dom'
-import { BottomNav } from '../components/BottomNav'
+import { Camera, CameraOff, X } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../i18n'
+
+type Phase = 'warning' | 'requesting' | 'scanning' | 'denied'
+
+// Browsers never report a dismissed permission prompt, so treat silence as a deny.
+const PERMISSION_TIMEOUT_MS = 15_000
+
+const CORNERS = [
+  'M32 74.67 V56 a24 24 0 0 1 24-24 H74.67',
+  'M181.33 32 H200 a24 24 0 0 1 24 24 V74.67',
+  'M224 181.33 V200 a24 24 0 0 1-24 24 H181.33',
+  'M74.67 224 H56 a24 24 0 0 1-24-24 V181.33',
+]
 
 export function ScanPage() {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const scanner = useRef<Html5Qrcode | null>(null)
-  const scanned = useRef(false)
-  const starting = useRef(false)
-  const [active, setActive] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [denied, setDenied] = useState(false)
-  const [manual, setManual] = useState('')
+  const [searchParams] = useSearchParams()
+  // Dev-only preview: /scan?state=warning|requesting|denied|scan (no camera in scan).
+  const preview = import.meta.env.DEV ? searchParams.get('state') : null
+  const [phase, setPhase] = useState<Phase>(
+    preview === 'scan'
+      ? 'scanning'
+      : preview === 'requesting'
+        ? 'requesting'
+        : preview === 'denied'
+          ? 'denied'
+          : 'warning',
+  )
   const [error, setError] = useState('')
 
-  const stop = async () => {
-    const instance = scanner.current
+  const scanner = useRef<Html5Qrcode | null>(null)
+  const scanned = useRef(false)
+  const abandoned = useRef(false)
+  const alive = useRef(true)
+  const timer = useRef<number | undefined>(undefined)
+
+  const stopScanner = async (instance = scanner.current) => {
     scanner.current = null
-    setActive(false)
     if (!instance) return
     try {
       await instance.stop()
@@ -33,7 +54,13 @@ export function ScanPage() {
     }
   }
 
-  useEffect(() => () => { void stop() }, [])
+  useEffect(() => {
+    return () => {
+      alive.current = false
+      window.clearTimeout(timer.current)
+      void stopScanner()
+    }
+  }, [])
 
   const open = (value: string) => {
     if (scanned.current) return
@@ -44,89 +71,147 @@ export function ScanPage() {
       return
     }
     scanned.current = true
-    void stop().then(() => navigate(`/poi/${identifier}`))
+    void stopScanner().then(() => navigate(`/poi/${identifier}`))
   }
 
-  const start = async () => {
-    if (starting.current) return
-    starting.current = true
-    setBusy(true)
+  const requestCamera = () => {
+    if (phase === 'requesting' || phase === 'scanning') return
     setError('')
-    let instance: Html5Qrcode | undefined
-    try {
-      instance = new Html5Qrcode('qr-reader')
-      await instance.start(
+    setPhase('requesting')
+    abandoned.current = false
+    timer.current = window.setTimeout(() => {
+      abandoned.current = true
+      setPhase('denied')
+    }, PERMISSION_TIMEOUT_MS)
+
+    const instance = new Html5Qrcode('qr-reader')
+    void instance
+      .start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: 220 },
-        (text) => { void open(text) },
+        { fps: 10 },
+        (text) => open(text),
         () => {},
       )
-      scanner.current = instance
-      setActive(true)
-      setDenied(false)
-    } catch (err) {
-      if (instance) {
+      .then(() => {
+        window.clearTimeout(timer.current)
+        if (abandoned.current || !alive.current) {
+          void stopScanner(instance)
+          return
+        }
+        scanner.current = instance
+        setPhase('scanning')
+      })
+      .catch((err: unknown) => {
+        window.clearTimeout(timer.current)
         try {
           instance.clear()
         } catch {
           // start failed before the element was usable
         }
-      }
-      const denied = (err as { name?: string } | null)?.name === 'NotAllowedError'
-      setDenied(denied)
-      if (!denied) setError(t('common.error'))
-    } finally {
-      starting.current = false
-      setBusy(false)
-    }
+        if (!alive.current) return
+        const name = (err as { name?: string } | null)?.name
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+          setPhase('denied')
+          return
+        }
+        if (abandoned.current) return
+        setPhase('warning')
+        setError(t('common.error'))
+      })
   }
 
-  return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-surface">
-      <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 pb-6">
-        <h1 className="mt-6 font-heading text-2xl font-semibold">{t('scan.title')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('scan.ask')}</p>
+  const close = () => {
+    void stopScanner().then(() => navigate('/home'))
+  }
 
-        {denied && <p className="mt-3 text-sm text-danger">{t('scan.denied')}</p>}
-        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-
+  if (phase === 'scanning') {
+    return (
+      <div className="relative h-dvh overflow-hidden bg-black">
         <div
           id="qr-reader"
-          className="mt-4 min-h-64 overflow-hidden rounded-card border border-line bg-surface-raised"
+          className="absolute inset-0 [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
         />
-
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/60 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/60 to-transparent" />
         <button
           type="button"
-          disabled={busy}
-          onClick={() => (active ? void stop() : void start())}
-          className="mt-4 w-full rounded-pill bg-accent py-3 font-semibold text-surface disabled:opacity-50"
+          aria-label={t('scan.close')}
+          onClick={close}
+          className="absolute right-[30px] top-[30px] text-white drop-shadow"
         >
-          {active ? t('scan.stop') : t('scan.start')}
+          <X size={24} strokeWidth={2} aria-hidden="true" />
         </button>
-
-        <div className="mt-6">
-          <label htmlFor="manual-code" className="text-sm text-muted">{t('scan.manual')}</label>
-          <div className="mt-2 flex gap-2">
-            <input
-              id="manual-code"
-              value={manual}
-              onChange={(event) => setManual(event.target.value)}
-              placeholder={t('scan.manualPlaceholder')}
-              className="min-w-0 flex-1 rounded-control border border-line px-3 py-2 text-sm"
-            />
-            <button
-              type="button"
-              onClick={() => manual.trim() && open(manual.trim())}
-              className="rounded-control border border-accent px-4 text-sm text-accent"
-            >
-              OK
-            </button>
-          </div>
+        <div className="pointer-events-none absolute inset-0 grid place-items-center">
+          <svg
+            viewBox="0 0 256 256"
+            className="h-64 w-64 text-white drop-shadow"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="10.67"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            {CORNERS.map((path) => (
+              <path key={path} d={path} />
+            ))}
+            <path d="M74.67 128 H181.33" />
+          </svg>
         </div>
-        </div>
+        <p
+          role={error ? 'alert' : undefined}
+          className={`absolute inset-x-0 bottom-[73px] px-6 text-center text-xs font-medium drop-shadow ${
+            error ? 'text-red-300' : 'text-white/90'
+          }`}
+        >
+          {error || t('scan.hint')}
+        </p>
       </div>
-      <BottomNav />
+    )
+  }
+
+  const denied = phase === 'denied'
+  return (
+    <div className="relative h-dvh overflow-hidden bg-surface-raised">
+      <div id="qr-reader" className="absolute inset-0" />
+      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-[10px] px-6 text-center">
+        <button
+          type="button"
+          aria-label={t('scan.close')}
+          onClick={close}
+          className="absolute right-[30px] top-[40px] text-muted"
+        >
+          <X size={24} strokeWidth={2} aria-hidden="true" />
+        </button>
+        <div className="flex w-full max-w-[390px] flex-col items-center gap-[10px] p-[10px]">
+          {denied ? (
+            <CameraOff size={100} strokeWidth={2} className="text-muted" aria-hidden="true" />
+          ) : (
+            <Camera size={100} strokeWidth={2} className="text-muted" aria-hidden="true" />
+          )}
+          <h1 className="font-heading text-xl font-semibold text-ink">
+            {denied ? t('scan.deniedTitle') : t('scan.askTitle')}
+          </h1>
+          <p className="max-w-[350px] font-heading text-sm font-medium text-muted">
+            {denied ? t('scan.deniedBody') : t('scan.askBody')}
+          </p>
+        </div>
+        {!denied && (
+          <button
+            type="button"
+            disabled={phase === 'requesting'}
+            onClick={requestCamera}
+            className="w-[300px] max-w-full rounded-control border border-line bg-accent py-[10px] font-heading text-base font-medium text-ink disabled:opacity-60"
+          >
+            {phase === 'requesting' ? t('scan.waiting') : t('scan.continue')}
+          </button>
+        )}
+        {!denied && error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+      </div>
     </div>
   )
 }

@@ -78,13 +78,14 @@
     "changeDestination": "Ubah tujuan"
   },
   "scan": {
-    "title": "Scan QR",
-    "ask": "Izinkan kamera untuk memindai kode QR fisik di setiap situs.",
-    "denied": "Akses kamera ditolak",
-    "start": "Nyalakan kamera",
-    "stop": "Matikan kamera",
-    "manual": "Atau masukkan kode situs",
-    "manualPlaceholder": "mis. pendopo-si-panji",
+    "close": "Tutup",
+    "askTitle": "Izinkan akses kamera",
+    "askBody": "Untuk memulai, sentuh \"Izinkan\" ketika diminta sehingga kamu dapat menggunakan kamera untuk scan kode QR.",
+    "continue": "Lanjutkan",
+    "waiting": "Menunggu izin…",
+    "deniedTitle": "Akses kamera ditolak",
+    "deniedBody": "Untuk memberikan izin akses kamera ke aplikasi, buka pengaturan pada browser yang kamu gunakan.",
+    "hint": "Arahkan kamera ke kode QR.",
     "invalid": "Kode QR tidak dikenal."
   },
   "spot": {

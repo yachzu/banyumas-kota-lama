@@ -78,13 +78,14 @@
     "changeDestination": "更改目的地"
   },
   "scan": {
-    "title": "扫描二维码",
-    "ask": "允许使用相机扫描各景点的实体二维码。",
-    "denied": "相机权限被拒绝",
-    "start": "打开相机",
-    "stop": "关闭相机",
-    "manual": "或输入景点代码",
-    "manualPlaceholder": "例如 pendopo-si-panji",
+    "close": "关闭",
+    "askTitle": "允许访问相机",
+    "askBody": "开始前，请在弹出提示时点击“允许”，以便使用相机扫描二维码。",
+    "continue": "继续",
+    "waiting": "正在等待授权…",
+    "deniedTitle": "相机权限被拒绝",
+    "deniedBody": "如需授予应用相机权限，请在您使用的浏览器设置中开启。",
+    "hint": "将相机对准二维码。",
     "invalid": "无法识别的二维码。"
   },
   "spot": {

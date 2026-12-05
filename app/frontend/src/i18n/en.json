@@ -78,13 +78,14 @@
     "changeDestination": "Change destination"
   },
   "scan": {
-    "title": "Scan QR",
-    "ask": "Allow the camera to scan the physical QR codes at each site.",
-    "denied": "Camera access denied",
-    "start": "Turn on camera",
-    "stop": "Turn off camera",
-    "manual": "Or enter a site code",
-    "manualPlaceholder": "e.g. pendopo-si-panji",
+    "close": "Close",
+    "askTitle": "Allow camera access",
+    "askBody": "To start, tap \"Allow\" when prompted so you can use the camera to scan QR codes.",
+    "continue": "Continue",
+    "waiting": "Waiting for permission…",
+    "deniedTitle": "Camera access denied",
+    "deniedBody": "To grant camera access to the app, open the settings in the browser you are using.",
+    "hint": "Point the camera at the QR code.",
     "invalid": "Unknown QR code."
   },
   "spot": {
