@@ -86,6 +86,7 @@
     "deniedTitle": "Camera access denied",
     "deniedBody": "To grant camera access to the app, open the settings in the browser you are using.",
     "hint": "Point the camera at the QR code.",
+    "torch": "Flash",
     "invalid": "Unknown QR code."
   },
   "spot": {

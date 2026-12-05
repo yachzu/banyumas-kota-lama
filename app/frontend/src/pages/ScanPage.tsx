@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
-import { Camera, CameraOff, X } from 'lucide-react'
+import { Camera, CameraOff, Flashlight, X } from 'lucide-react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../i18n'
 
@@ -44,6 +44,8 @@ export function ScanPage() {
             : null
   const [phase, setPhase] = useState<Phase>(forced ?? 'checking')
   const [error, setError] = useState('')
+  const [torchSupported, setTorchSupported] = useState(false)
+  const [torchOn, setTorchOn] = useState(false)
 
   const scanner = useRef<Html5Qrcode | null>(null)
   const scanned = useRef(false)
@@ -102,6 +104,8 @@ export function ScanPage() {
       if (starting.current || scanner.current) return
       starting.current = true
       setError('')
+      setTorchOn(false)
+      setTorchSupported(false)
       if (manual) {
         setPhase('requesting')
         timedOut.current = false
@@ -130,10 +134,18 @@ export function ScanPage() {
           }
           scanner.current = instance
           setPhase('scanning')
+          try {
+            const torch = instance.getRunningTrackCameraCapabilities().torchFeature()
+            setTorchSupported(torch.isSupported())
+          } catch {
+            // capabilities are unavailable on this browser/device
+          }
         })
         .catch((err: unknown) => {
           window.clearTimeout(timer.current)
           starting.current = false
+          setTorchOn(false)
+          setTorchSupported(false)
           try {
             instance.clear()
           } catch {
@@ -186,6 +198,18 @@ export function ScanPage() {
     startCamera(true)
   }
 
+  const toggleTorch = async () => {
+    const instance = scanner.current
+    if (!instance || !torchSupported) return
+    try {
+      const torch = instance.getRunningTrackCameraCapabilities().torchFeature()
+      await torch.apply(!torchOn)
+      setTorchOn(!torchOn)
+    } catch {
+      // ignore unsupported or failed torch changes
+    }
+  }
+
   const close = () => {
     void stopScanner().then(() => {
       if (location.key === 'default') navigate('/home', { replace: true })
@@ -200,36 +224,48 @@ export function ScanPage() {
       <div id="qr-reader" className="absolute inset-0" />
       {scanning && (
         <>
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/60 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/60 to-transparent" />
+          <button
+            type="button"
+            aria-label={t('scan.torch')}
+            aria-pressed={torchOn}
+            disabled={!torchSupported}
+            onClick={() => void toggleTorch()}
+            className={`absolute left-[30px] top-[30px] z-20 drop-shadow disabled:opacity-40 ${
+              torchOn ? 'text-yellow-300' : 'text-white'
+            }`}
+          >
+            <Flashlight size={24} strokeWidth={2} aria-hidden="true" />
+          </button>
           <button
             type="button"
             aria-label={t('scan.close')}
             onClick={close}
-            className="absolute right-[30px] top-[30px] z-10 text-white drop-shadow"
+            className="absolute right-[30px] top-[30px] z-20 text-white drop-shadow"
           >
             <X size={24} strokeWidth={2} aria-hidden="true" />
           </button>
           <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
-            <svg
-              viewBox="0 0 256 256"
-              className="h-64 w-64 text-white drop-shadow"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="10.67"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              {CORNERS.map((path) => (
-                <path key={path} d={path} />
-              ))}
-              <path d="M74.67 128 H181.33" />
-            </svg>
+            <div className="scan-frame relative h-64 w-64 rounded-[24px]">
+              <svg
+                viewBox="0 0 256 256"
+                className="absolute inset-0 h-full w-full text-white drop-shadow"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="10.67"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {CORNERS.map((path) => (
+                  <path key={path} d={path} />
+                ))}
+              </svg>
+              <span className="scan-line absolute inset-x-0 mx-auto h-[2px] w-40 rounded-full bg-white/90 shadow-[0_0_8px_rgba(255,255,255,0.9)]" />
+            </div>
           </div>
           <p
             role={error ? 'alert' : undefined}
-            className={`absolute inset-x-0 bottom-[73px] z-10 px-6 text-center text-xs font-medium drop-shadow ${
+            className={`absolute inset-x-0 bottom-[73px] z-20 px-6 text-center text-xs font-medium drop-shadow ${
               error ? 'text-red-300' : 'text-white/90'
             }`}
           >

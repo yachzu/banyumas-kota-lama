@@ -86,6 +86,7 @@
     "deniedTitle": "Akses kamera ditolak",
     "deniedBody": "Untuk memberikan izin akses kamera ke aplikasi, buka pengaturan pada browser yang kamu gunakan.",
     "hint": "Arahkan kamera ke kode QR.",
+    "torch": "Senter",
     "invalid": "Kode QR tidak dikenal."
   },
   "spot": {

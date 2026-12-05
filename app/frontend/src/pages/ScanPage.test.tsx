@@ -15,11 +15,17 @@ const permissions = vi.hoisted(() => ({
   query: vi.fn(),
 }))
 
+const torch = vi.hoisted(() => ({
+  isSupported: vi.fn(),
+  apply: vi.fn(),
+}))
+
 vi.mock('html5-qrcode', () => {
   class Html5Qrcode {
     start = qr.start
     stop = qr.stop
     clear = qr.clear
+    getRunningTrackCameraCapabilities = () => ({ torchFeature: () => torch })
   }
   return { Html5Qrcode }
 })
@@ -54,6 +60,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   qr.stop.mockResolvedValue(undefined)
   qr.start.mockResolvedValue(undefined)
+  torch.isSupported.mockReturnValue(true)
+  torch.apply.mockResolvedValue(undefined)
   permissions.query.mockResolvedValue({ state: 'prompt' })
   Object.defineProperty(navigator, 'permissions', {
     configurable: true,
@@ -253,6 +261,41 @@ describe('ScanPage navigasi', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tutup' }))
 
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/home'))
+  })
+})
+
+describe('ScanPage senter', () => {
+  it('menyalakan dan mematikan senter lewat track kamera', async () => {
+    permissions.query.mockResolvedValue({ state: 'granted' })
+    renderScan()
+
+    const button = await screen.findByRole('button', { name: 'Senter' })
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(button)
+    await waitFor(() => expect(torch.apply).toHaveBeenLastCalledWith(true))
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'))
+
+    fireEvent.click(button)
+    await waitFor(() => expect(torch.apply).toHaveBeenLastCalledWith(false))
+    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'))
+  })
+
+  it('menonaktifkan senter saat tidak ada kamera', () => {
+    renderScan('/scan?state=scan')
+
+    expect(screen.getByRole('button', { name: 'Senter' })).toBeDisabled()
+  })
+
+  it('menonaktifkan senter saat track tidak mendukung torch', async () => {
+    torch.isSupported.mockReturnValue(false)
+    permissions.query.mockResolvedValue({ state: 'granted' })
+    renderScan()
+
+    const button = await screen.findByRole('button', { name: 'Senter' })
+    await waitFor(() => expect(torch.isSupported).toHaveBeenCalled())
+    expect(button).toBeDisabled()
   })
 })
 
