@@ -162,5 +162,11 @@
     },
     "photoAlt": "Photo {n}",
     "heroAlt": "{name} — photo {n}"
+  },
+  "kategori": {
+    "kawasan-bersejarah": "Historic Area",
+    "bangunan-bersejarah": "Historic Building",
+    "tempat-ibadah": "Place of Worship",
+    "umkm-kuliner": "Local Business & Culinary"
   }
 }

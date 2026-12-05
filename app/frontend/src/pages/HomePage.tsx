@@ -15,6 +15,7 @@ import { useDragScroll } from '../hooks/useDragScroll'
 import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
 import { distanceMeters, formatDistance, nearestPOIs, WALKING_MPS, walkMinutes } from '../utils/distance'
+import { kategoriName } from '../utils/kategori'
 import { progressPhases, recommendedFromOrdered, routeEstimate, topPopular } from '../utils/home'
 import { itineraryFromMatrix } from '../utils/routeMatrix'
 
@@ -173,7 +174,7 @@ function RecommendedCard({
       <div className="mt-[10px] flex flex-col gap-[10px]">
         <h3 className="truncate font-heading text-base font-medium text-ink">{poi.nama}</h3>
         <div className="flex items-center justify-between gap-[10px]">
-          <p className="font-heading text-sm font-medium text-ink">{poi.kategori.nama}</p>
+          <p className="font-heading text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</p>
           <Meta poi={poi} metric={metric} showLikes={false} singleRoute />
         </div>
         {isPending ? (
@@ -491,7 +492,7 @@ export function HomePage() {
                 >
                   <div className="flex items-center justify-between gap-[10px] bg-accent p-5">
                     <div className="min-w-0 flex-1">
-                      <p className="font-heading text-base font-medium text-ink">{kategori.nama}</p>
+                      <p className="font-heading text-base font-medium text-ink">{kategoriName(kategori.nama, t)}</p>
                       <div className="mt-[10px] flex flex-wrap items-center gap-x-[5px] gap-y-[3px] font-heading text-xs font-medium text-ink">
                         <MetricValue metric={headerMetric} />
                       </div>
@@ -616,7 +617,7 @@ export function HomePage() {
                     }}
                   >
                     <div className="flex items-center justify-between gap-[10px]">
-                      <span className="font-heading text-sm font-medium text-ink">{poi.kategori.nama}</span>
+                      <span className="font-heading text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</span>
                       <Meta poi={poi} metric={metricFor(poi)} showDistance={false} />
                     </div>
                     <h3 className="line-clamp-2 font-heading text-[20px] font-medium leading-[27px] text-ink">

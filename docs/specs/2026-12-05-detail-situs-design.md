@@ -110,12 +110,19 @@ Key internal seed (`sumber`, `validasi_koordinat`) **tidak** dirender.
 - tab Lainnya merender baris whitelist (termasuk placeholder) dan **tidak** merender key
   internal;
 - pill bahasa membuka panel dan mengganti bahasa aktif;
-- CTA: tombol "Mulai perjalanan" + link Google Maps (hilang saat preferensi eksternal).
+- CTA: tombol "Mulai perjalanan" + link Google Maps (hilang saat preferensi eksternal);
+- audio tanpa URL atau gagal dimuat menonaktifkan tombol putar (garis silang) tanpa
+  menghilangkan kartu; narasi yang gagal menampilkan pesan + "Coba lagi".
 
 ## Dampak
 
-Frontend saja (`PoiDetailPage`, ikon `Pause` di `MapDrawer`, i18n). Tidak ada endpoint,
-tabel, dependency, atau perubahan `AGENTS.md`.
+Frontend saja (`PoiDetailPage`, `AudioButton`, `ErrorCard`, `MapDrawer`, i18n). Tidak ada
+endpoint, tabel, dependency, atau perubahan `AGENTS.md`.
+
+Nama kategori diterjemahkan lewat kamus i18n (`kategori.<slug>` di 4 bahasa, helper
+`utils/kategori.ts`). Kategori baru dari UNSOED tetap tampil memakai nama aslinya sampai
+diterjemahkan; kamus ini menggantikan kebutuhan tabel `kategori_terjemahan` selama daftar
+kategori tetap.
 
 Status kunjungan hanya ditandai `useGeofence` saat pengguna berada di dalam polygon situs;
 membuka Detail Situs (dari QR, Home, atau Peta) **tidak** lagi menandai `visited`.

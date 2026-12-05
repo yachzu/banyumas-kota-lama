@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import type { POI } from '../api/types'
 import { useI18n } from '../i18n'
 import { formatDistance, walkMinutes } from '../utils/distance'
+import { kategoriName } from '../utils/kategori'
 
 type Props = {
   poi: POI
@@ -33,7 +34,7 @@ export function PoiCard({ poi, distanceM, durationS, estimate = false }: Props) 
       )}
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-[5px] py-[5px]">
         <p className="truncate font-heading text-base font-medium text-ink">{poi.nama}</p>
-        <p className="font-heading text-sm font-medium text-muted">{poi.kategori.nama}</p>
+        <p className="font-heading text-sm font-medium text-muted">{kategoriName(poi.kategori.nama, t)}</p>
         <div className="flex items-center gap-[5px] font-heading text-xs font-medium text-muted">
           <span
             className="flex shrink-0 items-center gap-[5px] whitespace-nowrap"

@@ -22,7 +22,11 @@ Berlaku untuk Home, Spot, Detail Situs, dan Map karena dicegat di `api/client.ts
 | `server` | HTTP 500 → kartu error "server bermasalah" |
 | `generic` | Payload rusak → kartu error umum |
 
-Contoh: `/home?state=slow`, `/map?state=network`, `/poi/kota-lama-banyumas?state=empty`.
+Contoh: `/home?state=slow`, `/spot?state=empty`, `/map?state=network`.
+
+`empty` hanya memengaruhi endpoint daftar (`/poi`, `/kategori`), jadi pakai di Home,
+Spot, atau Map. Detail Situs tidak punya daftar; untuk melihat kegagalannya pakai
+`network`, `server`, atau `generic`.
 
 ## State per halaman
 

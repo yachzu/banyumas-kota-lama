@@ -3,6 +3,7 @@ import { Check, ChevronDown, RouteArrowRight, Timer, X } from 'lucide-react'
 import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
 import { distanceMeters, formatDistance, walkMinutes } from '../../utils/distance'
+import { kategoriName } from '../../utils/kategori'
 
 const EXIT_MS = 160
 
@@ -148,7 +149,7 @@ export function RouteBar({
           onClick={() => (multiple ? onFocusStop?.(poi.identifier) : onReopen?.())}
           className="flex min-w-0 flex-1 flex-col items-start gap-[5px] text-left"
         >
-          <span className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</span>
+          <span className="font-heading text-xs font-medium text-muted">{kategoriName(poi.kategori.nama, t)}</span>
           <span className="w-full truncate font-heading text-base font-semibold text-ink">
             {poi.nama}
           </span>

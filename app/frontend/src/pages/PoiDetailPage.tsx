@@ -30,6 +30,7 @@ import {
   WALKING_MPS,
   walkMinutes,
 } from '../utils/distance'
+import { kategoriName } from '../utils/kategori'
 import { recommendedFromOrdered } from '../utils/home'
 import { getVisited } from '../utils/visits'
 
@@ -357,7 +358,7 @@ export function PoiDetailPage() {
 
   const metadataRows: { label: string; value: string }[] = [
     { label: t('detail.meta.name'), value: poi.nama },
-    { label: t('detail.meta.category'), value: poi.kategori.nama },
+    { label: t('detail.meta.category'), value: kategoriName(poi.kategori.nama, t) },
     {
       label: t('detail.meta.coordinate'),
       value: `${poi.latitude.toFixed(6)}, ${poi.longitude.toFixed(6)}`,
@@ -463,7 +464,7 @@ export function PoiDetailPage() {
 
               <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(239,237,233,0.25),rgba(239,237,233,0.25)_45%,rgba(239,237,233,0))]">
                 <div className="px-5 pb-5 pt-10">
-                  <p className="text-sm font-medium text-ink">{poi.kategori.nama}</p>
+                  <p className="text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</p>
                   <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6 text-ink">{poi.nama}</h1>
                   <div className="mt-1 flex items-center gap-[5px] text-xs font-medium text-ink">
                     {headerMeta.map((item) => (

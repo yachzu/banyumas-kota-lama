@@ -162,5 +162,11 @@
     },
     "photoAlt": "Foto {n}",
     "heroAlt": "{name} — foto {n}"
+  },
+  "kategori": {
+    "kawasan-bersejarah": "Kawasan Bersejarah",
+    "bangunan-bersejarah": "Bangunan Bersejarah",
+    "tempat-ibadah": "Tempat Ibadah",
+    "umkm-kuliner": "UMKM & Kuliner"
   }
 }

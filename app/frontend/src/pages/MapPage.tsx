@@ -18,6 +18,7 @@ import { useVisited } from '../hooks/useVisited'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
 import { recommendedFromOrdered } from '../utils/home'
+import { kategoriName } from '../utils/kategori'
 import { itineraryFromMatrix } from '../utils/routeMatrix'
 import { remainingDistancesToStops, remainingFromStopDistances } from '../utils/routeProgress'
 
@@ -118,8 +119,12 @@ export function MapPage() {
   const pois = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return allPois
-    return allPois.filter((poi) => poi.nama.toLowerCase().includes(needle))
-  }, [allPois, query])
+    return allPois.filter(
+      (poi) =>
+        poi.nama.toLowerCase().includes(needle) ||
+        kategoriName(poi.kategori.nama, t).toLowerCase().includes(needle),
+    )
+  }, [allPois, query, t])
 
   const queryIds = Array.from(
     new Set((searchParams.get('poi') || '').split(',').filter(Boolean)),

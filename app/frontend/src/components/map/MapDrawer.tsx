@@ -6,6 +6,7 @@ import type { POI } from '../../api/types'
 import { AudioButton } from '../AudioButton'
 import { useI18n } from '../../i18n'
 import { formatDistance, walkMinutes } from '../../utils/distance'
+import { kategoriName } from '../../utils/kategori'
 
 const SWIPE_CLOSE_PX = 80
 
@@ -217,7 +218,7 @@ export function MapDrawer({
 
         <div className="flex items-center gap-[15px]">
           <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-            <p className="font-heading text-xs font-medium text-muted">{poi.kategori.nama}</p>
+            <p className="font-heading text-xs font-medium text-muted">{kategoriName(poi.kategori.nama, t)}</p>
             <h2 id={titleId} className="truncate font-heading text-[18px] font-medium text-ink">
               {poi.nama}
             </h2>

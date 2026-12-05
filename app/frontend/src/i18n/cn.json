@@ -162,5 +162,11 @@
     },
     "photoAlt": "照片 {n}",
     "heroAlt": "{name} — 照片 {n}"
+  },
+  "kategori": {
+    "kawasan-bersejarah": "历史街区",
+    "bangunan-bersejarah": "历史建筑",
+    "tempat-ibadah": "宗教场所",
+    "umkm-kuliner": "本地特色与美食"
   }
 }

@@ -10,6 +10,7 @@ import { PoiCard } from '../components/PoiCard'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
+import { kategoriName } from '../utils/kategori'
 
 function SpotSkeleton() {
   return (
@@ -171,7 +172,7 @@ export function SpotPage() {
                         : 'bg-surface/20 text-muted'
                     }`}
                   >
-                    {kategori.nama}
+                    {kategoriName(kategori.nama, t)}
                   </button>
                 ))}
               </div>

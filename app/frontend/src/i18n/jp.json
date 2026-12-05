@@ -162,5 +162,11 @@
     },
     "photoAlt": "写真 {n}",
     "heroAlt": "{name} — 写真 {n}"
+  },
+  "kategori": {
+    "kawasan-bersejarah": "歴史地区",
+    "bangunan-bersejarah": "歴史的建造物",
+    "tempat-ibadah": "宗教施設",
+    "umkm-kuliner": "地元商店・グルメ"
   }
 }
