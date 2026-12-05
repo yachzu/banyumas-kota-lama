@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPinned, MapPinCheck, OctagonAlert, RouteArrowRight, Route as RouteIcon, ServerCrash, ThumbsUp, Timer, TriangleAlert, Trophy, WifiOff } from 'lucide-react'
+import { Check, ChevronRight, CircleCheckBig, Footprints, Heart, MapPinned, MapPinCheck, RouteArrowRight, Route as RouteIcon, ThumbsUp, Timer, TriangleAlert, Trophy } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { errorKind } from '../api/errors'
 import { useKategori, useNarasi, usePOI, useWalkMatrix } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
+import { ErrorCard } from '../components/ErrorCard'
 import { SportShoeIcon } from '../components/icons/SportShoeIcon'
 import { PoiCard } from '../components/PoiCard'
 import { useGreeting } from '../hooks/useGreeting'
@@ -141,33 +143,6 @@ function HomeSkeleton() {
   )
 }
 
-function ErrorCard({ kind, onRetry }: { kind: 'network' | 'server' | 'generic'; onRetry: () => void }) {
-  const { t } = useI18n()
-  const Icon = kind === 'network' ? WifiOff : kind === 'server' ? ServerCrash : OctagonAlert
-  const bodyKey = kind === 'network'
-    ? 'home.loadErrorNetwork'
-    : kind === 'server'
-      ? 'home.loadErrorServer'
-      : 'home.loadErrorGeneric'
-  return (
-    <div
-      role="alert"
-      className="flex w-full max-w-[372px] flex-col items-center gap-[15px] rounded-card border border-line bg-surface px-[25px] py-5 text-center"
-    >
-      <Icon size={80} strokeWidth={2} className="text-ink" aria-hidden="true" />
-      <h2 className="font-heading text-[20px] font-medium text-ink">{t('home.loadErrorTitle')}</h2>
-      <p className="font-heading text-xs font-medium leading-[14px] text-muted">{t(bodyKey)}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="flex h-[34px] items-center rounded-[50px] border border-line bg-accent-soft px-[15px] font-heading text-sm font-medium text-ink"
-      >
-        {t('common.retry')}
-      </button>
-    </div>
-  )
-}
-
 function RecommendedCard({
   poi,
   metric,
@@ -266,14 +241,7 @@ export function HomePage() {
     if (poiQuery.isError) void poiQuery.refetch()
     if (kategoriQuery.isError) void kategoriQuery.refetch()
   }
-  const errorStatus = (queryError as Error & { status?: number } | null)?.status
-  const errorKind: 'network' | 'server' | 'generic' = !queryError
-    ? 'generic'
-    : queryError instanceof TypeError
-      ? 'network'
-      : (errorStatus !== undefined && errorStatus >= 500) || /^HTTP 5\d\d/.test(queryError.message)
-        ? 'server'
-        : 'generic'
+  const kind = errorKind(queryError)
 
   const pois = poiData?.data || []
   const visited = useVisited()
@@ -410,7 +378,7 @@ export function HomePage() {
             <HomeSkeleton />
           ) : queryError ? (
             <div className="flex flex-1 items-center justify-center px-[15px]">
-              <ErrorCard kind={errorKind} onRetry={retryData} />
+              <ErrorCard kind={kind} onRetry={retryData} />
             </div>
           ) : (
           <div className="motion-safe:animate-[fade-in_200ms_ease-out]">

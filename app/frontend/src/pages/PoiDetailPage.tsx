@@ -15,10 +15,12 @@ import {
 } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useLike, useNarasi, usePOI, usePOIDetail, useWalkMatrix } from '../api/hooks'
+import { errorKind } from '../api/errors'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useRoutePreference } from '../hooks/useRoutePreference'
 import { AudioButton } from '../components/AudioButton'
 import { BottomNav } from '../components/BottomNav'
+import { ErrorCard } from '../components/ErrorCard'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import {
   distanceMeters,
@@ -226,7 +228,7 @@ export function PoiDetailPage() {
   // Frozen at mount so the Rec label does not flip if the geofence records a
   // visit while this page is open.
   const [visited] = useState(getVisited)
-  const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
+  const poiRequest = usePOIDetail(identifier)
   const { data: listQuery } = usePOI()
   const narasiQuery = useNarasi(identifier, lang)
   const narasi = narasiQuery.data
@@ -239,7 +241,7 @@ export function PoiDetailPage() {
       : undefined
   const walkQuery = useWalkMatrix(origin)
 
-  const poi = poiQuery?.data
+  const poi = poiRequest.data?.data
   const gallery = poi?.galeri_urls.length ? poi.galeri_urls : HERO_FALLBACK
   const slides = gallery.slice(0, 5).filter((url) => !failedUrls.includes(url))
   const count = slides.length
@@ -329,8 +331,19 @@ export function PoiDetailPage() {
     navigate(`/map?poi=${encodeURIComponent(poi.identifier)}`)
   }
 
-  if (isLoading) return <div className="p-6 text-sm text-muted">{t('common.loading')}</div>
-  if (isError || !poi) return <div className="p-6 text-sm text-danger">{t('common.notFound')}</div>
+  if (poiRequest.isLoading) return <div className="p-6 text-sm text-muted">{t('common.loading')}</div>
+  if (poiRequest.isError || !poi) {
+    const status = (poiRequest.error as { status?: number } | null)?.status
+    // A vanished identifier is not a network problem; only real failures get retry.
+    if (!poiRequest.isError || status === 404) {
+      return <div className="p-6 text-sm text-danger">{t('common.notFound')}</div>
+    }
+    return (
+      <div className="flex min-h-dvh items-center justify-center px-[15px]">
+        <ErrorCard kind={errorKind(poiRequest.error)} onRetry={() => void poiRequest.refetch()} />
+      </div>
+    )
+  }
 
   const headerMeta: { key: string; icon: Icon; label: string }[] = [
     { key: 'distance', icon: Route, label: distanceText },

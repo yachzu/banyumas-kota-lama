@@ -413,6 +413,21 @@ describe('MapPage rute dan modal peringatan', () => {
   })
 })
 
+describe('MapPage error data', () => {
+  it('menampilkan kartu error dengan tombol coba lagi saat daftar situs gagal', () => {
+    vi.mocked(usePOI).mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      error: new TypeError('Failed to fetch'),
+      refetch: vi.fn(),
+    } as never)
+    renderPage('/map')
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Coba lagi' })).toBeInTheDocument()
+  })
+})
+
 describe('MapPage drawer aksesibilitas', () => {
   it('modal, fokus awal di dialog, Escape menutup drawer', async () => {
     renderPage('/map?state=drawer')

@@ -266,6 +266,37 @@ describe('PoiDetailPage bahasa', () => {
   })
 })
 
+describe('PoiDetailPage error', () => {
+  it('menampilkan kartu error jaringan dengan tombol coba lagi', () => {
+    const refetch = vi.fn()
+    vi.mocked(usePOIDetail).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new TypeError('Failed to fetch'),
+      refetch,
+    } as never)
+    renderPage()
+    expect(
+      screen.getByText('Gagal terhubung ke server. Periksa koneksi, lalu coba lagi.'),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }))
+    expect(refetch).toHaveBeenCalled()
+  })
+
+  it('menampilkan pesan tidak ditemukan untuk identifier yang tidak ada', () => {
+    vi.mocked(usePOIDetail).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: Object.assign(new Error('HTTP 404'), { status: 404 }),
+    } as never)
+    renderPage()
+    expect(screen.getByText('Situs tidak ditemukan.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Coba lagi' })).not.toBeInTheDocument()
+  })
+})
+
 describe('PoiDetailPage audio', () => {
   it('menonaktifkan tombol putar saat audio tidak tersedia', () => {
     renderPage()

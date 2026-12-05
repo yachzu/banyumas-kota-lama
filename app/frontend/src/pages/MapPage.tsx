@@ -3,9 +3,11 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LocateFixed, MapPinOff, RouteOff, Search, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
+import { errorKind } from '../api/errors'
 import { usePOI, useRute, useWalkMatrix } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
+import { ErrorCard } from '../components/ErrorCard'
 import { MapDrawer, type RouteStatus } from '../components/map/MapDrawer'
 import { PIN_RED, pinHtml } from '../components/map/marker'
 import { RouteBar } from '../components/map/RouteBar'
@@ -49,7 +51,8 @@ export function MapPage() {
   const { t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const geo = useGeolocation()
-  const { data: poiData } = usePOI()
+  const poiQuery = usePOI()
+  const poiData = poiQuery.data
   const visited = useVisited()
   // Dev-only preview: ?state=search|drawer|peek|notif|focused|routeoff
   const preview = import.meta.env.DEV ? searchParams.get('state') : null
@@ -690,6 +693,15 @@ export function MapPage() {
     <div className="flex h-dvh flex-col overflow-hidden bg-surface">
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <div ref={container} className="absolute inset-0 isolate" />
+
+        {poiQuery.isError && (
+          <div className="absolute inset-0 z-40 grid place-items-center bg-surface px-[15px]">
+            <ErrorCard
+              kind={errorKind(poiQuery.error)}
+              onRetry={() => void poiQuery.refetch()}
+            />
+          </div>
+        )}
 
         {scrimVisible && (
           <div

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { OctagonAlert, Search, ServerCrash, WifiOff, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
+import { errorKind } from '../api/errors'
 import { useKategori, usePOI, useWalkMatrix } from '../api/hooks'
 import type { POI } from '../api/types'
 import { BottomNav } from '../components/BottomNav'
+import { ErrorCard } from '../components/ErrorCard'
 import { PoiCard } from '../components/PoiCard'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
@@ -29,41 +31,6 @@ function SpotSkeleton() {
           </div>
         </div>
       ))}
-    </div>
-  )
-}
-
-function SpotError({
-  kind,
-  onRetry,
-}: {
-  kind: 'network' | 'server' | 'generic'
-  onRetry: () => void
-}) {
-  const { t } = useI18n()
-  const Icon = kind === 'network' ? WifiOff : kind === 'server' ? ServerCrash : OctagonAlert
-  const bodyKey =
-    kind === 'network'
-      ? 'home.loadErrorNetwork'
-      : kind === 'server'
-        ? 'home.loadErrorServer'
-        : 'home.loadErrorGeneric'
-
-  return (
-    <div
-      role="alert"
-      className="flex w-full max-w-[372px] flex-col items-center gap-[15px] rounded-card border border-line bg-surface px-[25px] py-5 text-center"
-    >
-      <Icon size={80} strokeWidth={2} className="text-ink" aria-hidden="true" />
-      <h2 className="font-heading text-[20px] font-medium text-ink">{t('home.loadErrorTitle')}</h2>
-      <p className="font-heading text-xs font-medium leading-[14px] text-muted">{t(bodyKey)}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="flex h-[34px] items-center rounded-[50px] border border-line bg-accent-soft px-[15px] font-heading text-sm font-medium text-ink"
-      >
-        {t('common.retry')}
-      </button>
     </div>
   )
 }
@@ -121,14 +88,7 @@ export function SpotPage() {
   const loading =
     (poiQuery.isPending && !poiData) || (kategoriQuery.isPending && !kategoriData)
   const queryError = poiQuery.error || kategoriQuery.error
-  const errorStatus = (queryError as Error & { status?: number } | null)?.status
-  const errorKind: 'network' | 'server' | 'generic' = !queryError
-    ? 'generic'
-    : queryError instanceof TypeError
-      ? 'network'
-      : (errorStatus !== undefined && errorStatus >= 500) || /^HTTP 5\d\d/.test(queryError.message)
-        ? 'server'
-        : 'generic'
+  const kind = errorKind(queryError)
   const retryData = () => {
     if (poiQuery.isError) void poiQuery.refetch()
     if (kategoriQuery.isError) void kategoriQuery.refetch()
@@ -237,7 +197,7 @@ export function SpotPage() {
             <SpotSkeleton />
         ) : queryError ? (
           <div className="flex flex-1 items-center justify-center px-[15px] pb-[15px]">
-            <SpotError kind={errorKind} onRetry={retryData} />
+            <ErrorCard kind={kind} onRetry={retryData} />
           </div>
         ) : (
           <div className="flex flex-col gap-[12px] px-[15px] py-[15px]">
