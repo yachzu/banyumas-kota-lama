@@ -425,10 +425,11 @@ export function HomePage() {
           </div>
           <div className="mt-[15px] flex justify-between gap-[5px]">
             {phases.map((size, index) => {
-              const complete = size > 0 && visitedCount >= boundaries[index + 1]
+              if (size === 0) return null
+              const complete = visitedCount >= boundaries[index + 1]
               const PhaseIcon = complete ? CircleCheckBig : phaseIcons[index]
               return (
-                <div key={phaseLabels[index]} className="flex w-1/3 flex-col items-start gap-[5px]">
+                <div key={phaseLabels[index]} className="flex flex-1 flex-col items-start gap-[5px]">
                   <div className={`flex w-[100px] flex-col gap-[5px] ${['mr-auto', 'mx-auto', 'ml-auto'][index]}`}>
                     <div className="flex gap-[5px]">
                       {Array.from({ length: size }, (_, dot) => (

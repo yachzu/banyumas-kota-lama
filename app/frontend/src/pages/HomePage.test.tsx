@@ -80,6 +80,13 @@ describe('HomePage jarak dari matriks', () => {
     localStorage.clear()
   })
 
+  it('menyembunyikan fase kosong bila total POI kurang dari tiga', () => {
+    renderHome()
+    expect(screen.getByText('Perintis')).toBeInTheDocument()
+    expect(screen.queryByText('Penjelajah')).not.toBeInTheDocument()
+    expect(screen.queryByText('Tuntas')).not.toBeInTheDocument()
+  })
+
   it('menghitung kunjungan hanya untuk POI yang masih ada di dataset', () => {
     const sites = ['a', 'b', 'c'].map((id) => ({ ...poi, id, identifier: id, nama: `Situs ${id}` }))
     vi.mocked(usePOI).mockReturnValue({

@@ -153,17 +153,17 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 
 ## 5. Temuan Low
 
-| ID | Lokasi | Temuan | Saran |
+| ID | Lokasi | Temuan | Saran / Status |
 |---|---|---|---|
-| L1 | `utils/distance.ts` | `formatDistance` selalu km/2 desimal; jarak <10 m tampil "0.00 km". | Tampilkan meter di bawah 1 km. |
-| L2 | `HomePage.tsx` | `RecommendedCard` memanggil `useNarasi` per kartu; sampai 5 request tambahan. | Ambil excerpt dari satu sumber/batch. |
-| L3 | `SpotPage.tsx` | Mengambil semua POI lalu memfilter kategori di client, padahal backend mendukung `?kategori_id=`. | Kirim `kategoriId` ke `usePOI`. |
-| L4 | `PoiDetailPage.tsx` | Audio fixed `width: 372`; label tab, "Loading…", "POI not found." hardcoded. | `w-full`, pindahkan string ke i18n. |
-| L5 | `vite.config.ts` | Precache tidak mencakup audio dan `boundaries.geojson`. | Tambah runtime/precache atau dokumentasikan bahwa offline hanya shell. |
-| L6 | `PoiDetailPage.tsx` | `navigate(-1)` dari QR deep link dapat keluar aplikasi. | Fallback ke `/home` bila history tidak ada. |
-| L7 | `visits.ts`, `visitor.ts`, `useTheme.ts`, `i18n/index.tsx` | `localStorage.setItem` tanpa try/catch. | Safe storage wrapper. |
-| L8 | `utils/home.ts` | `progressPhases(2)` menghasilkan `[1,1,0]`; fase ketiga tanpa dot. | Distribusikan sisa atau sembunyikan fase kosong. |
-| L9 | `utils/distance.ts` vs `route.go` | `Math.round` JS dan `fmt "%.3f"` Go berbeda di batas setengah; hanya cache miss ekstra. | Samakan metode pembulatan atau terima. |
+| L1 | `utils/distance.ts` | `formatDistance` selalu km/2 desimal; jarak <10 m tampil "0.00 km". | **Selesai**: meter di bawah 1 km, km di atasnya. |
+| L2 | `HomePage.tsx` | `RecommendedCard` memanggil `useNarasi` per kartu; sampai 5 request tambahan. | **Diterima**: maksimal 5 request, sudah di-cache TanStack; batching butuh perubahan kontrak API. |
+| L3 | `SpotPage.tsx` | Mengambil semua POI lalu memfilter kategori di client, padahal backend mendukung `?kategori_id=`. | **Selesai**: `usePOI(kategoriId)` memakai filter server. |
+| L4 | `PoiDetailPage.tsx` | Audio fixed `width: 372`; label tab, "Loading…", "POI not found." hardcoded. | **Selesai**: `w-full max-w-[372px]`, semua label via i18n. |
+| L5 | `vite.config.ts` | Precache tidak mencakup audio dan `boundaries.geojson`. | **Diterima**: service worker hanya precache app shell; audio/boundary butuh jaringan (offline penuh = Fase 2). |
+| L6 | `PoiDetailPage.tsx` | `navigate(-1)` dari QR deep link dapat keluar aplikasi. | **Selesai**: fallback `/home` bila `location.key === 'default'`. |
+| L7 | `visits.ts`, `visitor.ts`, `useTheme.ts`, `i18n/index.tsx` | `localStorage.setItem` tanpa try/catch. | **Selesai**: helper `utils/storage.ts` untuk baca/tulis best-effort. |
+| L8 | `utils/home.ts` | `progressPhases(2)` menghasilkan `[1,1,0]`; fase ketiga tanpa dot. | **Selesai**: fase kosong tidak dirender. |
+| L9 | `utils/distance.ts` vs `route.go` | `Math.round` JS dan `fmt "%.3f"` Go berbeda di batas setengah; hanya cache miss ekstra. | **Selesai**: `cacheKey` route dan matrix menyamakan pembulatan browser. |
 
 ## 6. Drift Dokumen vs Kode
 
@@ -210,7 +210,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 Verifikasi setelah remediasi:
 
 - `go test -race ./...` hijau (dengan DB lokal).
-- `npm test` 162 test / 25 file hijau.
+- `npm test` 202 test / 29 file hijau.
 - `npm run lint` bersih.
 - `npm run build` sukses; PWA generate 24 entri precache.
 
@@ -236,13 +236,11 @@ Review fresh-context setelah merge P0 menemukan dua masalah High pada hasil awal
 3. H8 — selesai: cache rute/matrix berbatas 1024, bucket rate limit berbatas 4096, limit IP + visitor; sisa edge rate limit saat deploy.
 4. M1–M13 — selesai; sisa Lighthouse PWA, screenshot manifest, dan E2E.
 
-**P2 — Low:**
-
-L1–L9.
+**P2 — Low:** L1, L3, L4, L6–L9 selesai; L2 dan L5 diterima dengan alasan di atas. Sisa `/health` DB-ping, Lighthouse/screenshot PWA, dan E2E tetap backlog.
 
 ## 11. Batasan Audit
 
 - Ini review statis + uji runtime terarah, bukan load test, uji perangkat GPS/kamera nyata, atau audit CVE dependency.
 - Perilaku `NULL` sebelum perbaikan disimpulkan dari skema dan kode; tidak ada penyisipan baris NULL saat audit read-only.
 - Test DB di-skip bila Postgres lokal tidak tersedia; CI menjalankannya dengan service Postgres. Hasil `go test` hijau tanpa DB tidak membuktikan seluruh query repository.
-- Temuan Low belum diperbaiki pada branch ini.
+- Temuan Low sudah diremediasi (kecuali L2 dan L5 yang diterima); E2E dan uji perangkat asli tetap di luar cakupan audit ini.

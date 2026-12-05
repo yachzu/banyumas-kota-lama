@@ -71,6 +71,14 @@ func TestCacheKeySnapsOriginTo100m(t *testing.T) {
 	}
 }
 
+func TestCacheKeyHalfBoundaryMatchesBrowser(t *testing.T) {
+	// Math.round(-7521.5) = -7521, while fmt("%.3f", -7.5215) says -7.522.
+	got := cacheKey([]string{"a"}, &Origin{Latitude: -7.5215, Longitude: 109.2945})
+	if want := "-7.521,109.295|a"; got != want {
+		t.Fatalf("key = %q, want %q", got, want)
+	}
+}
+
 func TestStraightFallback(t *testing.T) {
 	coords := [][]float64{{109.0, -7.0}, {109.0, -7.001}}
 	got := straight(coords)

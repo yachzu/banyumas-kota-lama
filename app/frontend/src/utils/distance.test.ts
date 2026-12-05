@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { snapOrigin } from './distance'
+import { formatDistance, snapOrigin } from './distance'
+
+describe('formatDistance', () => {
+  it('memakai meter di bawah 1 km', () => {
+    expect(formatDistance(0)).toBe('0 m')
+    expect(formatDistance(12.6)).toBe('13 m')
+    expect(formatDistance(850)).toBe('850 m')
+    expect(formatDistance(999)).toBe('999 m')
+    expect(formatDistance(1000)).toBe('1.00 km')
+    expect(formatDistance(1500)).toBe('1.50 km')
+  })
+})
 
 describe('snapOrigin', () => {
   it('membulatkan origin ke tiga desimal agar getaran GPS memakai kunci yang sama', () => {

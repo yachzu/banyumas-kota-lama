@@ -10,6 +10,7 @@
     "back": "返回",
     "retry": "重试",
     "loading": "加载中…",
+    "notFound": "未找到该地点。",
     "error": "发生错误。",
     "like": "喜欢"
   },
@@ -142,6 +143,7 @@
     "route": "步行路线",
     "estimated": "估算路线",
     "noGallery": "暂无照片，等待 UNSOED 提供内容。",
+    "audioProgress": "音频进度",
     "distance": "距离",
     "duration": "时长"
   }

@@ -51,9 +51,10 @@ function renderPage(entry = '/spot') {
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
-  vi.mocked(usePOI).mockReturnValue({
-    data: { data: pois }, isPending: false, isError: false, error: null, refetch: vi.fn(),
-  } as never)
+  vi.mocked(usePOI).mockImplementation((kategoriId?: number) => ({
+    data: { data: kategoriId ? pois.filter((poi) => poi.kategori.id === kategoriId) : pois },
+    isPending: false, isError: false, error: null, refetch: vi.fn(),
+  }) as never)
   vi.mocked(useKategori).mockReturnValue({
     data: { data: kategori }, isPending: false, isError: false, error: null, refetch: vi.fn(),
   } as never)
@@ -87,14 +88,14 @@ describe('SpotPage', () => {
     expect(screen.getByRole('link', { name: /Taman Sari/ })).toBeInTheDocument()
   })
 
-  it('memfilter kategori dari data awal tanpa query baru', () => {
+  it('meminta kategori ke server saat chip dipilih', () => {
     renderPage('/spot?kategori=abc')
     expect(screen.getByRole('button', { name: 'Semua' })).toHaveClass('bg-accent-soft')
-    expect(vi.mocked(usePOI)).toHaveBeenCalledWith()
+    expect(vi.mocked(usePOI)).toHaveBeenCalledWith(undefined)
 
     fireEvent.click(screen.getByRole('button', { name: 'Tempat Ibadah' }))
     expect(screen.getByTestId('location')).toHaveTextContent('?kategori=2')
-    expect(vi.mocked(usePOI).mock.calls.every((args) => args.length === 0)).toBe(true)
+    expect(vi.mocked(usePOI)).toHaveBeenLastCalledWith(2)
     expect(screen.getByRole('link', { name: /Sumur Mas/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Kota Lama Banyumas/ })).not.toBeInTheDocument()
 

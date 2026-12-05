@@ -784,7 +784,7 @@ describe('MapPage daftar rute', () => {
   it('menampilkan jarak per situs di baris daftar', () => {
     renderPage('/map?state=route-list')
     const rows = screen.getAllByRole('listitem')
-    expect(within(rows[0]).getByText(/\d+\.\d\d km/)).toBeInTheDocument()
+    expect(within(rows[0]).getByText(/\d+ m|\d+\.\d\d km/)).toBeInTheDocument()
   })
 
   it('menampilkan status selesai pada baris meta', () => {
@@ -863,8 +863,8 @@ describe('MapPage jarak tempuh rute', () => {
     renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
     fireEvent.click(screen.getByRole('button', { name: 'Daftar situs rute' }))
     const rows = screen.getAllByRole('listitem')
-    expect(within(rows[0]).getByText('0.00 km')).toBeInTheDocument()
-    expect(within(rows[1]).getByText(/0\.[1-9]\d km/)).toBeInTheDocument()
+    expect(within(rows[0]).getByText('0 m')).toBeInTheDocument()
+    expect(within(rows[1]).getByText(/[1-9]\d{1,2} m/)).toBeInTheDocument()
   })
 
   it('memakai stop_distances_m dari backend untuk baris daftar', () => {
@@ -890,7 +890,7 @@ describe('MapPage jarak tempuh rute', () => {
     renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
     fireEvent.click(screen.getByRole('button', { name: 'Daftar situs rute' }))
     const rows = screen.getAllByRole('listitem')
-    expect(within(rows[0]).getByText('0.30 km')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('300 m')).toBeInTheDocument()
     expect(within(rows[1]).getByText('1.20 km')).toBeInTheDocument()
   })
 })
@@ -1343,8 +1343,8 @@ describe('MapPage metrik dari matriks', () => {
     vi.mocked(useRute).mockReturnValue({ data: undefined, isError: true } as never)
     renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.521,109.2945')
     const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
-    expect(within(bar).getByText('≈0.00 km')).toBeInTheDocument()
-    expect(within(bar).getAllByText('0.75 km')).toHaveLength(1)
+    expect(within(bar).getByText('≈0 m')).toBeInTheDocument()
+    expect(within(bar).getAllByText('750 m')).toHaveLength(1)
   })
 
   it('memakai total matrix untuk route bar, bukan distance_m directions', async () => {
@@ -1389,9 +1389,9 @@ describe('MapPage metrik dari matriks', () => {
     } as never)
     renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.521,109.2945')
     const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
-    expect(within(bar).getAllByText('0.75 km').length).toBeGreaterThanOrEqual(2)
+    expect(within(bar).getAllByText('750 m').length).toBeGreaterThanOrEqual(2)
     expect(within(bar).getByText('10 mnt')).toBeInTheDocument()
-    expect(within(bar).queryByText('0.40 km')).not.toBeInTheDocument()
+    expect(within(bar).queryByText('400 m')).not.toBeInTheDocument()
   })
 
   it('memakai stop distance directions saat matrix fallback', async () => {
@@ -1437,10 +1437,10 @@ describe('MapPage metrik dari matriks', () => {
     } as never)
     renderPage('/map?poi=sumur-mas,kota-lama-banyumas&origin=-7.521,109.2945')
     const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
-    expect(within(bar).getByText('≈0.75 km')).toBeInTheDocument()
-    expect(within(bar).getByText('0.10 km')).toBeInTheDocument()
-    expect(within(bar).getByText('0.40 km')).toBeInTheDocument()
-    expect(within(bar).queryByText('0.01 km')).not.toBeInTheDocument()
+    expect(within(bar).getByText('≈750 m')).toBeInTheDocument()
+    expect(within(bar).getByText('100 m')).toBeInTheDocument()
+    expect(within(bar).getByText('400 m')).toBeInTheDocument()
+    expect(within(bar).queryByText('10 m')).not.toBeInTheDocument()
   })
 
   it('memakai origin snapshot rute, bukan posisi GPS yang bergerak', async () => {
@@ -1496,7 +1496,7 @@ describe('MapPage metrik dari matriks', () => {
     } as never)
     renderPage(`/map?poi=sumur-mas,kota-lama-banyumas&origin=${snapshot.lat},${snapshot.lng}`)
     const bar = await screen.findByRole('group', { name: 'Kota Lama Banyumas' })
-    expect(within(bar).getByText('0.75 km')).toBeInTheDocument()
+    expect(within(bar).getByText('750 m')).toBeInTheDocument()
     expect(within(bar).queryByText('5.00 km')).not.toBeInTheDocument()
   })
 
@@ -1512,7 +1512,7 @@ describe('MapPage metrik dari matriks', () => {
     renderPage()
     act(() => leaflet.markers[1].handler?.())
     const sheet = screen.getByRole('dialog', { name: 'Sumur Mas' })
-    expect(within(sheet).getByText('0.76 km')).toBeInTheDocument()
+    expect(within(sheet).getByText('760 m')).toBeInTheDocument()
     expect(within(sheet).getByText('10 mnt')).toBeInTheDocument()
   })
 
@@ -1542,7 +1542,7 @@ describe('MapPage metrik dari matriks', () => {
       },
     } as never)
     renderPage('/map?poi=sumur-mas,kota-lama-banyumas')
-    expect(screen.getByText('0.40 km')).toBeInTheDocument()
+    expect(screen.getByText('400 m')).toBeInTheDocument()
     expect(screen.getByText('5 mnt')).toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLike, useNarasi, usePOIDetail, useWalkMatrix } from '../api/hooks'
 import type { POI } from '../api/types'
@@ -30,10 +30,16 @@ const poi = {
   liked_by_me: false,
 } satisfies POI
 
-function renderPage() {
+function PathProbe() {
+  const { pathname } = useLocation()
+  return <span data-testid="path">{pathname}</span>
+}
+
+function renderPage(entries = ['/poi/sumur-mas'], index?: number) {
   return render(
-    <MemoryRouter initialEntries={['/poi/sumur-mas']}>
+    <MemoryRouter initialEntries={entries} initialIndex={index}>
       <I18nProvider>
+        <PathProbe />
         <Routes>
           <Route path="/poi/:identifier" element={<PoiDetailPage />} />
         </Routes>
@@ -59,6 +65,20 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   localStorage.clear()
+})
+
+describe('PoiDetailPage tombol kembali', () => {
+  it('kembali ke beranda bila detail dibuka langsung dari QR', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Kembali' }))
+    expect(screen.getByTestId('path')).toHaveTextContent('/home')
+  })
+
+  it('memakai riwayat bila halaman sebelumnya ada', () => {
+    renderPage(['/spot', '/poi/sumur-mas'], 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Kembali' }))
+    expect(screen.getByTestId('path')).toHaveTextContent('/spot')
+  })
 })
 
 describe('PoiDetailPage galeri', () => {

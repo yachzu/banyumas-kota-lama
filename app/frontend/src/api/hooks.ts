@@ -2,8 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { snapOrigin } from '../utils/distance'
 import { api } from './client'
 
-export const usePOI = () =>
-  useQuery({ queryKey: ['poi'], queryFn: () => api.poi() })
+export const usePOI = (kategoriId?: number) =>
+  useQuery({
+    queryKey: ['poi', kategoriId ?? 'all'],
+    queryFn: () => api.poi(kategoriId),
+  })
 
 export const usePOIDetail = (identifier: string) =>
   useQuery({ queryKey: ['poi', identifier], queryFn: () => api.poiDetail(identifier), enabled: !!identifier })

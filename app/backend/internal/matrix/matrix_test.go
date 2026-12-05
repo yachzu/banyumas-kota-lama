@@ -69,6 +69,14 @@ func TestCacheKeySnapsOriginTo100m(t *testing.T) {
 	}
 }
 
+func TestCacheKeyHalfBoundaryMatchesBrowser(t *testing.T) {
+	// Math.round(-7521.5) = -7521, while fmt("%.3f", -7.5215) says -7.522.
+	got := cacheKey(&route.Origin{Latitude: -7.5215, Longitude: 109.2945}, []string{"a"})
+	if want := "-7.521,109.295|a"; got != want {
+		t.Fatalf("key = %q, want %q", got, want)
+	}
+}
+
 func TestFromORSParsesFirstRow(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "test-key" {

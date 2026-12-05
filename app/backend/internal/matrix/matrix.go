@@ -138,9 +138,15 @@ func pruneMatrixCacheLocked(now time.Time) {
 	}
 }
 
+// snap matches the browser's Math.round (half towards +∞); fmt's %.3f uses
+// half-to-even, which would disagree at exact .0005 boundaries.
+func snap(value float64) float64 {
+	return math.Floor(value*1000+0.5) / 1000
+}
+
 // cacheKey snaps the origin to ~100 m (3 decimals), matching the frontend.
 func cacheKey(origin *route.Origin, ids []string) string {
-	return fmt.Sprintf("%.3f,%.3f|%s", origin.Latitude, origin.Longitude, strings.Join(ids, ","))
+	return fmt.Sprintf("%.3f,%.3f|%s", snap(origin.Latitude), snap(origin.Longitude), strings.Join(ids, ","))
 }
 
 func fromORS(ctx context.Context, origin *route.Origin, pois []models.POI) (Result, error) {

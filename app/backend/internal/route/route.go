@@ -125,12 +125,18 @@ func pruneRouteCacheLocked(now time.Time) {
 	}
 }
 
+// snap matches the browser's Math.round (half towards +∞); fmt's %.3f uses
+// half-to-even, which would disagree at exact .0005 boundaries.
+func snap(value float64) float64 {
+	return math.Floor(value*1000+0.5) / 1000
+}
+
 // cacheKey snaps the origin to ~100 m (3 decimals) so GPS jitter keeps hitting
 // the same cache entry. The frontend uses the same precision.
 func cacheKey(identifiers []string, origin *Origin) string {
 	key := strings.Join(identifiers, ",")
 	if origin != nil {
-		key = fmt.Sprintf("%.3f,%.3f|%s", origin.Latitude, origin.Longitude, key)
+		key = fmt.Sprintf("%.3f,%.3f|%s", snap(origin.Latitude), snap(origin.Longitude), key)
 	}
 	return key
 }

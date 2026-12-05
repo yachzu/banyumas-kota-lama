@@ -48,7 +48,7 @@
 | Merge `feat/map-states` → `development` (peta, route bar, ORS matrix, perbaikan marker & fit) | ✅ Selesai 3 Des 2026 |
 | Efisiensi API/ORS (snap origin 3 desimal, cache query 5 menit, rate limit IP + visitor, matrix N×N, gate viewport) | ✅ Selesai 4 Des 2026 |
 | Frontend: i18n (4 bahasa) | ✅ Selesai |
-| Frontend: PWA manifest & service worker | ✅ Selesai |
+| Frontend: PWA manifest & service worker | ✅ Selesai (precache app shell; audio & boundary butuh jaringan) |
 | Frontend: Lucide icons + Topography background | ✅ Selesai |
 | Frontend: State loading/error, animasi entrance, dan sapaan sun-based (NOAA) | ✅ Selesai |
 | Konten: 12 POI + 48 narasi + koordinat + boundary final | ✅ Selesai (seed/development) |
@@ -57,7 +57,7 @@
 | Deployment production (Cloudflare + Vercel) | ⏳ Menunggu kredensial & konfigurasi deploy |
 | E2E/Playwright | ⏳ Tidak ada di scope saat ini |
 
-Test saat ini: `go test ./...` (backend), `npm test` (194 test / 28 file), `npm run lint`, `npm run build` (frontend) — hijau di `development`.
+Test saat ini: `go test ./...` (backend), `npm test` (202 test / 29 file), `npm run lint`, `npm run build` (frontend) — hijau di `audit`, menunggu merge ke `development`.
 
 ---
 
