@@ -32,7 +32,7 @@ function MetricValue({ metric, singleRoute = false }: { metric: WalkMetric; sing
         <Timer size={16} aria-hidden="true" />
         {metric.durationS !== undefined
           ? `${metric.estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(metric.durationS) })}`
-          : '-'}
+          : t('map.minutes', { n: '-' })}
       </span>
     </>
   )

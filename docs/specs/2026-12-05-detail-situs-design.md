@@ -28,7 +28,7 @@ header dan `BottomNav` (nav tetap di bawah). Tidak ada scroll bersarang.
 
 | Bagian | Ukuran | Catatan |
 |---|---|---|
-| Carousel | 402×300, radius bawah 32 | foto `galeri_urls`, placeholder `#3F51B5` |
+| Carousel | 402×300, radius bawah 32 | maks 5 gambar, autoplay 5 detik, swipe manual |
 | Baris tombol | 68, padding 15 | back 38 · dots · love 38 |
 | Overlay teks | 137, `#EFEDE9` 25% | padding 20, gap 10 |
 | Audio card | 372×100, radius 32 | putih, border `#D8DFDC` |
@@ -36,23 +36,28 @@ header dan `BottomNav` (nav tetap di bawah). Tidak ada scroll bersarang.
 | Panel isi | otomatis | narasi mengalir penuh, justify |
 | CTA | di dalam kartu | setelah isi tab |
 
+Kartu data memakai `flex-1` + pembungkus `min-h-full`, jadi tingginya mengisi sisa ruang
+sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di bawah kartu.
+
 ## Perubahan per elemen
 
 1. **Border** — kartu audio `border border-line`; kartu data `border-x border-t`
    (tanpa border bawah, mengikuti frame).
-2. **Carousel** — semua `galeri_urls` di track `snap-x`, dot = jumlah gambar (tersembunyi
-   bila kosong), aktif mengikuti `scrollLeft`. Gambar gagal muat dilewati.
+2. **Carousel** — maksimal 5 gambar dari `galeri_urls` (fallback `placehold.co` bila
+   kosong), dot = jumlah gambar, autoplay 5 detik dengan `scrollTo` halus, swipe manual
+   tetap jalan dan me-reset timer. Gambar gagal muat dilewati.
 3. **Love** — tombol tanpa background, heart aktif `#E91E63`.
 4. **Metadata header** — 4 item 16px (ikon 16, teks 12 Medium): jarak, waktu, `like_count`,
    `Rec.` (hanya bila lolos `recommendedFromOrdered` — sama dengan Home & drawer Peta).
-   Tanpa `origin`, jarak tampil `- km` dan waktu `-`, mengikuti placeholder `PoiCard`.
-5. **Audio control** — grup tombol tanpa border/background; tombol putar 38 `bg-accent-soft`
-   dengan ikon lucide `Play`/`Pause` **filled** (sama dengan drawer, termasuk `Pause`).
-   `+5s` / `-5s` berwarna `text-muted`.
+   Tanpa `origin`, jarak tampil `- km` dan waktu `- mnt` (`map.minutes` dengan `n = '-'`),
+   mengikuti placeholder `PoiCard`.
+5. **Audio control** — tombol mengikuti drawer: 45×45 `bg-accent` border `line`, ikon lucide
+   `Play`/`Pause` 24 **filled**, `+5s` / `-5s` `text-muted`.
 6. **Pill bahasa** — pola sama dengan About: `<details>` + panel `rounded-card border
    shadow-lg` (bendera, label, `Check`), chevron berputar saat open, tutup saat klik luar
    / Escape. Ukuran 92×30 dan warna pill dipertahankan.
-7. **Tab Galeri** — grid 3 kolom, gap 10, padding 20, tile aspect-square radius 14.
+7. **Tab Galeri** — grid 3 kolom, gap 10, padding 20, tile aspect-square radius 14. Bila
+   `galeri_urls` kosong, 9 tile `placehold.co` dipakai sementara (ditandai `ponytail:`).
 8. **Tab Lainnya** — baris 47px (padding 15/20) di atas latar `#F5F7F6` gap 2, label kiri +
    `:` + nilai rata-kanan `#5C6B66`. Baris selalu dirender; placeholder dipakai bila nilai
    belum ada.
@@ -89,9 +94,11 @@ Key internal seed (`sumber`, `validasi_koordinat`) **tidak** dirender.
 
 `PoiDetailPage.test.tsx` (RTL, mock hooks):
 
-- dots mengikuti jumlah `galeri_urls` dan hilang saat galeri kosong;
+- dots mengikuti jumlah `galeri_urls` (maks 5) dan berjumlah 5 saat galeri kosong;
+- slide berpindah sendiri setelah 5 detik (fake timers);
+- tab Galeri merender 9 placeholder `placehold.co` saat galeri kosong;
 - header menampilkan jarak/waktu dari matrix dan `like_count`, plus `Rec.` hanya untuk
-  situs yang lolos `recommendedFromOrdered`, dan `- km` saat tanpa lokasi;
+  situs yang lolos `recommendedFromOrdered`, dan `- km` / `- mnt` saat tanpa lokasi;
 - tab Lainnya merender baris whitelist (termasuk placeholder) dan **tidak** merender key
   internal;
 - pill bahasa membuka panel dan mengganti bahasa aktif;

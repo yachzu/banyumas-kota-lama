@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLike, useNarasi, usePOI, usePOIDetail, useWalkMatrix } from '../api/hooks'
@@ -74,6 +74,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  vi.useRealTimers()
 })
 
 describe('PoiDetailPage tombol kembali', () => {
@@ -100,7 +101,7 @@ describe('PoiDetailPage galeri', () => {
     expect(screen.queryByText('Belum ada foto. Konten menyusul dari UNSOED.')).not.toBeInTheDocument()
   })
 
-  it('menampilkan empty state hanya bila galeri kosong', () => {
+  it('mengisi tab Galeri dengan placeholder saat galeri kosong', () => {
     vi.mocked(usePOIDetail).mockReturnValue({
       data: { data: { ...poi, galeri_urls: [] } },
       isLoading: false,
@@ -108,8 +109,9 @@ describe('PoiDetailPage galeri', () => {
     } as never)
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
-    expect(screen.getByText('Belum ada foto. Konten menyusul dari UNSOED.')).toBeInTheDocument()
-    expect(screen.queryByRole('img', { name: /Sumur Mas/ })).not.toBeInTheDocument()
+    const images = screen.getAllByRole('img', { name: /Foto/ })
+    expect(images).toHaveLength(9)
+    expect(images[0]).toHaveAttribute('src', expect.stringContaining('placehold.co'))
   })
 })
 
@@ -119,14 +121,39 @@ describe('PoiDetailPage carousel', () => {
     expect(screen.getAllByTestId('carousel-dot')).toHaveLength(2)
   })
 
-  it('tidak menampilkan dot bila galeri kosong', () => {
+  it('memakai lima gambar placeholder saat galeri kosong', () => {
     vi.mocked(usePOIDetail).mockReturnValue({
       data: { data: { ...poi, galeri_urls: [] } },
       isLoading: false,
       isError: false,
     } as never)
     renderPage()
-    expect(screen.queryAllByTestId('carousel-dot')).toHaveLength(0)
+    expect(screen.getAllByTestId('carousel-dot')).toHaveLength(5)
+  })
+
+  it('membatasi carousel maksimal lima gambar', () => {
+    vi.mocked(usePOIDetail).mockReturnValue({
+      data: {
+        data: {
+          ...poi,
+          galeri_urls: [1, 2, 3, 4, 5, 6, 7].map((n) => `/foto-${n}.jpg`),
+        },
+      },
+      isLoading: false,
+      isError: false,
+    } as never)
+    renderPage()
+    expect(screen.getAllByTestId('carousel-dot')).toHaveLength(5)
+  })
+
+  it('mengganti gambar otomatis setiap lima detik', () => {
+    vi.useFakeTimers()
+    renderPage()
+    expect(screen.getAllByTestId('carousel-dot')[0].className).toContain('bg-white/75')
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getAllByTestId('carousel-dot')[1].className).toContain('bg-white/75')
   })
 })
 
@@ -185,6 +212,7 @@ describe('PoiDetailPage tab Lainnya', () => {
     expect(screen.getByText('Jumlah suka')).toBeInTheDocument()
     expect(screen.getByText('Jarak tempuh')).toBeInTheDocument()
     expect(screen.getAllByText('- km')).toHaveLength(2)
+    expect(screen.getAllByText('- mnt')).toHaveLength(2)
     expect(screen.queryByText('UNSOED')).not.toBeInTheDocument()
   })
 })

@@ -54,6 +54,15 @@ const METADATA_KEYS = [
   'tiket',
 ]
 
+// ponytail: temporary stand-ins until UNSOED delivers photos; drop when the
+// real gallery URLs are seeded.
+const HERO_FALLBACK = [1, 2, 3, 4, 5].map(
+  (n) => `https://placehold.co/600x400/E8DCB0/14201C?text=Foto+${n}`,
+)
+const GALLERY_FALLBACK = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+  (n) => `https://placehold.co/300x300/E8DCB0/14201C?text=Foto+${n}`,
+)
+
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds)) return '0:00'
   const m = Math.floor(seconds / 60)
@@ -120,8 +129,8 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
         <span className="w-[35px] shrink-0 text-right text-xs font-medium text-ink">{formatTime(duration)}</span>
       </div>
 
-      <div className="mt-[10px] flex h-11 items-center justify-between pl-[5px] pr-[10px]">
-        <div className="flex items-center gap-[7.5px] p-[3px]">
+      <div className="mt-[10px] flex h-[45px] items-center justify-between pl-[5px] pr-[10px]">
+        <div className="flex items-center gap-[7.5px]">
           <button
             type="button"
             onClick={() => {
@@ -130,13 +139,13 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
               if (element.paused) void element.play()
               else element.pause()
             }}
-            className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-line bg-accent-soft text-ink"
+            className="flex h-[45px] w-[45px] items-center justify-center rounded-pill border border-line bg-accent"
             aria-label={playing ? t('map.pauseAudio') : t('map.playAudio')}
           >
             {playing ? (
-              <Pause size={24} fill="currentColor" aria-hidden="true" />
+              <Pause size={24} fill="currentColor" className="text-ink" aria-hidden="true" />
             ) : (
-              <Play size={24} fill="currentColor" className="-ml-[2px]" aria-hidden="true" />
+              <Play size={24} fill="currentColor" className="-ml-[2px] text-ink" aria-hidden="true" />
             )}
           </button>
           <button type="button" onClick={() => seek(5)} className="w-[35px] text-center text-sm font-medium text-muted">
@@ -203,6 +212,7 @@ export function PoiDetailPage() {
   const [tab, setTab] = useState<Tab>('narration')
   const [failedUrls, setFailedUrls] = useState<string[]>([])
   const [slide, setSlide] = useState(0)
+  const track = useRef<HTMLDivElement>(null)
   // Snapshot before markVisited() so "Rec." matches the list the visitor saw.
   const [visited] = useState(getVisited)
   const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
@@ -218,6 +228,21 @@ export function PoiDetailPage() {
   const walkQuery = useWalkMatrix(origin)
 
   const poi = poiQuery?.data
+  const gallery = poi?.galeri_urls.length ? poi.galeri_urls : HERO_FALLBACK
+  const slides = gallery.slice(0, 5).filter((url) => !failedUrls.includes(url))
+
+  // Autoplay: advance every 5 s. A manual swipe resets the timer because the
+  // effect re-runs on every slide change.
+  useEffect(() => {
+    if (slides.length < 2) return
+    const timer = setInterval(() => {
+      const element = track.current
+      const next = (slide + 1) % slides.length
+      element?.scrollTo?.({ left: next * (element.clientWidth || 0), behavior: 'smooth' })
+      setSlide(next)
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [slide, slides.length])
   const walkHit = (walkQuery.data?.data.pois || []).find(
     (entry) => entry.identifier === poi?.identifier,
   )
@@ -241,7 +266,7 @@ export function PoiDetailPage() {
   const durationText =
     walk.durationS !== undefined
       ? `${walk.estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(walk.durationS) })}`
-      : '-'
+      : t('map.minutes', { n: '-' })
 
   const allPois = listQuery?.data ?? (poi ? [poi] : [])
   const orderedPois = origin
@@ -269,7 +294,6 @@ export function PoiDetailPage() {
   if (isLoading) return <div className="p-6 text-sm text-muted">{t('common.loading')}</div>
   if (isError || !poi) return <div className="p-6 text-sm text-danger">{t('common.notFound')}</div>
 
-  const slides = poi.galeri_urls.filter((url) => !failedUrls.includes(url))
   const headerMeta: { key: string; icon: Icon; label: string }[] = [
     { key: 'distance', icon: Route, label: distanceText },
     { key: 'duration', icon: Timer, label: durationText },
@@ -301,13 +325,14 @@ export function PoiDetailPage() {
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#F5F7F6]">
       <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-none">
-          <div className="flex flex-col gap-5">
+          <div className="flex min-h-full flex-col gap-5">
             {/* Carousel 402x300 */}
             <div
               className="relative shrink-0 overflow-hidden bg-[#3F51B5]"
               style={{ height: 300, borderRadius: '0 0 32px 32px' }}
             >
               <div
+                ref={track}
                 className="flex h-full snap-x snap-mandatory overflow-x-auto"
                 onScroll={(event) => {
                   const element = event.currentTarget
@@ -396,7 +421,7 @@ export function PoiDetailPage() {
             </div>
 
             {/* Data situs */}
-            <div className="overflow-hidden rounded-t-[32px] border-x border-t border-line bg-white">
+            <div className="flex flex-1 flex-col overflow-hidden rounded-t-[32px] border-x border-t border-line bg-white">
               <div className="flex border-b border-line" style={{ height: 45 }}>
                 {tabs.map((item, index) => (
                   <button
@@ -415,23 +440,17 @@ export function PoiDetailPage() {
               </div>
 
               {tab === 'gallery' ? (
-                poi.galeri_urls.length ? (
-                  <div className="grid grid-cols-3 gap-[10px] px-5 py-5">
-                    {poi.galeri_urls.map((url, index) => (
-                      <img
-                        key={`${url}-${index}`}
-                        src={url}
-                        alt={`${poi.nama} ${index + 1}`}
-                        loading="lazy"
-                        className="aspect-square w-full rounded-[14px] object-cover"
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="px-5 py-5 font-heading text-sm font-medium leading-6 text-ink">
-                    {t('detail.noGallery')}
-                  </p>
-                )
+                <div className="grid grid-cols-3 gap-[10px] px-5 py-5">
+                  {(poi.galeri_urls.length ? poi.galeri_urls : GALLERY_FALLBACK).map((url, index) => (
+                    <img
+                      key={`${url}-${index}`}
+                      src={url}
+                      alt={poi.galeri_urls.length ? `${poi.nama} ${index + 1}` : `Foto ${index + 1}`}
+                      loading="lazy"
+                      className="aspect-square w-full rounded-[14px] object-cover"
+                    />
+                  ))}
+                </div>
               ) : tab === 'other' ? (
                 <div className="flex flex-col gap-[2px] bg-surface">
                   {metadataRows.map((row) => (

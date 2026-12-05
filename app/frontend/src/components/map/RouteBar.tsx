@@ -72,7 +72,7 @@ export function RouteBar({
         <Timer size={16} aria-hidden="true" />
         {durationS !== undefined
           ? `${estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(durationS) })}`
-          : '-'}
+          : t('map.minutes', { n: '-' })}
       </span>
       {finished && (
         <span className="flex items-center gap-[5px]">

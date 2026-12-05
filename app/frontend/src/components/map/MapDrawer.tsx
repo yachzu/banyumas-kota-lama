@@ -231,7 +231,7 @@ export function MapDrawer({
                 <Timer size={16} aria-hidden="true" />
                 {durationS !== undefined
                   ? `${estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(durationS) })}`
-                  : '-'}
+                  : t('map.minutes', { n: '-' })}
               </span>
             </div>
           </div>
