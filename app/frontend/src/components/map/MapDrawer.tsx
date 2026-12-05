@@ -52,6 +52,7 @@ export function MapDrawer({
   const [playing, setPlaying] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
   const dragStart = useRef<number | null>(null)
+  const dragged = useRef(0)
   const [settledDrag, setSettledDrag] = useState(false)
   const [dy, setDy] = useState(0)
 
@@ -119,18 +120,23 @@ export function MapDrawer({
 
   const tie = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
+    // Keep taps on controls working; drags start anywhere else in the sheet.
+    if ((event.target as HTMLElement).closest('a, button, input, select, textarea, audio, [role="button"]')) return
     dragStart.current = event.clientY
+    dragged.current = 0
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
 
   const drag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (dragStart.current === null) return
-    setDy(Math.max(0, event.clientY - dragStart.current))
+    dragged.current = Math.max(0, event.clientY - dragStart.current)
+    setDy(dragged.current)
   }
 
   const release = () => {
-    const distance = dy
+    const distance = dragged.current
     dragStart.current = null
+    dragged.current = 0
     setDy(0)
     if (distance > SWIPE_CLOSE_PX) {
       onClose()
@@ -160,7 +166,11 @@ export function MapDrawer({
       aria-labelledby={titleId}
       tabIndex={-1}
       onKeyDown={trapFocus}
-      className={`absolute inset-x-0 bottom-0 z-30 overflow-hidden rounded-t-[24px] border border-line bg-surface ${
+      onPointerDown={tie}
+      onPointerMove={drag}
+      onPointerUp={release}
+      onPointerCancel={release}
+      className={`absolute inset-x-0 bottom-0 z-30 touch-none overflow-hidden rounded-t-[24px] border border-line bg-surface ${
         closing ? 'animate-sheet-out' : 'animate-sheet-in'
       }`}
       style={{
@@ -174,15 +184,11 @@ export function MapDrawer({
     >
       <div
         ref={content}
-        className="flex flex-col gap-[10px] px-[15px] pb-[10px] pt-[10px]"
+        className="flex flex-col gap-[10px] px-[15px] pb-[10px] pt-[4px]"
       >
         <div
           data-testid="sheet-handle"
-          onPointerDown={tie}
-          onPointerMove={drag}
-          onPointerUp={release}
-          onPointerCancel={release}
-          className="mx-auto flex h-[24px] w-[80px] shrink-0 touch-none items-center justify-center"
+          className="mx-auto flex h-[12px] w-[80px] shrink-0 items-center justify-center"
         >
           <div className="h-[3px] w-[50px] rounded-pill bg-muted/50" aria-hidden="true" />
         </div>

@@ -282,17 +282,29 @@ describe('MapPage bottom drawer', () => {
   it("swipe pendek mengembalikan sheet, swipe panjang menutupnya", async () => {
     renderPage()
     openMarker(1)
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    const handle = screen.getByTestId('sheet-handle')
-    fireEvent.pointerDown(handle, { clientY: 300, pointerId: 1 })
-    fireEvent.pointerMove(handle, { clientY: 340, pointerId: 1 })
-    fireEvent.pointerUp(handle, { clientY: 340, pointerId: 1 })
+    const sheet = screen.getByRole('dialog')
+    // Drag from the photo area: the whole sheet is draggable, not just the handle.
+    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(sheet, { clientY: 340, pointerId: 1 })
+    fireEvent.pointerUp(sheet, { clientY: 340, pointerId: 1 })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-    fireEvent.pointerDown(handle, { clientY: 300, pointerId: 1 })
-    fireEvent.pointerMove(handle, { clientY: 460, pointerId: 1 })
-    fireEvent.pointerUp(handle, { clientY: 460, pointerId: 1 })
+    fireEvent.pointerDown(sheet, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(sheet, { clientY: 460, pointerId: 1 })
+    fireEvent.pointerUp(sheet, { clientY: 460, pointerId: 1 })
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  })
+
+  it("swipe yang dimulai dari link tidak menutup drawer", () => {
+    renderPage()
+    openMarker(1)
+    const sheet = screen.getByRole('dialog')
+    const detail = within(sheet).getByRole('link', { name: 'Detail situs' })
+    fireEvent.pointerDown(detail, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(detail, { clientY: 460, pointerId: 1 })
+    fireEvent.pointerUp(detail, { clientY: 460, pointerId: 1 })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(detail).toHaveAttribute('href', '/poi/sumur-mas')
   })
 })
 
