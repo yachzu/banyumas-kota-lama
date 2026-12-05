@@ -9,6 +9,8 @@ type Phase = 'checking' | 'warning' | 'requesting' | 'scanning' | 'denied'
 // Browsers never report a dismissed permission prompt, so treat silence as a deny.
 const PERMISSION_TIMEOUT_MS = 15_000
 
+const CORNERS = ['M22 -2 H-2 V22', 'M234 -2 H258 V22', 'M258 234 V258 H234', 'M22 258 H-2 V234']
+
 // html5-qrcode rejects with a plain string, so the error name alone is not enough.
 function isPermissionDenied(err: unknown): boolean {
   const name = (err as { name?: string } | null)?.name ?? ''
@@ -242,8 +244,24 @@ export function ScanPage() {
             <X size={24} strokeWidth={2} aria-hidden="true" />
           </button>
           <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
-            <div className="scan-frame relative h-64 w-64">
-              <span className="scan-line absolute inset-x-0 mx-auto h-[2px] w-40 rounded-full bg-white/90 shadow-[0_0_8px_rgba(255,255,255,0.9)]" />
+            <div className="relative h-64 w-64">
+              <div className="scan-frame absolute inset-0">
+                <span className="scan-line absolute inset-x-0 mx-auto h-[2px] w-40 rounded-full bg-white/90 shadow-[0_0_8px_rgba(255,255,255,0.9)]" />
+              </div>
+              <svg
+                viewBox="0 0 256 256"
+                className="absolute inset-0 h-full w-full overflow-visible text-white drop-shadow"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {CORNERS.map((path) => (
+                  <path key={path} d={path} />
+                ))}
+              </svg>
             </div>
           </div>
           <p
