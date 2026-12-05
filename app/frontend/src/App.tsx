@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { DesignOverlay } from './components/DesignOverlay'
+import { DevStatePanel } from './components/DevStatePanel'
 import { GeofenceToast } from './components/GeofenceToast'
 import { OnboardingGate } from './components/OnboardingGate'
 import { MapSkeleton, ScanSkeleton } from './components/RouteSkeleton'
@@ -19,6 +20,7 @@ export default function App() {
   return (
     <div className="min-h-dvh w-full bg-surface">
       <DesignOverlay />
+      <DevStatePanel />
       <GeofenceToast />
       <Routes>
         <Route path="/" element={<Navigate to="/onboarding" replace />} />

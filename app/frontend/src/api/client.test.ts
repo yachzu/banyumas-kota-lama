@@ -6,6 +6,24 @@ afterEach(() => {
   localStorage.clear()
 })
 
+describe('state pratinjau dev', () => {
+  afterEach(() => window.history.replaceState({}, '', '/'))
+
+  it('state=empty mengembalikan daftar kosong tanpa memanggil server', async () => {
+    window.history.replaceState({}, '', '/?state=empty')
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.poi()).resolves.toEqual({ data: [], meta: {} })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('state=network melempar TypeError', async () => {
+    window.history.replaceState({}, '', '/?state=network')
+    await expect(api.kategori()).rejects.toBeInstanceOf(TypeError)
+  })
+})
+
 describe('request errors', () => {
   it('menyimpan status HTTP 5xx pada error yang berasal dari body message', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({

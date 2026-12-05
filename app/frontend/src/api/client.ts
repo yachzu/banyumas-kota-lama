@@ -14,6 +14,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     if (state === 'generic') throw new Error('invalid payload')
     if (state === 'loading') await new Promise((resolve) => setTimeout(resolve, 2000))
+    if (state === 'slow') await new Promise((resolve) => setTimeout(resolve, 8000))
+    // Empty lists drive the empty states without touching the backend.
+    if (
+      state === 'empty' &&
+      (path === '/poi' || path.startsWith('/poi?') || path === '/kategori')
+    ) {
+      return { data: [], meta: {} } as T
+    }
   }
   const headers = new Headers(init?.headers)
   headers.set('X-Visitor-Id', getVisitorId())
