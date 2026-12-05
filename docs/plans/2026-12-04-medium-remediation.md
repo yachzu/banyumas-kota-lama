@@ -39,21 +39,21 @@
 **Interfaces:**
 - Produces: `SetLike` tetap signature sama; `Liked` diambil dari `EXISTS` setelah mutasi dalam transaksi.
 
-- [ ] **Step 1: Tambah test DB**
+- [x] **Step 1: Tambah test DB**
 
 Di `TestLikeDBSiklus`, setelah unlike query `SELECT EXISTS(...)` langsung dan bandingkan dengan `unliked.Liked`. Tambah kasus like idempoten: dua like berurutan, `Liked` tetap true, count tidak naik.
 
-- [ ] **Step 2: Jalankan test (skip jika DB tak ada)**
+- [x] **Step 2: Jalankan test (skip jika DB tak ada)**
 
 ```bash
 cd app/backend && go test ./internal/repositories -run TestLikeDBSiklus -v
 ```
 
-- [ ] **Step 3: Implementasi transaksi**
+- [x] **Step 3: Implementasi transaksi**
 
 `BeginTx(ctx, nil)`; `SELECT id` di dalam tx; INSERT/DELETE; lalu satu query `SELECT count(*), EXISTS(SELECT 1 FROM poi_like WHERE poi_id=$1 AND visitor_id=$2)`; commit. Semua error → rollback.
 
-- [ ] **Step 4: Test package + commit**
+- [x] **Step 4: Test package + commit**
 
 ```bash
 cd app/backend && go test ./internal/repositories
@@ -68,11 +68,11 @@ git commit -m "fix(like): return authoritative state in one transaction"
 **Files:**
 - Modify: `app/backend/cmd/server/main.go`
 
-- [ ] **Step 1: Implementasi**
+- [x] **Step 1: Implementasi**
 
 Tambah `WriteTimeout: 30 * time.Second`, `IdleTimeout: 60 * time.Second` pada `http.Server`.
 
-- [ ] **Step 2: Build + commit**
+- [x] **Step 2: Build + commit**
 
 ```bash
 cd app/backend && go build ./...
@@ -92,15 +92,15 @@ git commit -m "fix(server): add write and idle timeouts"
 **Interfaces:**
 - Produces: `jsonError(code int) http.HandlerFunc`.
 
-- [ ] **Step 1: Tulis test gagal**
+- [x] **Step 1: Tulis test gagal**
 
 `TestErrorsAreJSON`: `GET /tidak-ada` → 404, `Content-Type` JSON, body `{"message":"Not Found"}`. `POST /api/v1/poi` → 405 JSON.
 
-- [ ] **Step 2: Implementasi**
+- [x] **Step 2: Implementasi**
 
 `jsonError` menulis header JSON + `{"message": http.StatusText(code)}`. Daftarkan `mux.HandleFunc("/", jsonError(404))` dan satu pola tanpa metode untuk tiap path API (7 pola) dengan `jsonError(405)`. Pola metode-spesifik tetap menang.
 
-- [ ] **Step 3: Test server + commit**
+- [x] **Step 3: Test server + commit**
 
 ```bash
 cd app/backend && go test ./internal/server
@@ -108,11 +108,11 @@ git add app/backend/internal/server
 git commit -m "fix(server): return JSON for unknown paths and methods"
 ```
 
-- [ ] **Step 4: OpenAPI**
+- [x] **Step 4: OpenAPI**
 
 Tambahkan komponen `TooManyRequests` dan `MethodNotAllowed` (schema `Error`), lalu `"429"` + `"405"` pada 8 path (referencing components). Tambahkan `"404"` yang belum ada di endpoint kategori/health bila perlu.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/openapi.yaml
@@ -130,17 +130,17 @@ git commit -m "docs(api): document 405 and 429"
 **Interfaces:**
 - Produces: `logging(next http.Handler) http.Handler`, `statusRecorder`.
 
-- [ ] **Step 1: Tulis test gagal**
+- [x] **Step 1: Tulis test gagal**
 
 `TestRecovererLogsPanicWithStack`: set `slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))`, handler yang panic, request → 500 JSON dan buffer memuat `panic` + `stack`.
 
 `TestLoggingRecordsStatus`: handler 418; buffer memuat `status=418` dan `path=/x`.
 
-- [ ] **Step 2: Implementasi**
+- [x] **Step 2: Implementasi**
 
 `Wrap = logging(recoverer(security(cors(rateLimit(next)))))`. `logging` mencatat method, path, status, duration_ms, ip. `recoverer` menulis `slog.Error("panic", "error", recovered, "stack", string(debug.Stack()))` sebelum response 500.
 
-- [ ] **Step 3: Test + commit**
+- [x] **Step 3: Test + commit**
 
 ```bash
 cd app/backend && go test ./internal/middleware
@@ -155,13 +155,13 @@ git commit -m "fix(middleware): log requests and panic stacks"
 **Files:**
 - Create: `.github/workflows/ci.yml`
 
-- [ ] **Step 1: Tulis workflow**
+- [x] **Step 1: Tulis workflow**
 
 Job `backend`: `ubuntu-latest`, service `postgres:16` (POSTGRES_PASSWORD=postgres, db banyumas, port 5432, healthcheck pg_isready), setup Go dari `app/backend/go.mod`, `go run ./cmd/migrate up` dengan `DATABASE_URL=postgres://postgres:postgres@localhost:5432/banyumas?sslmode=disable`, lalu `go test -count=1 ./...` + `go test -race ./...` di `app/backend`.
 
 Job `frontend`: setup Node 22, `npm ci`, `npm test`, `npm run lint`, `npm run build` di `app/frontend`.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add .github/workflows/ci.yml
@@ -176,16 +176,16 @@ git commit -m "ci: add backend and frontend workflow"
 - Modify: `app/frontend/src/pages/MapPage.tsx`
 - Modify: `app/frontend/src/pages/MapPage.test.tsx`
 
-- [ ] **Step 1: Tulis test gagal**
+- [x] **Step 1: Tulis test gagal**
 
 Back/forward: render `/map?poi=a,b&origin=X`, lalu `rerender` dengan entry `/map?poi=c,d&origin=Y` (atau history push) dan assert `useRute`/`useWalkMatrix` terakhir memakai origin Y, bukan X.
 
-- [ ] **Step 2: Implementasi**
+- [x] **Step 2: Implementasi**
 
 Ganti `routeOriginFor` + setState saat render dengan `useEffect` yang dipicu `snapshotId`:
 `category:<queryKey>` atau `single:<routePoi>`; saat id berubah, `setRouteOrigin(categoryRoute ? (urlOrigin ?? originCoords) : originCoords)`.
 
-- [ ] **Step 3: Test + commit**
+- [x] **Step 3: Test + commit**
 
 ```bash
 cd app/frontend && npm test -- src/pages/MapPage.test.tsx
@@ -201,15 +201,15 @@ git commit -m "fix(map): reset route origin when route changes"
 - Modify: `app/frontend/src/pages/HomePage.tsx`
 - Modify: `app/frontend/src/pages/HomePage.test.tsx`
 
-- [ ] **Step 1: Tulis test gagal**
+- [x] **Step 1: Tulis test gagal**
 
 Dataset 2 POI, localStorage berisi 3 identifier (2 valid + 1 lama) → tampil `2 / 2 dikunjungi`, bukan `2 / 2` dari `Math.min(3,2)`; progress 100%.
 
-- [ ] **Step 2: Implementasi**
+- [x] **Step 2: Implementasi**
 
 `const known = new Set(pois.map(p => p.identifier)); const visitedCount = visited.filter(id => known.has(id)).length`.
 
-- [ ] **Step 3: Test + commit**
+- [x] **Step 3: Test + commit**
 
 ```bash
 cd app/frontend && npm test -- src/pages/HomePage.test.tsx
@@ -225,15 +225,15 @@ git commit -m "fix(home): count only visited POIs in dataset"
 - Modify: `app/frontend/src/hooks/useGeofence.ts`
 - Modify: `app/frontend/src/hooks/useGeofence.test.tsx`
 
-- [ ] **Step 1: Tulis test gagal**
+- [x] **Step 1: Tulis test gagal**
 
 Tanpa rerender/update posisi, `advanceTimersByTime(2000)` → toast muncul dan chime dipanggil.
 
-- [ ] **Step 2: Implementasi**
+- [x] **Step 2: Implementasi**
 
 Saat kandidat baru masuk, jadwalkan `dwellTimer` selama `DWELL_MS`; timer memanggil helper `announce` bila `candidate.current` masih identifier yang sama dan `resolveVisit` masih match. Batalkan timer saat kandidat berubah/`null`/accuracy >12/unmount.
 
-- [ ] **Step 3: Test + commit**
+- [x] **Step 3: Test + commit**
 
 ```bash
 cd app/frontend && npm test -- src/hooks/useGeofence.test.tsx
@@ -249,15 +249,15 @@ git commit -m "fix(geofence): fire dwell from a timer"
 - Modify: `app/frontend/src/pages/ScanPage.tsx`
 - Create: `app/frontend/src/pages/ScanPage.test.tsx`
 
-- [ ] **Step 1: Tulis test gagal**
+- [x] **Step 1: Tulis test gagal**
 
 Mock `html5-qrcode`: `start` reject `NotAllowedError` → tampil `scan.denied` dan `clear` dipanggil. `start` reject error lain → tampil `common.error`, bukan denied. Decode callback dua kali → `navigate` hanya sekali.
 
-- [ ] **Step 2: Implementasi**
+- [x] **Step 2: Implementasi**
 
 `start`: buat instance lokal, `try { await start } catch (error) { await instance.clear().catch(() => {}); setDenied(error.name === 'NotAllowedError'); if not denied setError(t('common.error')) }`. Callback QR memakai `scanned.current` guard; `open` set guard sebelum stop/navigate.
 
-- [ ] **Step 3: Test + commit**
+- [x] **Step 3: Test + commit**
 
 ```bash
 cd app/frontend && npm test -- src/pages/ScanPage.test.tsx
@@ -273,15 +273,15 @@ git commit -m "fix(scan): clean up failed starts and guard navigation"
 - Modify: `app/frontend/src/pages/PoiDetailPage.tsx`
 - Create: `app/frontend/src/pages/PoiDetailPage.test.tsx`
 
-- [ ] **Step 1: Tulis test gagal**
+- [x] **Step 1: Tulis test gagal**
 
 POI dengan `galeri_urls: ['/a.jpg','/b.jpg']`, klik tab Galeri → dua `<img>` dengan alt berisi nama POI. POI tanpa galeri → `detail.noGallery`.
 
-- [ ] **Step 2: Implementasi**
+- [x] **Step 2: Implementasi**
 
 Tab Galeri merender grid `grid-cols-2 gap-2` dari `poi.galeri_urls`; `loading="lazy"`, `alt={`${poi.nama} ${index+1}`}`. `noGallery` hanya bila array kosong. Hero tetap seperti sekarang.
 
-- [ ] **Step 3: Test + commit**
+- [x] **Step 3: Test + commit**
 
 ```bash
 cd app/frontend && npm test -- src/pages/PoiDetailPage.test.tsx
@@ -297,15 +297,15 @@ git commit -m "feat(detail): render gallery from galeri_urls"
 - Modify: `app/frontend/src/components/map/MapDrawer.tsx`
 - Modify: `app/frontend/src/pages/MapPage.test.tsx`
 
-- [ ] **Step 1: Tulis test gagal**
+- [x] **Step 1: Tulis test gagal**
 
 Buka drawer: `aria-modal="true"`, tombol tutup ada dan menerima fokus awal, Escape memanggil `onClose`; Tab dari elemen terakhir kembali ke pertama.
 
-- [ ] **Step 2: Implementasi**
+- [x] **Step 2: Implementasi**
 
 Tambah `X` close button di kanan atas (aria-label `map.closeDrawer` — tambah key 4 bahasa bila belum ada). `aria-modal="true"`. `useEffect` fokus close button saat mount. `onKeyDown` pada dialog: Escape → onClose; Tab → trap dalam daftar focusable. Pindahkan `onPointerDown/Move/Up/Cancel` dari outer div ke handle.
 
-- [ ] **Step 3: Test + commit**
+- [x] **Step 3: Test + commit**
 
 ```bash
 cd app/frontend && npm test -- src/pages/MapPage.test.tsx
@@ -324,15 +324,15 @@ git commit -m "fix(drawer): add modal focus handling and close button"
 - Create: `app/frontend/public/icons/maskable-512.png`
 - Modify: `app/frontend/vite.config.ts`
 
-- [ ] **Step 1: Buat ikon**
+- [x] **Step 1: Buat ikon**
 
 SVG 512×512: field `#1F6F54`, ring `#CDB26A`, monogram/gate putih; versi maskable beri padding 20% di dalam field. Render dengan Chromium headless ke PNG 192/512 (`--screenshot`, `--window-size`, `--default-background-color=00000000`).
 
-- [ ] **Step 2: Daftarkan manifest**
+- [x] **Step 2: Daftarkan manifest**
 
 `icons: [{192 any}, {512 any}, {maskable-512 purpose:"maskable"}]`, `apple-touch-icon` 192 di `index.html` bila belum ada.
 
-- [ ] **Step 3: Verifikasi build + commit**
+- [x] **Step 3: Verifikasi build + commit**
 
 ```bash
 cd app/frontend && npm run build && ls dist/icons
@@ -349,18 +349,18 @@ git commit -m "feat(pwa): add installable icon set"
 - Modify: `docs/TTD.md` (bila perilaku berubah: error JSON, timeout, CI)
 - Modify: `AGENTS.md` bila klaim berubah
 
-- [ ] **Step 1: Update status Medium M1–M13**
+- [x] **Step 1: Update status Medium M1–M13**
 
 Tandai selesai dengan ringkasan perbaikan + test. Catat sisa: Lighthouse, rate limit edge, screenshot PWA.
 
-- [ ] **Step 2: Verifikasi penuh**
+- [x] **Step 2: Verifikasi penuh**
 
 ```bash
 cd app/backend && go test ./... && go test -race ./...
 cd app/frontend && npm test && npm run lint && npm run build
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs AGENTS.md

@@ -41,15 +41,15 @@
 **Interfaces:**
 - Produces: kontrak `matrix.identifiers`, `matrix.distance_m`, `matrix.duration_s`.
 
-- [ ] **Step 1: Tulis spec CR-003**
+- [x] **Step 1: Tulis spec CR-003**
 
 Isi: masalah 4 directions, keputusan matrix N×N, contoh response, fallback, TTL 24 jam, tanpa freeze, dampak kuota, non-goals.
 
-- [ ] **Step 2: Update `WalkMatrix` di OpenAPI**
+- [x] **Step 2: Update `WalkMatrix` di OpenAPI**
 
 Tambahkan object `matrix` dengan `identifiers: string[]`, `distance_m: number[][]`, `duration_s: number[][]`. Update deskripsi TTL menjadi 24 jam.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/specs/2026-12-04-matrix-nxn-design.md docs/plans/2026-12-04-matrix-nxn.md docs/openapi.yaml
@@ -80,11 +80,11 @@ type Result struct {
 }
 ```
 
-- [ ] **Step 1: Tulis test gagal `TestFromORSParsesPairwiseMatrix`**
+- [x] **Step 1: Tulis test gagal `TestFromORSParsesPairwiseMatrix`**
 
 Server ORS mengembalikan matrix 3×3 untuk origin + 2 POI. Assert `POIs` berisi baris origin, dan `Matrix.DistancesM[0][1]`, `Matrix.DurationsS[1][0]` sesuai response.
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 ```bash
 cd app/backend && go test ./internal/matrix -run TestFromORSParsesPairwiseMatrix -v
@@ -92,36 +92,36 @@ cd app/backend && go test ./internal/matrix -run TestFromORSParsesPairwiseMatrix
 
 Expected: FAIL karena `Result.Matrix` belum ada.
 
-- [ ] **Step 3: Implementasi di `matrix.go`**
+- [x] **Step 3: Implementasi di `matrix.go`**
 
 Kirim `locations = [origin, ...pois]`, `sources`/`destinations` semua indeks. Parse matrix penuh, validasi dimensi `(n+1)×(n+1)`, lalu potong:
 - `POIs[i]` dari `distances[0][i+1]`
 - `Matrix.DistancesM[i][j]` dari `distances[i+1][j+1]`
 - idem duration.
 
-- [ ] **Step 4: Jalankan test, pastikan lulus**
+- [x] **Step 4: Jalankan test, pastikan lulus**
 
 ```bash
 cd app/backend && go test ./internal/matrix -run TestFromORSParsesPairwiseMatrix -v
 ```
 
-- [ ] **Step 5: Update test null dan fallback**
+- [x] **Step 5: Update test null dan fallback**
 
 `TestFromORSRejectsNullCell` memakai matrix 2×2 dengan null di `[1][1]`. `TestFallbackUsesStraightLineAndWalkingSpeed` memakai 2 POI dan memeriksa matrix pairwise haversine.
 
-- [ ] **Step 6: Ubah TTL**
+- [x] **Step 6: Ubah TTL**
 
 ```go
 const cacheTTL = 24 * time.Hour
 ```
 
-- [ ] **Step 7: Jalankan seluruh test package**
+- [x] **Step 7: Jalankan seluruh test package**
 
 ```bash
 cd app/backend && go test ./internal/matrix
 ```
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add app/backend/internal/matrix
@@ -164,25 +164,25 @@ export function itineraryFromMatrix(
 ): Itinerary | undefined
 ```
 
-- [ ] **Step 1: Tulis test `itineraryFromMatrix`**
+- [x] **Step 1: Tulis test `itineraryFromMatrix`**
 
 Kasus: 3 POI berurutan, urutan dibalik, identifier tidak ada, 1 POI, array kosong.
 
-- [ ] **Step 2: Implementasi helper**
+- [x] **Step 2: Implementasi helper**
 
 Leg pertama dari `data.pois`; leg berikutnya dari `data.matrix`; hasilkan total dan `stopDistancesM`. Kembalikan `undefined` bila data tidak lengkap.
 
-- [ ] **Step 3: Tambah `stopDistancesM` ke `routeEstimate`**
+- [x] **Step 3: Tambah `stopDistancesM` ke `routeEstimate`**
 
 Kembalikan kumulatif yang sama dengan total, termasuk leg origin→POI pertama.
 
-- [ ] **Step 4: Jalankan test util**
+- [x] **Step 4: Jalankan test util**
 
 ```bash
 cd app/frontend && npm test -- src/utils/routeMatrix.test.ts src/utils/home.test.ts
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/frontend/src/api/types.ts app/frontend/src/utils/routeMatrix.ts app/frontend/src/utils/routeMatrix.test.ts app/frontend/src/utils/home.ts app/frontend/src/utils/home.test.ts
@@ -197,25 +197,25 @@ git commit -m "feat(frontend): derive itinerary from walk matrix"
 - Modify: `app/frontend/src/pages/HomePage.tsx`
 - Modify: `app/frontend/src/pages/HomePage.test.tsx`
 
-- [ ] **Step 1: Tulis test baru**
+- [x] **Step 1: Tulis test baru**
 
 Mock matrix 2 POI: origin→A 1000 m, A→B 500 m. Assert header `1.50 km`, baris `1.00 km` dan `1.50 km`, tanpa `≈`. Assert `api.rute` tidak dipanggil.
 
-- [ ] **Step 2: Hapus route queries**
+- [x] **Step 2: Hapus route queries**
 
 Hapus `useQueries`, `ruteQuery`, `api`, `categoriesInView`, `categorySection`, dan IntersectionObserver kategori.
 
-- [ ] **Step 3: Ganti header/baris**
+- [x] **Step 3: Ganti header/baris**
 
 Header dari `itineraryFromMatrix`; baris dari `itinerary.stopDistancesM[index]`. Fallback ke `estimate.stopDistancesM[index]` dengan `≈`.
 
-- [ ] **Step 4: Jalankan test Home**
+- [x] **Step 4: Jalankan test Home**
 
 ```bash
 cd app/frontend && npm test -- src/pages/HomePage.test.tsx
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/frontend/src/pages/HomePage.tsx app/frontend/src/pages/HomePage.test.tsx
@@ -230,28 +230,28 @@ git commit -m "feat(home): use walk matrix for category route metrics"
 - Modify: `app/frontend/src/pages/MapPage.tsx`
 - Modify: `app/frontend/src/pages/MapPage.test.tsx`
 
-- [ ] **Step 1: Tulis test baru**
+- [x] **Step 1: Tulis test baru**
 
 Matrix untuk 2 POI: origin→A 10 m, A→B 740 m. Directions `distance_m` 400 m. Assert route bar menampilkan `0.75 km` (matrix menang), bukan `0.40 km`.
 
-- [ ] **Step 2: Tambah query matrix untuk `routeOrigin`**
+- [x] **Step 2: Tambah query matrix untuk `routeOrigin`**
 
 ```ts
 const routeWalkQuery = useWalkMatrix(routeOrigin)
 const routeItinerary = itineraryFromMatrix(routeStops, routeWalkQuery.data?.data)
 ```
 
-- [ ] **Step 3: Pakai matrix di RouteBar**
+- [x] **Step 3: Pakai matrix di RouteBar**
 
 `distanceM`, `durationS`, `estimate`, dan `stopDistances` memakai `routeItinerary` bila ada; jika tidak, fallback ke `routeData` seperti sekarang.
 
-- [ ] **Step 4: Jalankan test Map**
+- [x] **Step 4: Jalankan test Map**
 
 ```bash
 cd app/frontend && npm test -- src/pages/MapPage.test.tsx
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add app/frontend/src/pages/MapPage.tsx app/frontend/src/pages/MapPage.test.tsx
@@ -269,11 +269,11 @@ git commit -m "feat(map): use walk matrix for route bar metrics"
 - Modify: `docs/specs/2026-12-03-api-efficiency-design.md`
 - Modify: `docs/specs/2026-12-03-walk-matrix-design.md`
 
-- [ ] **Step 1: Update dokumen**
+- [x] **Step 1: Update dokumen**
 
 TTD API-008, AGENTS Section 5/K-DEC-010, status C2, status H6 di laporan audit, dan catatan revisi di spec matrix lama.
 
-- [ ] **Step 2: Jalankan verifikasi**
+- [x] **Step 2: Jalankan verifikasi**
 
 ```bash
 cd app/backend && go test ./...
@@ -283,7 +283,7 @@ cd app/frontend && npm run lint
 cd app/frontend && npm run build
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs AGENTS.md
