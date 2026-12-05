@@ -159,6 +159,12 @@ describe('PoiDetailPage metadata header', () => {
     renderPage()
     expect(screen.queryByText('Rec.')).not.toBeInTheDocument()
   })
+
+  it('memakai placeholder jarak saat lokasi tidak tersedia', () => {
+    renderPage()
+    expect(screen.getByText('- km')).toBeInTheDocument()
+    expect(screen.getByText('3894')).toBeInTheDocument()
+  })
 })
 
 describe('PoiDetailPage tab Lainnya', () => {
@@ -177,7 +183,8 @@ describe('PoiDetailPage tab Lainnya', () => {
     expect(screen.getByText('Tahun dibangun')).toBeInTheDocument()
     expect(screen.getByText('1820')).toBeInTheDocument()
     expect(screen.getByText('Jumlah suka')).toBeInTheDocument()
-    expect(screen.queryByText('Jarak tempuh')).not.toBeInTheDocument()
+    expect(screen.getByText('Jarak tempuh')).toBeInTheDocument()
+    expect(screen.getAllByText('- km')).toHaveLength(2)
     expect(screen.queryByText('UNSOED')).not.toBeInTheDocument()
   })
 })
@@ -188,9 +195,8 @@ describe('PoiDetailPage bahasa', () => {
       data: { audio_url: '/assets/audio/sumur-mas/id.mp3', teks_narasi: 'narasi' },
     } as never)
     renderPage()
-    fireEvent.change(screen.getByRole('combobox', { name: 'Audio guide' }), {
-      target: { value: 'en' },
-    })
+    fireEvent.click(screen.getByLabelText('Audio guide'))
+    fireEvent.click(screen.getByText('English'))
     expect(document.documentElement.lang).toBe('en')
   })
 })

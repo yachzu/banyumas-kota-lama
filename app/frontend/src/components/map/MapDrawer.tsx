@@ -242,7 +242,7 @@ export function MapDrawer({
             className="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-pill border border-line bg-accent"
           >
             {playing ? (
-              <Pause size={24} className="text-ink" aria-hidden="true" />
+              <Pause size={24} fill="currentColor" className="text-ink" aria-hidden="true" />
             ) : (
               <Play size={24} fill="currentColor" className="-ml-[2px] text-ink" aria-hidden="true" />
             )}

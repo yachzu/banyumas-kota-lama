@@ -20,56 +20,61 @@ Referensi frame: file `banyumas-kota-lama.figcraft`, page `Screens`.
 - 3. Tambah field rekomendasi di API — ditolak, Rec sudah turunan client-side dan harus
   sama dengan Home + drawer Peta.
 
-## Struktur (402×874)
+## Struktur
 
-`Content` vertikal, gap 20: `Carousel 300` → `Audio 100` → `Data Situs 359`.
-`CTA` absolut 250×88 di bottom-center. `BottomNav` 75 terpisah.
+Tinggi 402×874 hanya acuan frame. Di layar nyata halaman **memanjang**: hero dan kartu
+audio tetap, kartu data mengikuti panjang isi, dan yang men-scroll adalah area di antara
+header dan `BottomNav` (nav tetap di bawah). Tidak ada scroll bersarang.
 
 | Bagian | Ukuran | Catatan |
 |---|---|---|
-| Carousel | 402×300, radius bawah 32 | foto `galeri_urls[0..n]`, placeholder `#3F51B5` |
+| Carousel | 402×300, radius bawah 32 | foto `galeri_urls`, placeholder `#3F51B5` |
 | Baris tombol | 68, padding 15 | back 38 · dots · love 38 |
 | Overlay teks | 137, `#EFEDE9` 25% | padding 20, gap 10 |
-| Audio card | 372×100, radius 32 | putih, stroke `#D8DFDC` |
-| Tab group | 45 | 3 item 133,33; aktif `#E8DCB0` |
-| Panel isi | 314 (sisa) | scroll di dalam |
-| CTA | 250×88 | tombol 230×42 + link |
+| Audio card | 372×100, radius 32 | putih, border `#D8DFDC` |
+| Tab group | 45 | 3 item, aktif `#E8DCB0`, nonaktif `text-muted` |
+| Panel isi | otomatis | narasi mengalir penuh, justify |
+| CTA | di dalam kartu | setelah isi tab |
 
 ## Perubahan per elemen
 
-1. **Carousel**
-   - Semua `galeri_urls` dirender dalam track `overflow-x-auto snap-x snap-mandatory`,
-     satu slide = satu gambar `w-full shrink-0 snap-center`.
-   - Dot = jumlah gambar (bukan 5 statis), aktif mengikuti `scrollLeft`; tersembunyi bila
-     galeri kosong. Gambar yang gagal dimuat dilewati (placeholder `#3F51B5`).
-2. **Love** — tombol tanpa background (desain), heart aktif `#E91E63`, nonaktif outline.
-3. **Metadata header** — 4 item 16px, gap 5, ikon 16, teks 12 Medium:
-   jarak (`≈` bila fallback), waktu, `like_count`, dan `Rec.` bila situs termasuk daftar
-   rekomendasi. `Rec.` memakai `recommendedFromOrdered` + `visited` yang sama dengan
-   Home dan `MapPage`, jadi labelnya tidak bisa berbeda. Jarak/waktu tetap disembunyikan
-   bila tidak ada `origin` (perilaku sekarang).
-4. **Pill bahasa** — kotak 92×30 radius 100 (bendera + kode + chevron), dengan `<select>`
-   transparan menutupi seluruh pill. Native select = keyboard + aksesibilitas gratis,
-   tanpa state baru.
-5. **Tab Galeri** — grid 3 kolom, gap 10, padding 20, tile aspect-square radius 14.
-6. **Tab Lainnya** — baris 47px (padding 15/20) di atas latar `#F5F7F6` gap 2, label kiri
-   + `:` + nilai rata-kanan `#5C6B66`. Baris hanya dirender bila nilainya ada.
-7. **CTA** — tombol `bg-accent text-ink` berlabel `map.startJourney` + link
-   "Buka di Google Maps" (`ExternalLink`) yang hanya tampil saat rute dibuka di peta
-   aplikasi (tidak dobel saat preferensi = Google Maps).
-8. **Nama situs** — clamp 2 baris.
+1. **Border** — kartu audio `border border-line`; kartu data `border-x border-t`
+   (tanpa border bawah, mengikuti frame).
+2. **Carousel** — semua `galeri_urls` di track `snap-x`, dot = jumlah gambar (tersembunyi
+   bila kosong), aktif mengikuti `scrollLeft`. Gambar gagal muat dilewati.
+3. **Love** — tombol tanpa background, heart aktif `#E91E63`.
+4. **Metadata header** — 4 item 16px (ikon 16, teks 12 Medium): jarak, waktu, `like_count`,
+   `Rec.` (hanya bila lolos `recommendedFromOrdered` — sama dengan Home & drawer Peta).
+   Tanpa `origin`, jarak tampil `- km` dan waktu `-`, mengikuti placeholder `PoiCard`.
+5. **Audio control** — grup tombol tanpa border/background; tombol putar 38 `bg-accent-soft`
+   dengan ikon lucide `Play`/`Pause` **filled** (sama dengan drawer, termasuk `Pause`).
+   `+5s` / `-5s` berwarna `text-muted`.
+6. **Pill bahasa** — pola sama dengan About: `<details>` + panel `rounded-card border
+   shadow-lg` (bendera, label, `Check`), chevron berputar saat open, tutup saat klik luar
+   / Escape. Ukuran 92×30 dan warna pill dipertahankan.
+7. **Tab Galeri** — grid 3 kolom, gap 10, padding 20, tile aspect-square radius 14.
+8. **Tab Lainnya** — baris 47px (padding 15/20) di atas latar `#F5F7F6` gap 2, label kiri +
+   `:` + nilai rata-kanan `#5C6B66`. Baris selalu dirender; placeholder dipakai bila nilai
+   belum ada.
+9. **Tab bar** — aktif `text-ink` + `#E8DCB0`, nonaktif `text-muted`; 2 separator 1×30px
+   `#D8DFDC` di antara item + border bawah; kartu `overflow-hidden` agar sudut aktif
+   mengikuti radius atas kartu.
+10. **CTA** — di dalam kartu, setelah isi tab (bukan section terpisah): tombol 230×42
+    `bg-accent text-ink` berlabel `map.startJourney` + link "Buka di Google Maps" yang
+    hanya tampil saat rute dibuka di peta aplikasi.
+11. **Nama situs** — clamp 2 baris; narasi `text-justify`, line-height 20px.
 
 ## Isi tab Lainnya
 
-**Turunan API (selalu ada bila datanya ada)**
+**Turunan API**
 
 | Urutan | Label (`detail.meta.*`) | Sumber |
 |---|---|---|
 | 1 | `name` — Nama situs | `poi.nama` |
 | 2 | `category` — Kategori | `poi.kategori.nama` |
 | 3 | `coordinate` — Koordinat | `latitude, longitude` 6 desimal |
-| 4 | `distance` — Jarak tempuh | `useWalkMatrix` / haversine |
-| 5 | `duration` — Waktu tempuh | idem, `map.minutes` |
+| 4 | `distance` — Jarak tempuh | matrix / haversine, `- km` tanpa origin |
+| 5 | `duration` — Waktu tempuh | idem, `map.minutes`, `-` tanpa origin |
 | 6 | `likes` — Jumlah suka | `poi.like_count` |
 
 **Dari `poi.metadata` (JSONB, konten UNSOED, tanpa perubahan skema)** — whitelist, urutan
@@ -86,11 +91,13 @@ Key internal seed (`sumber`, `validasi_koordinat`) **tidak** dirender.
 
 - dots mengikuti jumlah `galeri_urls` dan hilang saat galeri kosong;
 - header menampilkan jarak/waktu dari matrix dan `like_count`, plus `Rec.` hanya untuk
-  situs yang lolos `recommendedFromOrdered`;
-- tab Lainnya merender baris whitelist dan **tidak** merender key internal;
-- pill bahasa berupa `select` dan mengganti bahasa aktif;
+  situs yang lolos `recommendedFromOrdered`, dan `- km` saat tanpa lokasi;
+- tab Lainnya merender baris whitelist (termasuk placeholder) dan **tidak** merender key
+  internal;
+- pill bahasa membuka panel dan mengganti bahasa aktif;
 - CTA: tombol "Mulai perjalanan" + link Google Maps (hilang saat preferensi eksternal).
 
 ## Dampak
 
-Frontend saja. Tidak ada endpoint, tabel, dependency, atau perubahan `AGENTS.md`.
+Frontend saja (`PoiDetailPage`, ikon `Pause` di `MapDrawer`, i18n). Tidak ada endpoint,
+tabel, dependency, atau perubahan `AGENTS.md`.
