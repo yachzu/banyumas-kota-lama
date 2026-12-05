@@ -4,7 +4,7 @@
 |---|---|
 | Berlaku untuk | Repo `banyumas-kota-tua` |
 | Sumber kebenaran | Satu repo. Environment dipisah lewat branch + platform, bukan repo terpisah |
-| Status terkini (3 Des 2026) | Branch kerja aktif: `development` (MVP + peta/rute dari posisi pengguna; `feat/map-states` sudah di-merge). `main` = baseline rilis `v1.0.0`, belum di-merge. Deploy produksi tertunda |
+| Status terkini (6 Des 2026) | Branch kerja aktif: `feat/detail-situs-ui` (Detail Situs FigCraft, i18n nama situs/kategori, skeleton + kartu error, panel state dev; belum di-merge). `development` = `4181df1`; `main` = baseline `v1.0.0`, belum di-merge. Deploy produksi tertunda |
 
 ## 1. Prinsip
 
@@ -21,7 +21,8 @@
 | Branch | Umur | Fungsi |
 |---|---|---|
 | `main` | permanen | Baseline rilis (`v1.0.0`). Saat ini tertinggal dari `development`; belum di-merge. |
-| `development` | permanen | **Branch kerja aktif** — integrasi & staging. Tempat fitur digabung sebelum rilis. |
+| `development` | permanen | Integrasi & staging (`4181df1`). Tempat fitur digabung sebelum rilis; belum memuat pekerjaan Detail Situs/i18n. |
+| `feat/detail-situs-ui` | pendek | **Branch kerja aktif** (6 Des 2026) — Detail Situs sesuai FigCraft, i18n nama situs/kategori, skeleton/error, panel state dev. PR ke `development`. |
 | `feat/<ringkas>` | pendek | Satu fitur. PR ke `development`. |
 | `fix/<ringkas>` | pendek | Satu perbaikan. PR ke `development`. |
 | `chore/<ringkas>` | pendek | Tooling, dependency, docs. PR ke `development`. |

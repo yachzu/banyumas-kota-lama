@@ -4,9 +4,9 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 4 Desember 2026 (terakhir disinkronkan dengan kode) |
+| Tanggal | 6 Desember 2026 (terakhir disinkronkan dengan kode) |
 | Tujuan | Konteks wajib dibaca AI agent sebelum membantu development |
-| Status | MVP terimplementasi di branch `development`; menunggu deploy produksi & konten final UNSOED |
+| Status | MVP + penyempurnaan UI/i18n di branch `feat/detail-situs-ui` (belum di-merge ke `development`); menunggu deploy produksi & konten final UNSOED |
 
 ---
 
@@ -71,6 +71,12 @@ poi_like(poi_id FK, visitor_id TEXT, created_at, PRIMARY KEY(poi_id, visitor_id)
 (`like_count` = `count(*)`, `liked_by_me` = keberadaan baris untuk `X-Visitor-Id`).
 Seed `0003` berisi like fiktif untuk development, bukan data lapangan UNSOED.
 
+**Terjemahan nama kategori dan nama situs tidak ada di database.** Frontend memakai kamus
+i18n `kategori.<slug>` dan `poi.<identifier>` di `src/i18n/*.json` (helper
+`utils/kategori.ts`, `utils/siteName.ts`), dengan fallback ke `nama` dari DB bila key
+belum ada. Narasi tetap per bahasa di tabel `narasi`. Lihat
+`docs/specs/2026-12-06-i18n-dictionary-design.md`.
+
 Tidak ada tabel: `admin_user`, `activity_log`, `analytics_event`, `poi_galeri`, `rute`
 (rute wisata dihitung dinamis dari data POI — tidak disimpan sebagai tabel terpisah).
 Sumber kebenaran DDL: `app/backend/migrations/0001`–`0004`, pendamping `docs/db-schema.sql`.
@@ -130,13 +136,17 @@ Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 | `docs/branching.md` | Branch, environment, versi, dan alur rilis |
 | `docs/plans/` | Rencana implementasi per fase (task atomic, sebagian snapshot) |
 | `docs/konten-swap.md` | Prosedur swap konten seed → final UNSOED |
+| `docs/dev-states.md` | State pratinjau dev (`?state=` + panel DEV) |
 | `content/boundaries/site-boundaries.geojson` | Polygon geofence (satu-satunya layer batas) |
 
 | ID | Ketentuan |
 |---|---|
 | K-DOC-001 | Spec desain dan rencana implementasi disimpan langsung di `docs/specs/` dan `docs/plans/`. **TIDAK ADA** folder `docs/superpowers/`. Nama file mengikuti pola yang sudah ada. |
 
-Branch kerja aktif: `development`; `feat/map-states` (peta + rute dari posisi pengguna) sudah di-merge ke `development` per 3 Desember 2026; `main` = baseline rilis `v1.0.0`, belum di-merge.
-Test: `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build`
-dari `app/frontend`. Tidak ada `deploy/`, `e2e/`, `vercel.json`, atau `wrangler.*`
-di repo saat ini — jangan diklaim sudah ada.
+Branch kerja aktif: `feat/detail-situs-ui` (pekerjaan Detail Situs
+sesuai FigCraft, i18n nama situs/kategori, skeleton + kartu error, panel state dev).
+`development` = `4181df1` (MVP + peta/rute + scan); `main` = baseline rilis `v1.0.0`,
+belum di-merge. Per 6 Desember 2026 belum ada merge `feat/detail-situs-ui` → `development`.
+Test: `go test ./...` dari `app/backend`; `npm test` (36 file / 265 test), `npm run lint`,
+`npm run build` dari `app/frontend` — hijau di branch ini. Tidak ada `deploy/`, `e2e/`,
+`vercel.json`, atau `wrangler.*` di repo saat ini — jangan diklaim sudah ada.

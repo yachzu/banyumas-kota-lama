@@ -4,9 +4,9 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 (disinkronkan 3 Desember 2026) |
+| Tanggal | 16 Agustus 2026 (disinkronkan 6 Desember 2026) |
 | Referensi | PRD.md v1.0, AGENTS.md v1.0 |
-| Status | Implemented di branch `development` — menunggu deploy produksi & konten final UNSOED |
+| Status | Implemented — MVP di `development`, penyempurnaan Detail Situs/i18n di `feat/detail-situs-ui` (belum di-merge); menunggu deploy produksi & konten final UNSOED |
 
 ---
 
@@ -73,6 +73,37 @@
 | Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang/gelap, tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
 
 > **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`. Endpoint matrix memakai host yang sama dengan path `.../v2/matrix/foot-walking`; response memuat `pois` (origin→POI) dan `matrix` (POI→POI). Hasil ORS di-cache 24 jam (rute juga) dan hanya hasil ORS yang di-cache; fallback OSRM/garis lurus pada rute serta fallback matrix tidak di-cache agar permintaan berikutnya mencoba ORS lagi. Cache per proses dibatasi 1024 entri. Kunci cache membulatkan `origin` ke 3 desimal (~100 m) dan frontend memakai pembulatan yang sama, sehingga getaran GPS tidak memicu request ORS baru.
+
+### 2.1 Frontend — Rute, State, dan i18n
+
+**Rute SPA** (`src/App.tsx`): `/onboarding`, `/home`, `/map`, `/scan`, `/spot`, `/about`,
+`/poi/:identifier` (dibungkus `OnboardingGate`), dan fallback `*` → `/home`. Hanya `MapPage`
+dan `ScanPage` yang lazy; keduanya punya fallback Suspense per-route (`MapSkeleton`,
+`ScanSkeleton`) agar layout tidak melompat. `DetailSkeleton` dipakai `PoiDetailPage` saat
+fetch POI; Home mem-prefetch chunk peta 1,5 detik setelah mount kecuali
+`save-data`/`2G`. Skeleton berbagi satu blok `components/Skeleton.tsx`.
+
+**i18n**: empat berkas `src/i18n/{id,en,cn,jp}.json` (160 key), helper `t()` di
+`I18nProvider` (di-memoize per bahasa). Test `src/i18n/i18n.test.ts` menjaga paritas key,
+nilai kosong, dan placeholder antar bahasa. Selain label UI, dua kamus konten tinggal di
+frontend — `kategori.<slug>` dan `poi.<identifier>` — dengan fallback ke `nama` database
+(lihat `docs/specs/2026-12-06-i18n-dictionary-design.md`). Judul aplikasi juga mengikuti
+bahasa (`about.appTitle`); nama Latin tetap di `<title>`, manifest PWA, dan materi QR.
+
+**State loading/error**: `api/errors.ts` memetakan kegagalan ke `network`/`server`/`generic`;
+`components/ErrorCard.tsx` dipakai Home, Spot, Detail, dan Map (overlay) dengan tombol
+"Coba lagi" → `refetch`. Detail membedakan 404 (pesan "tidak ditemukan", tanpa retry).
+Audio memakai `components/AudioButton.tsx` yang sama di kartu Detail dan drawer Peta; bila
+`audio_url` kosong atau media gagal dimuat, tombol nonaktif dan bergaris silang tanpa
+menghilangkan kartu.
+
+**Pratinjau dev**: `?state=` diintervensi `api/client.ts` (khusus `import.meta.env.DEV`)
+untuk `loading`, `slow`, `empty`, `network`, `server`, `generic`; Map/Scan punya state
+halaman sendiri. Panel `components/DevStatePanel.tsx` (chip "DEV") menulis parameter tanpa
+menghapus parameter lain. Daftar lengkap: `docs/dev-states.md`.
+
+**Kunjungan**: `visited` hanya ditulis `useGeofence` setelah dwell di dalam polygon; membuka
+Detail Situs tidak menandai kunjungan (PRD FR-VISIT-001).
 
 ## 3. Skema Data (Database)
 
@@ -247,7 +278,7 @@ poi_like
 | TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus; matrix: ORS sukses dan fallback haversine |
 | TEST-003 | Responsive Testing | Tampilan di berbagai ukuran layar mobile |
 | TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 8 path aktif, ORS directions & matrix dapat dijangkau dari backend |
-| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test`, `npm run lint`, `npm run build` dari `app/frontend` — semuanya hijau di `development`. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`) dan job frontend |
+| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test` (36 file / 265 test), `npm run lint`, `npm run build` dari `app/frontend` — hijau di `feat/detail-situs-ui`. Cakupan frontend termasuk paritas i18n, detail (carousel, audio *unavailable*, metadata, error), skeleton, drag rail Home, dan state dev. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`) dan job frontend |
 
 > Belum ada Playwright/E2E di repo; TEST-003 masih manual dan TEST-004 tertunda
 > sampai kredensial deploy tersedia.

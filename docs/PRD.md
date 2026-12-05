@@ -4,8 +4,8 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 16 Agustus 2026 (disinkronkan 3 Desember 2026) |
-| Status | Implemented di branch `development` — menunggu deploy produksi & konten final UNSOED |
+| Tanggal | 16 Agustus 2026 (disinkronkan 6 Desember 2026) |
+| Status | Implemented — MVP di `development`, penyempurnaan Detail Situs/i18n di `feat/detail-situs-ui` (belum di-merge); menunggu deploy produksi & konten final UNSOED |
 
 ---
 
@@ -85,6 +85,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-APP-005 | Sistem HARUS menyediakan halaman Tentang berisi info aplikasi, panduan pengguna, cara kerja, dan kredit | Should Have |
 | FR-APP-006 | Sistem HARUS menyediakan pilihan tema terang/gelap yang tersimpan per perangkat dan mengikuti preferensi sistem saat pertama dibuka | Should Have |
 | FR-APP-007 | Sistem HARUS menyediakan preferensi "Buka rute di aplikasi peta" (peta aplikasi default, atau Google Maps) yang tersimpan per perangkat; bila izin lokasi ditolak, tautan Google Maps dipakai sebagai fallback | Should Have |
+| FR-APP-008 | Setiap halaman yang mengambil data HARUS menampilkan skeleton saat memuat dan kartu error dengan tombol "Coba lagi" saat gagal (jaringan/server/umum); identifier POI yang tidak ada menampilkan pesan "tidak ditemukan" tanpa tombol ulang | Should Have |
 
 ### 5.2 Peta Interaktif
 
@@ -106,8 +107,9 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 |---|---|---|
 | FR-POI-001 | Sistem HARUS menampilkan narasi toponimi untuk setiap POI sesuai bahasa terpilih | Must Have |
 | FR-POI-002 | Sistem HARUS menampilkan galeri gambar untuk setiap POI (jika tersedia) | Should Have |
-| FR-POI-003 | Sistem HARUS menyediakan audio guide yang dapat diputar/dijeda per POI, sesuai bahasa terpilih | Must Have |
+| FR-POI-003 | Sistem HARUS menyediakan audio guide yang dapat diputar/dijeda per POI, sesuai bahasa terpilih; tombol dinonaktifkan dengan penanda garis silang bila audio belum tersedia atau gagal dimuat, tanpa menghilangkan kartu audio | Must Have |
 | FR-POI-004 | Sistem HARUS menampilkan kategori POI (mis. bangunan bersejarah, tempat ibadah) sebagai metadata | Should Have |
+| FR-POI-005 | Tab "Lainnya" HARUS menampilkan nama situs, kategori, koordinat (6 desimal), jarak/waktu tempuh, jumlah suka, dan metadata tambahan dari `poi.metadata` (whitelist); key internal tidak ditampilkan | Should Have |
 
 ### 5.4 Multibahasa
 
@@ -115,7 +117,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 |---|---|---|
 | FR-LANG-001 | Sistem HARUS menyediakan pilihan bahasa: Indonesia (default), Inggris, Mandarin, Jepang | Must Have |
 | FR-LANG-002 | Pengguna HARUS dapat mengganti bahasa kapan saja tanpa kehilangan posisi/konteks halaman | Must Have |
-| FR-LANG-003 | Elemen UI statis (tombol, label) HARUS ikut mengikuti bahasa terpilih (i18n) | Should Have |
+| FR-LANG-003 | Elemen UI statis (tombol, label), nama halaman, nama situs, dan nama kategori HARUS mengikuti bahasa terpilih (i18n) | Should Have |
 
 ### 5.5 Akses via Kode QR
 
@@ -151,7 +153,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-API-006 | Backend TIDAK memerlukan sistem autentikasi/login pada MVP ini | - |
 | FR-API-007 | Backend HARUS menyediakan endpoint read-only `GET /api/v1/rute?poi=...` (parameter opsional `origin=lat,lng` sebagai titik awal rute) untuk mengambil geometry rute walking dari OpenRouteService; API key tidak boleh dikirim ke frontend | Must Have |
 | FR-API-008 | Backend HARUS menyediakan endpoint read-only `GET /api/v1/rute/matrix?origin=lat,lng` yang mengembalikan jarak dan waktu jalan kaki ke setiap POI dari satu request ORS Matrix; bila ORS gagal, backend memakai haversine 4,5 km/jam dengan penanda sumber | Must Have |
-| FR-API-008 | Backend TIDAK menyediakan endpoint pencarian POI terdekat — nearest neighbor dihitung client-side | - |
+| FR-API-012 | Backend TIDAK menyediakan endpoint pencarian POI terdekat — nearest neighbor dihitung client-side | - |
 | FR-API-009 | Backend HARUS menyediakan `PUT /api/v1/poi/:identifier/like` (CR-001) dengan header `X-Visitor-Id` wajib; idempoten untuk visitor yang sama | Must Have |
 | FR-API-010 | Backend HARUS menyediakan `DELETE /api/v1/poi/:identifier/like` (CR-001) dengan header `X-Visitor-Id` wajib untuk membatalkan like | Must Have |
 | FR-API-011 | Response POI HARUS menyertakan `like_count` dan `liked_by_me` (turunan dari tabel `poi_like`, bukan kolom tersimpan) — `liked_by_me` bernilai `false` bila `X-Visitor-Id` tidak dikirim | Must Have |
@@ -162,7 +164,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 |---|---|---|
 | FR-SPOT-001 | Sistem HARUS menyediakan halaman katalog/daftar seluruh POI dengan pencarian (search) | Should Have |
 | FR-SPOT-002 | Sistem HARUS menyediakan filter daftar POI berdasarkan kategori | Should Have |
-| FR-VISIT-001 | Sistem HARUS mencatat kunjungan pengguna ke POI (via scan QR, geofence, atau buka detail) dan menampilkan progress kunjungan di Beranda | Should Have |
+| FR-VISIT-001 | Sistem HARUS mencatat kunjungan POI **hanya** saat pengguna berada di dalam polygon geofence (dwell ~2 detik, akurasi GPS ≤12 m) dan menampilkan progress kunjungan di Beranda. Membuka halaman detail (dari QR, Beranda, atau Peta) TIDAK menandai kunjungan | Should Have |
 
 ## 6. Model Pengelolaan Konten
 

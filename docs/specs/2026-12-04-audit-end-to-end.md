@@ -244,3 +244,24 @@ Review fresh-context setelah merge P0 menemukan dua masalah High pada hasil awal
 - Perilaku `NULL` sebelum perbaikan disimpulkan dari skema dan kode; tidak ada penyisipan baris NULL saat audit read-only.
 - Test DB di-skip bila Postgres lokal tidak tersedia; CI menjalankannya dengan service Postgres. Hasil `go test` hijau tanpa DB tidak membuktikan seluruh query repository.
 - Temuan Low sudah diremediasi (kecuali L2 dan L5 yang diterima); E2E dan uji perangkat asli tetap di luar cakupan audit ini.
+
+## 12. Delta Setelah Audit (6 Desember 2026)
+
+Pekerjaan berikut terjadi setelah snapshot `166edab`/merge `0833277`, seluruhnya di
+branch `feat/detail-situs-ui` (belum di-merge ke `development`). Bagian ini bukan temuan
+audit baru; dicatat agar dokumen tetap sinkron dengan kode.
+
+| Area | Perubahan |
+|---|---|
+| Detail Situs | UI disamakan dengan FigCraft: carousel loop + autoplay + clone yang menunggu scroll berhenti, header metadata 4 item, tab Lainnya berbentuk tabel, pill bahasa `<details>`, audio card mengikuti parent, gradien hero |
+| Audio | `AudioButton` bersama untuk Detail & drawer Peta; state tidak tersedia/gagal (tombol bergaris silang, kartu tetap); narasi gagal menampilkan pesan + retry |
+| Kunjungan | `markVisited` dihapus dari `PoiDetailPage`; hanya `useGeofence` yang menandai kunjungan (PRD FR-VISIT-001 diperbaiki) |
+| i18n | Kamus `poi.<identifier>` & `kategori.<slug>`, `about.appTitle` diterjemahkan, `Loading…`/alt foto/narasi kosong ditutup, 8 key mati dihapus, test paritas key/placeholder |
+| Loading | `MapSkeleton`/`ScanSkeleton`/`DetailSkeleton`, Suspense per-route, prefetch chunk peta saat Home idle |
+| Error | `api/errors.ts` + `components/ErrorCard.tsx` dipakai Home/Spot/Detail/Map; Detail membedakan 404 dari kegagalan jaringan |
+| Dev | Panel `DevStatePanel` + state `empty`/`slow`, dokumentasi `docs/dev-states.md` |
+| Home | Rail horizontal bisa di-drag mouse (`useDragScroll`), peringatan lokasi tanpa tombol ulang dan ikon accent |
+
+Verifikasi pada akhir delta: `go test ./...` hijau; `npm test` 36 file / 265 test, `npm run
+lint`, `npm run build` hijau. Tidak ada perubahan backend, skema, atau kontrak API pada
+delta ini.

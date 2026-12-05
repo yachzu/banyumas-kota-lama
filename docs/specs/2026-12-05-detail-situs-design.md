@@ -1,7 +1,7 @@
 # Desain — Detail Situs: penyamaan dengan frame FigCraft
 
 Tanggal: 2026-12-05
-Status: Disetujui
+Status: Disetujui & terimplementasi (`feat/detail-situs-ui`, 6 Desember 2026)
 
 ## Intent
 
@@ -76,6 +76,18 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
     `text-justify`, line-height 20px. `html`/`body` memakai `overflow-x: hidden` supaya swipe
     carousel tidak menggeser halaman. Overlay teks memakai gradien 25% → 0% ke atas dan
     tingginya mengikuti isi + `pt-10`, jadi tidak ada batas keras di atas teks.
+12. **Loop carousel** — lompatan dari clone ke slide asli baru dilakukan 120 ms setelah
+    scroll berhenti; `scroll-snap-type` dilepas sesaat (50 ms) agar snap tidak menarik balik
+    posisi. Gestur tetap mulus, dot tidak berubah saat teleport.
+13. **Skeleton** — `DetailSkeleton` (hero 300, audio 100, tab bar 45, 5 baris narasi, CTA)
+    menggantikan teks "Memuat…" saat `usePOIDetail` pending; memakai `BottomNav` asli agar
+    layout tidak melompat.
+14. **Error** — kegagalan jaringan/server/generik menampilkan `ErrorCard` + "Coba lagi"
+    (`refetch`); status 404 tetap pesan `common.notFound` tanpa retry. Narasi yang gagal
+    menampilkan `detail.narrationUnavailable` + retry, bukan elipsis.
+15. **Audio tidak tersedia** — `audio_url` kosong atau event `error` media membuat tombol
+    `AudioButton` nonaktif dengan garis silang, kartu tetap di tempat, slider dan `±5s`
+    nonaktif; label `detail.audioUnavailable`.
 
 ## Isi tab Lainnya
 
@@ -83,8 +95,8 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
 
 | Urutan | Label (`detail.meta.*`) | Sumber |
 |---|---|---|
-| 1 | `name` — Nama situs | `poi.nama` |
-| 2 | `category` — Kategori | `poi.kategori.nama` |
+| 1 | `name` — Nama situs | `siteName(poi)` (`poi.<identifier>` i18n, fallback `poi.nama`) |
+| 2 | `category` — Kategori | `kategoriName(poi.kategori)` (`kategori.<slug>` i18n, fallback DB) |
 | 3 | `coordinate` — Koordinat | `latitude, longitude` 6 desimal |
 | 4 | `distance` — Jarak tempuh | matrix / haversine, `- km` tanpa origin |
 | 5 | `duration` — Waktu tempuh | idem, `map.minutes`, `-` tanpa origin |
@@ -112,17 +124,22 @@ Key internal seed (`sumber`, `validasi_koordinat`) **tidak** dirender.
 - pill bahasa membuka panel dan mengganti bahasa aktif;
 - CTA: tombol "Mulai perjalanan" + link Google Maps (hilang saat preferensi eksternal);
 - audio tanpa URL atau gagal dimuat menonaktifkan tombol putar (garis silang) tanpa
-  menghilangkan kartu; narasi yang gagal menampilkan pesan + "Coba lagi".
+  menghilangkan kartu; narasi yang gagal menampilkan pesan + "Coba lagi";
+- loading menampilkan `DetailSkeleton`; kegagalan jaringan menampilkan `ErrorCard`,
+  404 tetap "Situs tidak ditemukan.";
+- nama situs/kategori mengikuti bahasa (kamus i18n) dan kembali ke nama database bila
+  key tidak ada.
 
 ## Dampak
 
 Frontend saja (`PoiDetailPage`, `AudioButton`, `ErrorCard`, `MapDrawer`, i18n). Tidak ada
-endpoint, tabel, dependency, atau perubahan `AGENTS.md`.
+endpoint, tabel, atau dependency baru.
 
-Nama kategori diterjemahkan lewat kamus i18n (`kategori.<slug>` di 4 bahasa, helper
-`utils/kategori.ts`). Kategori baru dari UNSOED tetap tampil memakai nama aslinya sampai
-diterjemahkan; kamus ini menggantikan kebutuhan tabel `kategori_terjemahan` selama daftar
-kategori tetap.
+Nama kategori dan nama situs diterjemahkan lewat kamus i18n (`kategori.<slug>` dan
+`poi.<identifier>` di 4 bahasa, helper `utils/kategori.ts` / `utils/siteName.ts`). Entri
+baru dari UNSOED tetap tampil memakai nama aslinya sampai diterjemahkan; kamus ini
+menggantikan kebutuhan tabel terjemahan selama daftar kategori/situs tetap. Detail:
+`docs/specs/2026-12-06-i18n-dictionary-design.md`.
 
 Status kunjungan hanya ditandai `useGeofence` saat pengguna berada di dalam polygon situs;
 membuka Detail Situs (dari QR, Home, atau Peta) **tidak** lagi menandai `visited`.

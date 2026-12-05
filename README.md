@@ -7,15 +7,17 @@ posisi pengguna via OpenRouteService dengan fallback, metadata jarak/waktu per
 situs dari ORS Matrix, route bar single/multiple dengan progres kunjungan,
 scanner QR, geofence kunjungan, like anonim per
 perangkat (CR-001), sapaan berbasis terbit/terbenam matahari, preferensi rute di
-Tentang, dan state loading/error pada Beranda.
+Tentang, serta skeleton + kartu error di setiap halaman data. Nama situs dan
+kategori mengikuti bahasa (kamus i18n), dan audio yang tidak tersedia ditandai
+di tombol putar.
 
-> **Status (3 Desember 2026):** MVP sudah terimplementasi di branch
-> `development`, termasuk peta + rute dari posisi pengguna (branch
-> `feat/map-states` sudah di-merge), termasuk efisiensi pemakaian ORS (cache
-> origin 3 desimal + rate limit per perangkat). `main` masih baseline `v1.0.0`. Yang tertunda: deployment produksi (kredensial Cloudflare &
-> Vercel) dan konten final UNSOED (narasi tervalidasi, audio narator, foto
-> galeri). Acuan UI adalah desain FigCraft yang sudah disesuaikan dengan konten
-> final — frame 402×874 bukan ukuran tetap.
+> **Status (6 Desember 2026):** MVP di branch `development`; penyempurnaan
+> Detail Situs, i18n, dan state loading/error ada di branch
+> `feat/detail-situs-ui` (belum di-merge). `main` masih baseline `v1.0.0`.
+> Yang tertunda: deployment produksi (kredensial Cloudflare & Vercel) dan
+> konten final UNSOED (narasi tervalidasi, audio narator, foto galeri). Acuan UI
+> adalah desain FigCraft yang sudah disesuaikan dengan konten final — frame
+> 402×874 bukan ukuran tetap.
 
 ## Struktur Repo
 
@@ -38,25 +40,27 @@ app/
 │   └── migrations/             # 0001 schema, 0002 seed, 0003 poi_like, 0004 constraints, embed.go
 └── frontend/                   # React 19 + Vite 8 + TypeScript PWA
     ├── src/
-    │   ├── api/                # client, types, hooks (TanStack Query)
+    │   ├── api/                # client, errors, types, hooks (TanStack Query)
     │   ├── components/         # BottomNav, PoiCard, GeofenceToast, NotificationCard,
-    │   │   │                   #   DesignOverlay, backgrounds/, icons/
+    │   │   │                   #   DesignOverlay, DevStatePanel, ErrorCard, AudioButton,
+    │   │   │                   #   Skeleton, RouteSkeleton, backgrounds/, icons/
     │   │   └── map/            # MapDrawer, RouteBar, WarningModal, marker.ts
+    │   ├── dev/                # daftar state pratinjau (?state=)
     │   ├── hooks/              # useGeolocation, useGeofence, useGreeting, useTheme,
-    │   │                       #   useVisited, useRoutePreference
-    │   ├── i18n/               # id, en, cn, jp + helper t() + index.test.ts
+    │   │                       #   useVisited, useRoutePreference, useDragScroll
+    │   ├── i18n/               # id, en, cn, jp + helper t() + i18n.test.ts
     │   ├── pages/              # Onboarding, Home, Map, Scan, Spot,
     │   │                       #   About, PoiDetail
     │   ├── styles/             # tokens.css
     │   ├── test/               # setup vitest
     │   ├── utils/              # distance, geofence, home, routeProgress, sun, visitor,
-    │   │                       #   visits, chime (+ test)
+    │   │                       #   visits, chime, kategori, siteName (+ test)
     │   └── App.tsx, main.tsx, index.css
     └── public/assets/          # audio/<identifier>/, boundaries/, flags/, logo/
 content/                        # narasi, coordinates.json, boundary GeoJSON,
                                 #   tts.config.json — sumber seed, bukan aset runtime
 docs/                           # PRD, TTD, openapi, db-schema, roadmap,
-                                #   branching, konten-swap, specs/, plans/
+                                #   branching, konten-swap, dev-states, specs/, plans/
 scripts/                        # generate-tts.mjs
 ```
 
@@ -91,16 +95,18 @@ npm run dev
 
 Tanpa `ORS_API_KEY`, endpoint rute otomatis memakai OSRM lalu garis lurus.
 
-Flag khusus dev (hanya aktif saat `import.meta.env.DEV`):
-`/home?state=network|server|generic|loading` menyimulasikan error/skeleton, dan
-`/home?preview=truncate` mengganti nama POI pertama di kartu populer dengan nama
-panjang untuk mengecek `line-clamp`.
+Flag khusus dev (hanya aktif saat `import.meta.env.DEV`) ada di panel chip
+**DEV** kiri bawah: `?state=loading|slow|empty|network|server|generic` untuk
+semua halaman data, plus state khusus `/map` dan `/scan`. `?preview=truncate`
+mengganti nama POI pertama di kartu populer dengan nama panjang untuk mengecek
+`line-clamp`. Daftar lengkap: `docs/dev-states.md`.
 
 ## Test
 
 ```sh
 cd app/backend  && go test ./...
-cd app/frontend && npm test && npm run lint && npm run build
+cd app/frontend && npm test   # 36 file / 265 test
+cd app/frontend && npm run lint && npm run build
 ```
 
 ## Kontrak API
@@ -118,5 +124,6 @@ Spesifikasi lengkap ada di `docs/openapi.yaml`.
 - `docs/roadmap.md` — status fase & deliverable
 - `docs/branching.md` — branch, environment, versi, alur rilis
 - `docs/konten-swap.md` — prosedur integrasi konten final UNSOED
+- `docs/dev-states.md` — state pratinjau dev (`?state=` + panel DEV)
 - `docs/specs/` · `docs/plans/` — desain & rencana (sebagian snapshot historis)
 - `AGENTS.md` — konteks wajib untuk AI agent

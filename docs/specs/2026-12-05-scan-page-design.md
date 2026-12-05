@@ -1,7 +1,7 @@
 # Desain — Scan Page: state izin kamera + preview dev
 
 Tanggal: 2026-12-05
-Status: Disetujui
+Status: Disetujui & terimplementasi (merge `4181df1`)
 
 ## Intent
 
