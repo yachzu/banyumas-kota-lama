@@ -34,6 +34,19 @@ describe('AboutPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('memakai nama aplikasi sesuai bahasa aktif', () => {
+    localStorage.clear()
+    localStorage.setItem('langPreference', 'cn')
+    render(
+      <MemoryRouter>
+        <I18nProvider>
+          <AboutPage />
+        </I18nProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('万由马士老城')).toBeInTheDocument()
+  })
+
   it('menampilkan panduan 7 FAQ dan 3 langkah cara kerja', () => {
     renderPage()
 
