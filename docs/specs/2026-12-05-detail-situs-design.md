@@ -45,9 +45,10 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
    (tanpa border bawah, mengikuti frame).
 2. **Carousel** — maksimal 5 gambar dari `galeri_urls` (fallback `placehold.co` bila
    kosong), dot = jumlah gambar, autoplay 5 detik dengan `scrollTo` halus, swipe manual
-   tetap jalan dan me-reset timer. Scrollbar track disembunyikan (`scrollbar-none`), latar
-   `surface-raised` + `overscroll-x-contain` sehingga tidak ada strip warna di ujung slide.
-   Dot sejajar
+   tetap jalan dan me-reset timer. Slider di-loop dengan clone slide pertama/terakhir
+   (clone `aria-hidden`, tanpa alt) sehingga geser melewati ujung kembali ke sisi lain.
+   Scrollbar track disembunyikan (`scrollbar-none`), latar `surface-raised` +
+   `overscroll-x-contain` sehingga tidak ada strip warna di ujung slide. Dot sejajar
    atas tombol back/love (`pt-15`), bukan di tengah baris. Gambar gagal muat dilewati.
 3. **Love** — tombol tanpa background, heart aktif `#E91E63`.
 4. **Metadata header** — 4 item 16px (ikon 16, teks 12 Medium): jarak, waktu, `like_count`,
@@ -61,8 +62,9 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
    / Escape. Ukuran 92×30 dan warna pill dipertahankan.
 7. **Tab Galeri** — grid 3 kolom, gap 10, padding 20, tile aspect-square radius 14. Bila
    `galeri_urls` kosong, 9 tile `placehold.co` dipakai sementara (ditandai `ponytail:`).
-8. **Tab Lainnya** — baris 47px (padding 15/20) di atas latar `#F5F7F6` gap 2, label kiri +
-   `:` + nilai rata-kanan `#5C6B66`. Baris selalu dirender; placeholder dipakai bila nilai
+8. **Tab Lainnya** — tabel: kolom label selebar label terpanjang (otomatis), `:` 5px setelah
+   label dengan jarak antar baris 5px, nilai rata kanan tanpa truncate (membungkus bila
+   panjang) di atas latar `#F5F7F6`. Baris selalu dirender; placeholder dipakai bila nilai
    belum ada.
 9. **Tab bar** — aktif `text-ink` + `#E8DCB0`, nonaktif `text-muted`; 2 separator 1×30px
    `#D8DFDC` di antara item + border bawah; kartu `overflow-hidden` agar sudut aktif
@@ -72,7 +74,8 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
     hanya tampil saat rute dibuka di peta aplikasi.
 11. **Nama situs** — clamp 2 baris, line-height 24px agar descender tidak terpotong; narasi
     `text-justify`, line-height 20px. `html`/`body` memakai `overflow-x: hidden` supaya swipe
-    carousel tidak menggeser halaman.
+    carousel tidak menggeser halaman. Overlay teks memakai gradien 25% → 0% ke atas dan
+    tingginya mengikuti isi + `pt-10`, jadi tidak ada batas keras di atas teks.
 
 ## Isi tab Lainnya
 

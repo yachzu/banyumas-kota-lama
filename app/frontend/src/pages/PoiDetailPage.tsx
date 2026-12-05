@@ -211,7 +211,7 @@ export function PoiDetailPage() {
   const { lang, setLang, t } = useI18n()
   const [tab, setTab] = useState<Tab>('narration')
   const [failedUrls, setFailedUrls] = useState<string[]>([])
-  const [slide, setSlide] = useState(0)
+  const [slide, setSlide] = useState(1)
   const track = useRef<HTMLDivElement>(null)
   // Snapshot before markVisited() so "Rec." matches the list the visitor saw.
   const [visited] = useState(getVisited)
@@ -230,19 +230,31 @@ export function PoiDetailPage() {
   const poi = poiQuery?.data
   const gallery = poi?.galeri_urls.length ? poi.galeri_urls : HERO_FALLBACK
   const slides = gallery.slice(0, 5).filter((url) => !failedUrls.includes(url))
+  const count = slides.length
+  const looping = count > 1
+  // Clones keep the swipe continuous: [last, ...slides, first].
+  const items = looping ? [slides[count - 1], ...slides, slides[0]] : slides
+  const activeDot = looping ? (((slide - 1) % count) + count) % count : Math.min(slide, count - 1)
+
+  // Start on the first real slide, not on the leading clone.
+  useEffect(() => {
+    const element = track.current
+    if (looping && element) element.scrollTo?.({ left: element.clientWidth || 0 })
+  }, [looping])
 
   // Autoplay: advance every 5 s. A manual swipe resets the timer because the
   // effect re-runs on every slide change.
   useEffect(() => {
-    if (slides.length < 2) return
+    if (!looping) return
     const timer = setInterval(() => {
       const element = track.current
-      const next = (slide + 1) % slides.length
-      element?.scrollTo?.({ left: next * (element.clientWidth || 0), behavior: 'smooth' })
+      const width = element?.clientWidth || 1
+      const next = slide >= count ? 1 : slide + 1
+      element?.scrollTo?.({ left: next * width, behavior: 'smooth' })
       setSlide(next)
     }, 5000)
     return () => clearInterval(timer)
-  }, [slide, slides.length])
+  }, [looping, count, slide])
   const walkHit = (walkQuery.data?.data.pois || []).find(
     (entry) => entry.identifier === poi?.identifier,
   )
@@ -333,21 +345,36 @@ export function PoiDetailPage() {
             >
               <div
                 ref={track}
+                data-testid="carousel-track"
                 className="scrollbar-none flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-surface-raised"
                 onScroll={(event) => {
                   const element = event.currentTarget
-                  setSlide(Math.round(element.scrollLeft / (element.clientWidth || 1)))
+                  const width = element.clientWidth || 1
+                  const index = Math.round(element.scrollLeft / width)
+                  if (looping && (index <= 0 || index >= count + 1)) {
+                    const target = index <= 0 ? count : 1
+                    element.scrollTo?.({ left: target * width, behavior: 'auto' })
+                    setSlide(target)
+                    return
+                  }
+                  setSlide(index)
                 }}
               >
-                {slides.map((url, index) => (
-                  <img
-                    key={url}
-                    src={url}
-                    alt={index === 0 ? `${poi.nama} utama` : `${poi.nama} utama ${index + 1}`}
-                    onError={() => setFailedUrls((current) => [...current, url])}
-                    className="h-full w-full shrink-0 snap-center object-cover"
-                  />
-                ))}
+                {items.map((url, index) => {
+                  // Edge clones only exist to make the swipe continuous.
+                  const clone = looping && (index === 0 || index === items.length - 1)
+                  const real = (((index - (looping ? 1 : 0)) % count) + count) % count
+                  return (
+                    <img
+                      key={`${url}-${index}`}
+                      src={url}
+                      alt={clone ? '' : real === 0 ? `${poi.nama} utama` : `${poi.nama} utama ${real + 1}`}
+                      aria-hidden={clone ? 'true' : undefined}
+                      onError={() => setFailedUrls((current) => [...current, url])}
+                      className="h-full w-full shrink-0 snap-center object-cover"
+                    />
+                  )
+                })}
               </div>
               <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between px-[15px] pt-[15px]" style={{ height: 68 }}>
                 <button
@@ -363,14 +390,14 @@ export function PoiDetailPage() {
                 >
                   <ArrowLeft size={24} aria-hidden="true" />
                 </button>
-                {slides.length > 0 && (
+                {count > 0 && (
                   <div className="flex min-w-0 flex-1 items-center justify-center gap-[5px]" aria-hidden="true">
                     {slides.map((url, index) => (
                       <span
                         key={url}
                         data-testid="carousel-dot"
                         className={`h-[7px] w-[7px] rounded-full ${
-                          index === slide ? 'bg-white/75' : 'bg-[#D8DFDC]/50'
+                          index === activeDot ? 'bg-white/75' : 'bg-[#D8DFDC]/50'
                         }`}
                       />
                     ))}
@@ -394,8 +421,8 @@ export function PoiDetailPage() {
                 </button>
               </div>
 
-              <div className="absolute inset-x-0 bottom-0" style={{ height: 137, background: 'rgba(239,237,233,0.25)' }}>
-                <div className="flex h-full flex-col justify-end px-5 pb-5">
+              <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(239,237,233,0.25),rgba(239,237,233,0.25)_45%,rgba(239,237,233,0))]">
+                <div className="px-5 pb-5 pt-10">
                   <p className="text-sm font-medium text-ink">{poi.kategori.nama}</p>
                   <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6 text-ink">{poi.nama}</h1>
                   <div className="mt-1 flex items-center gap-[5px] text-xs font-medium text-ink">
@@ -452,19 +479,19 @@ export function PoiDetailPage() {
                   ))}
                 </div>
               ) : tab === 'other' ? (
-                <div className="flex flex-col gap-[2px] bg-surface">
-                  {metadataRows.map((row) => (
-                    <div key={row.label} className="flex h-[47px] items-center bg-white px-5">
-                      <div className="flex w-[180px] items-center justify-between text-sm font-medium text-ink">
-                        <span>{row.label}</span>
-                        <span>:</span>
-                      </div>
-                      <div className="w-[180px] truncate text-right text-sm font-medium text-muted">
-                        {row.value}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <table className="w-full border-separate border-spacing-y-[5px] bg-surface">
+                  <tbody>
+                    {metadataRows.map((row) => (
+                      <tr key={row.label} className="bg-white">
+                        <td className="w-[1%] whitespace-nowrap px-5 py-[15px] text-sm font-medium text-ink">
+                          {row.label}
+                        </td>
+                        <td className="w-[1%] whitespace-nowrap pl-[5px] pr-3 text-sm font-medium text-ink">:</td>
+                        <td className="px-5 py-[15px] text-right text-sm font-medium text-muted">{row.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               ) : (
                 <p className="whitespace-pre-line px-5 py-5 text-justify font-heading text-sm font-medium leading-[20px] text-ink">
                   {narasi?.teks_narasi || '…'}

@@ -155,6 +155,15 @@ describe('PoiDetailPage carousel', () => {
     })
     expect(screen.getAllByTestId('carousel-dot')[1].className).toContain('bg-white/75')
   })
+
+  it('melompat dari clone kanan ke slide pertama', () => {
+    renderPage()
+    const track = screen.getByTestId('carousel-track')
+    Object.defineProperty(track, 'clientWidth', { value: 100, configurable: true })
+    track.scrollLeft = 300
+    fireEvent.scroll(track)
+    expect(screen.getAllByTestId('carousel-dot')[0].className).toContain('bg-white/75')
+  })
 })
 
 describe('PoiDetailPage metadata header', () => {
