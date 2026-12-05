@@ -148,7 +148,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 | M9 | `middleware.go` | Tidak ada request log/durasi/status/metrics; recoverer membuang panic tanpa stack. | **Selesai (P1)**: `slog` request log + panic stack. Metrics/APM menyusul bila diperlukan. |
 | M10 | `.github/`, test DB | Tidak ada CI; test DB di-skip tanpa Postgres; tidak ada E2E. | **Selesai (P1)**: GitHub Actions dengan service Postgres + migrasi, backend/race, frontend test/lint/build. E2E tetap backlog. |
 | M11 | `docs/openapi.yaml` | Rute mendokumentasikan 404; kode lama 500. 429/405 tidak didokumentasikan; path/metode tak dikenal berupa teks biasa. | **Selesai (P1)**: 404/405 JSON + dokumentasi 429/405. |
-| M12 | `MapDrawer.tsx` | `role="dialog"` tanpa `aria-modal`, focus trap, initial focus, atau tombol tutup; drag di seluruh sheet. | **Selesai (P1)**: `aria-modal`, fokus awal, Trap Tab, Escape, tombol tutup, drag hanya dari handle. |
+| M12 | `MapDrawer.tsx` | `role="dialog"` tanpa `aria-modal`, focus trap, initial focus, atau tombol tutup; drag di seluruh sheet. | **Selesai (P1)**: `aria-modal`, fokus awal di dialog, Trap Tab, Escape, scrim; tanpa tombol tutup, swipe dari seluruh sheet kecuali kontrol interaktif. |
 | M13 | `cmd/server/main.go` | Hanya `ReadHeaderTimeout`; tidak ada `WriteTimeout`/`IdleTimeout`. | **Selesai (P1)**: `WriteTimeout` 30 s, `IdleTimeout` 60 s. |
 
 ## 5. Temuan Low
