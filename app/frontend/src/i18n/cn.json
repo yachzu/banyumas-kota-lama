@@ -146,6 +146,8 @@
     "estimated": "估算路线",
     "noGallery": "暂无照片，等待 UNSOED 提供内容。",
     "audioProgress": "音频进度",
+    "audioUnavailable": "音频暂不可用",
+    "narrationUnavailable": "讲述内容暂不可用",
     "distance": "距离",
     "duration": "时长",
     "openMaps": "在 Google 地图中打开",

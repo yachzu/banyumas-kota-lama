@@ -9,8 +9,6 @@ import {
   List,
   MapPin,
   Navigation,
-  Pause,
-  Play,
   Route,
   ThumbsUp,
   Timer,
@@ -19,6 +17,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useLike, useNarasi, usePOI, usePOIDetail, useWalkMatrix } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useRoutePreference } from '../hooks/useRoutePreference'
+import { AudioButton } from '../components/AudioButton'
 import { BottomNav } from '../components/BottomNav'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import {
@@ -77,6 +76,7 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
   const [duration, setDuration] = useState(0)
+  const [failed, setFailed] = useState(false)
 
   // ponytail: <details> closes on outside click/Escape without extra state,
   // same pattern as the About page language menu.
@@ -96,11 +96,14 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
     }
   }, [])
 
-  if (!src) return null
+  // An empty URL (no audio for this language yet) or a media error (404,
+  // offline, unsupported codec) both mean the same thing to the visitor.
+  const unavailable = !src || failed
   const percent = duration ? (current / duration) * 100 : 0
   const active = LANGUAGES.find((item) => item.code === lang) ?? LANGUAGES[0]
 
   const seek = (seconds: number) => {
+    if (unavailable) return
     if (audio.current) audio.current.currentTime += seconds
   }
 
@@ -118,8 +121,9 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
             if (audio.current) audio.current.currentTime = value
             setCurrent(value)
           }}
-          className="h-[12px] flex-1 appearance-none bg-transparent accent-accent"
+          className="h-[12px] flex-1 appearance-none bg-transparent accent-accent disabled:opacity-50"
           aria-label={t('detail.audioProgress')}
+          disabled={unavailable}
           style={{
             background: `linear-gradient(to right, #CDB26A ${percent}%, #D8DFDC ${percent}%)`,
             height: 5,
@@ -131,27 +135,30 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
 
       <div className="mt-[10px] flex h-[45px] items-center justify-between pl-[5px] pr-[10px]">
         <div className="flex items-center gap-[7.5px]">
-          <button
-            type="button"
+          <AudioButton
+            playing={playing}
+            unavailable={unavailable}
             onClick={() => {
               const element = audio.current
               if (!element) return
-              if (element.paused) void element.play()
+              if (element.paused) void element.play().catch(() => setFailed(true))
               else element.pause()
             }}
-            className="flex h-[40px] w-[40px] items-center justify-center rounded-pill border border-line bg-accent"
-            aria-label={playing ? t('map.pauseAudio') : t('map.playAudio')}
+          />
+          <button
+            type="button"
+            onClick={() => seek(-5)}
+            disabled={unavailable}
+            className="w-[35px] text-center text-sm font-medium text-muted disabled:opacity-50"
           >
-            {playing ? (
-              <Pause size={20} fill="currentColor" className="text-ink" aria-hidden="true" />
-            ) : (
-              <Play size={20} fill="currentColor" className="-ml-[2px] text-ink" aria-hidden="true" />
-            )}
-          </button>
-          <button type="button" onClick={() => seek(-5)} className="w-[35px] text-center text-sm font-medium text-muted">
             -5s
           </button>
-          <button type="button" onClick={() => seek(5)} className="w-[35px] text-center text-sm font-medium text-muted">
+          <button
+            type="button"
+            onClick={() => seek(5)}
+            disabled={unavailable}
+            className="w-[35px] text-center text-sm font-medium text-muted disabled:opacity-50"
+          >
             +5s
           </button>
         </div>
@@ -194,9 +201,11 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
 
       <audio
         ref={audio}
-        src={src}
+        src={src || undefined}
+        preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
+        onError={() => setFailed(true)}
         onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
         onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
       />
@@ -219,7 +228,8 @@ export function PoiDetailPage() {
   const [visited] = useState(getVisited)
   const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
   const { data: listQuery } = usePOI()
-  const { data: narasi } = useNarasi(identifier, lang)
+  const narasiQuery = useNarasi(identifier, lang)
+  const narasi = narasiQuery.data
   const like = useLike()
   const geo = useGeolocation()
   const { routeApp } = useRoutePreference()
@@ -509,9 +519,28 @@ export function PoiDetailPage() {
                   </tbody>
                 </table>
               ) : (
-                <p className="whitespace-pre-line px-5 py-5 text-justify font-heading text-sm font-medium leading-[20px] text-ink">
-                  {narasi?.teks_narasi || '…'}
-                </p>
+                narasi?.teks_narasi ? (
+                  <p className="whitespace-pre-line px-5 py-5 text-justify font-heading text-sm font-medium leading-[20px] text-ink">
+                    {narasi.teks_narasi}
+                  </p>
+                ) : narasiQuery.isPending ? (
+                  <p className="px-5 py-5 text-sm font-medium text-muted">…</p>
+                ) : (
+                  <div className="px-5 py-5 text-center">
+                    <p className="font-heading text-sm font-medium text-muted">
+                      {t('detail.narrationUnavailable')}
+                    </p>
+                    {narasiQuery.isError && (
+                      <button
+                        type="button"
+                        onClick={() => void narasiQuery.refetch()}
+                        className="mt-[10px] font-heading text-xs font-medium text-accent underline"
+                      >
+                        {t('common.retry')}
+                      </button>
+                    )}
+                  </div>
+                )
               )}
 
               {/* CTA, inside the tab card under the content */}

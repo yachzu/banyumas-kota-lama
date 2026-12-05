@@ -266,6 +266,39 @@ describe('PoiDetailPage bahasa', () => {
   })
 })
 
+describe('PoiDetailPage audio', () => {
+  it('menonaktifkan tombol putar saat audio tidak tersedia', () => {
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Audio belum tersedia' })).toBeDisabled()
+    // The card stays in place so the layout does not jump.
+    expect(screen.getByLabelText('Audio guide')).toBeInTheDocument()
+  })
+
+  it('menandai audio tidak tersedia ketika berkas gagal dimuat', () => {
+    vi.mocked(useNarasi).mockReturnValue({
+      data: { audio_url: '/assets/audio/sumur-mas/id.mp3', teks_narasi: 'narasi' },
+    } as never)
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Putar audio' })).toBeEnabled()
+    fireEvent.error(document.querySelector('audio') as HTMLAudioElement)
+    expect(screen.getByRole('button', { name: 'Audio belum tersedia' })).toBeDisabled()
+  })
+
+  it('menampilkan pesan dan tombol coba lagi saat narasi gagal', () => {
+    const refetch = vi.fn()
+    vi.mocked(useNarasi).mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      refetch,
+    } as never)
+    renderPage()
+    expect(screen.getByText('Narasi belum tersedia')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }))
+    expect(refetch).toHaveBeenCalled()
+  })
+})
+
 describe('PoiDetailPage CTA', () => {
   it('menampilkan tombol mulai perjalanan dan tautan Google Maps', () => {
     renderPage()

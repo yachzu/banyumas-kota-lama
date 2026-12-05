@@ -146,6 +146,8 @@
     "estimated": "rute perkiraan",
     "noGallery": "Belum ada foto. Konten menyusul dari UNSOED.",
     "audioProgress": "Progres audio",
+    "audioUnavailable": "Audio belum tersedia",
+    "narrationUnavailable": "Narasi belum tersedia",
     "distance": "Jarak",
     "duration": "Durasi",
     "openMaps": "Buka di Google Maps",

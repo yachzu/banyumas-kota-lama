@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigation, Pause, Play, RouteArrowRight, ThumbsUp, Timer } from 'lucide-react'
+import { Navigation, RouteArrowRight, ThumbsUp, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useNarasi } from '../../api/hooks'
 import type { POI } from '../../api/types'
+import { AudioButton } from '../AudioButton'
 import { useI18n } from '../../i18n'
 import { formatDistance, walkMinutes } from '../../utils/distance'
 
@@ -50,6 +51,7 @@ export function MapDrawer({
   const dialog = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState<number>()
   const [playing, setPlaying] = useState(false)
+  const [audioFailedSrc, setAudioFailedSrc] = useState('')
   const [imageFailed, setImageFailed] = useState(false)
   const dragStart = useRef<number | null>(null)
   const dragged = useRef(0)
@@ -147,12 +149,17 @@ export function MapDrawer({
     setSettledDrag(distance > 4)
   }
 
+  // Remembering which URL failed means a language switch starts clean without
+  // an effect that resets state.
+  const audioUnavailable = !narasi?.audio_url || audioFailedSrc === narasi.audio_url
+
   const toggleAudio = () => {
+    if (audioUnavailable) return
     const element = audio.current
     if (!element) return
     if (element.paused) {
       const result = element.play()
-      if (result && typeof result.catch === 'function') result.catch(() => {})
+      if (result && typeof result.catch === 'function') result.catch(() => setAudioFailedSrc(narasi?.audio_url || ''))
     } else {
       element.pause()
     }
@@ -235,18 +242,13 @@ export function MapDrawer({
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            aria-label={playing ? t('map.pauseAudio') : t('map.playAudio')}
+          <AudioButton
+            playing={playing}
+            unavailable={audioUnavailable}
+            size={45}
+            iconSize={24}
             onClick={toggleAudio}
-            className="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-pill border border-line bg-accent"
-          >
-            {playing ? (
-              <Pause size={24} fill="currentColor" className="text-ink" aria-hidden="true" />
-            ) : (
-              <Play size={24} fill="currentColor" className="-ml-[2px] text-ink" aria-hidden="true" />
-            )}
-          </button>
+          />
         </div>
 
         {narasi?.teks_narasi && (
@@ -291,8 +293,10 @@ export function MapDrawer({
         <audio
           ref={audio}
           src={narasi?.audio_url}
+          preload="metadata"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
+          onError={() => setAudioFailedSrc(narasi?.audio_url || '')}
         />
       </div>
     </div>

@@ -146,6 +146,8 @@
     "estimated": "estimated route",
     "noGallery": "No photos yet. Content from UNSOED is pending.",
     "audioProgress": "Audio progress",
+    "audioUnavailable": "Audio unavailable",
+    "narrationUnavailable": "Narration unavailable",
     "distance": "Distance",
     "duration": "Duration",
     "openMaps": "Open in Google Maps",
