@@ -462,18 +462,11 @@ export function HomePage() {
 
         {geo.error && (
           <div className="mx-[15px] mt-5 flex animate-fade-in-150 flex-col items-center gap-[5px] rounded-card border border-line bg-surface p-[10px] text-center">
-            <TriangleAlert size={24} strokeWidth={2} className="text-danger" aria-hidden="true" />
+            <TriangleAlert size={24} strokeWidth={2} className="text-accent" aria-hidden="true" />
             <p className="font-heading text-base font-medium text-balance text-ink">{t('home.locationDenied')}</p>
             <p className="max-w-[350px] font-heading text-xs font-medium leading-[14px] text-balance text-muted">
               {t('home.locationHint')}
             </p>
-            <button
-              type="button"
-              onClick={geo.retry}
-              className="mt-[5px] font-heading text-xs font-medium text-accent underline"
-            >
-              {t('common.retry')}
-            </button>
           </div>
         )}
 
