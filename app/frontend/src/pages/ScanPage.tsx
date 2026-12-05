@@ -35,7 +35,7 @@ export function ScanPage() {
 
   const scanner = useRef<Html5Qrcode | null>(null)
   const scanned = useRef(false)
-  const abandoned = useRef(false)
+  const timedOut = useRef(false)
   const alive = useRef(true)
   const timer = useRef<number | undefined>(undefined)
 
@@ -55,6 +55,8 @@ export function ScanPage() {
   }
 
   useEffect(() => {
+    // StrictMode remounts effects: reset this on every setup, not just mount.
+    alive.current = true
     return () => {
       alive.current = false
       window.clearTimeout(timer.current)
@@ -78,9 +80,9 @@ export function ScanPage() {
     if (phase === 'requesting' || phase === 'scanning') return
     setError('')
     setPhase('requesting')
-    abandoned.current = false
+    timedOut.current = false
     timer.current = window.setTimeout(() => {
-      abandoned.current = true
+      timedOut.current = true
       setPhase('denied')
     }, PERMISSION_TIMEOUT_MS)
 
@@ -94,10 +96,11 @@ export function ScanPage() {
       )
       .then(() => {
         window.clearTimeout(timer.current)
-        if (abandoned.current || !alive.current) {
+        if (!alive.current) {
           void stopScanner(instance)
           return
         }
+        // A late allow still counts: the timeout only stands in for no response.
         scanner.current = instance
         setPhase('scanning')
       })
@@ -114,7 +117,7 @@ export function ScanPage() {
           setPhase('denied')
           return
         }
-        if (abandoned.current) return
+        if (timedOut.current) return
         setPhase('warning')
         setError(t('common.error'))
       })

@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,8 +25,8 @@ function LocationProbe() {
   return <span data-testid="location">{pathname}</span>
 }
 
-function renderScan(path = '/scan') {
-  return render(
+function renderScan(path = '/scan', strict = false) {
+  const tree = (
     <MemoryRouter initialEntries={[path]}>
       <I18nProvider>
         <LocationProbe />
@@ -35,8 +36,9 @@ function renderScan(path = '/scan') {
         </Routes>
         <ScanPage />
       </I18nProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
   )
+  return render(strict ? <StrictMode>{tree}</StrictMode> : tree)
 }
 
 beforeEach(() => {
@@ -68,6 +70,15 @@ describe('ScanPage flow izin kamera', () => {
     expect(await screen.findByText('Arahkan kamera ke kode QR.')).toBeInTheDocument()
   })
 
+  it('tetap masuk mode scan saat StrictMode me-remount effect', async () => {
+    renderScan('/scan', true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }))
+
+    expect(await screen.findByText('Arahkan kamera ke kode QR.')).toBeInTheDocument()
+    expect(qr.stop).not.toHaveBeenCalled()
+  })
+
   it('menampilkan state ditolak saat izin kamera ditolak', async () => {
     qr.start.mockRejectedValue(Object.assign(new Error('denied'), { name: 'NotAllowedError' }))
     renderScan()
@@ -93,7 +104,7 @@ describe('ScanPage flow izin kamera', () => {
     expect(screen.getByRole('heading', { name: 'Akses kamera ditolak' })).toBeInTheDocument()
   })
 
-  it('mematikan kamera bila izin diberikan setelah timeout', async () => {
+  it('tetap masuk mode scan bila izin diberikan setelah timeout', async () => {
     vi.useFakeTimers()
     let resolveStart: (() => void) | undefined
     qr.start.mockReturnValue(
@@ -107,11 +118,14 @@ describe('ScanPage flow izin kamera', () => {
     await act(async () => {
       vi.advanceTimersByTime(15_000)
     })
+    expect(screen.getByRole('heading', { name: 'Akses kamera ditolak' })).toBeInTheDocument()
+
     await act(async () => {
       resolveStart?.()
     })
 
-    expect(qr.stop).toHaveBeenCalled()
+    expect(screen.getByText('Arahkan kamera ke kode QR.')).toBeInTheDocument()
+    expect(qr.stop).not.toHaveBeenCalled()
   })
 
   it('membedakan error kamera non-izin dari izin ditolak', async () => {
