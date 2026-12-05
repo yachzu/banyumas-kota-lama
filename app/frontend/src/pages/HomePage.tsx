@@ -8,6 +8,7 @@ import { SportShoeIcon } from '../components/icons/SportShoeIcon'
 import { PoiCard } from '../components/PoiCard'
 import { useGreeting } from '../hooks/useGreeting'
 import { useGeolocation } from '../hooks/useGeolocation'
+import { useDragScroll } from '../hooks/useDragScroll'
 import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
 import { distanceMeters, formatDistance, nearestPOIs, WALKING_MPS, walkMinutes } from '../utils/distance'
@@ -276,6 +277,9 @@ export function HomePage() {
 
   const pois = poiData?.data || []
   const visited = useVisited()
+  const routeRail = useDragScroll<HTMLDivElement>()
+  const recommendedRail = useDragScroll<HTMLDivElement>()
+  const popularRail = useDragScroll<HTMLDivElement>()
   const knownIds = new Set(pois.map((poi) => poi.identifier))
   const visitedCount = visited.filter((identifier) => knownIds.has(identifier)).length
   const total = pois.length
@@ -482,7 +486,10 @@ export function HomePage() {
 
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.routeCategory')} />
-          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none">
+          <div
+            {...routeRail}
+            className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none md:cursor-grab md:active:cursor-grabbing"
+          >
             {routes.map(({ kategori, pois: items, estimate, itinerary }, index) => {
               const shown = items.slice(0, 5)
               const done = items.filter((poi) => visited.includes(poi.identifier)).length
@@ -575,7 +582,10 @@ export function HomePage() {
 
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.recommended')} action={t('home.seeAll')} />
-          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none">
+          <div
+            {...recommendedRail}
+            className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none md:cursor-grab md:active:cursor-grabbing"
+          >
             {recommended.map((poi, index) => (
               <RecommendedCard
                 key={poi.identifier}
@@ -597,7 +607,10 @@ export function HomePage() {
 
         <section className="mt-5 flex flex-col gap-5">
           <SectionHeader title={t('home.popular')} action={t('home.seeAll')} />
-          <div className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none">
+          <div
+            {...popularRail}
+            className="flex snap-x snap-mandatory scroll-px-[15px] scroll-smooth items-start gap-[10px] overflow-x-auto px-[15px] pb-2 scrollbar-none md:cursor-grab md:active:cursor-grabbing"
+          >
             {popular.map((poi, index) => (
               <Link
                 key={poi.identifier}
