@@ -75,6 +75,20 @@ body {
   animation: fade-in 150ms ease-out both;
 }
 
+/* html5-qrcode forces position: relative on its container and a px width on
+   the video; keep the camera preview full-screen regardless. */
+#qr-reader {
+  position: absolute !important;
+  inset: 0;
+  overflow: hidden;
+}
+
+#qr-reader video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+
 /* Map states — slide/fade layers. Durations are the spec's, not defaults. */
 @keyframes sheet-in {
   from { transform: translateY(100%); }
