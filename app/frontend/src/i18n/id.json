@@ -147,6 +147,24 @@
     "noGallery": "Belum ada foto. Konten menyusul dari UNSOED.",
     "audioProgress": "Progres audio",
     "distance": "Jarak",
-    "duration": "Durasi"
+    "duration": "Durasi",
+    "openMaps": "Buka di Google Maps",
+    "meta": {
+      "name": "Nama situs",
+      "category": "Kategori",
+      "coordinate": "Koordinat",
+      "distance": "Jarak tempuh",
+      "duration": "Waktu tempuh",
+      "likes": "Jumlah suka",
+      "tahun_dibangun": "Tahun dibangun",
+      "fungsi_awal": "Fungsi awal",
+      "gaya_arsitektur": "Gaya arsitektur",
+      "arsitek": "Arsitek / pembangun",
+      "alamat": "Alamat",
+      "pengelola": "Pengelola",
+      "status_cagar_budaya": "Status cagar budaya",
+      "jam_operasional": "Jam operasional",
+      "tiket": "Tiket masuk"
+    }
   }
 }

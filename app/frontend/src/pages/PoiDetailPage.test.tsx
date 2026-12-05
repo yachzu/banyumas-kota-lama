@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useLike, useNarasi, usePOIDetail, useWalkMatrix } from '../api/hooks'
+import { useLike, useNarasi, usePOI, usePOIDetail, useWalkMatrix } from '../api/hooks'
 import type { POI } from '../api/types'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useRoutePreference } from '../hooks/useRoutePreference'
@@ -10,6 +10,7 @@ import { PoiDetailPage } from './PoiDetailPage'
 
 vi.mock('../api/hooks', () => ({
   usePOIDetail: vi.fn(),
+  usePOI: vi.fn(),
   useNarasi: vi.fn(),
   useLike: vi.fn(),
   useWalkMatrix: vi.fn(),
@@ -26,9 +27,16 @@ const poi = {
   longitude: 109.2951,
   galeri_urls: ['/foto-a.jpg', '/foto-b.jpg'],
   metadata: {},
-  like_count: 3,
+  like_count: 3894,
   liked_by_me: false,
 } satisfies POI
+
+const otherPois: POI[] = ['AAA Situs', 'BBB Situs', 'CCC Situs'].map((nama, index) => ({
+  ...poi,
+  id: `other-${index}`,
+  identifier: `other-${index}`,
+  nama,
+}))
 
 function PathProbe() {
   const { pathname } = useLocation()
@@ -55,6 +63,7 @@ beforeEach(() => {
     isLoading: false,
     isError: false,
   } as never)
+  vi.mocked(usePOI).mockReturnValue({ data: { data: [...otherPois, poi] } } as never)
   vi.mocked(useNarasi).mockReturnValue({ data: undefined } as never)
   vi.mocked(useLike).mockReturnValue({ mutate: vi.fn(), isPending: false } as never)
   vi.mocked(useWalkMatrix).mockReturnValue({ data: undefined } as never)
@@ -101,5 +110,104 @@ describe('PoiDetailPage galeri', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
     expect(screen.getByText('Belum ada foto. Konten menyusul dari UNSOED.')).toBeInTheDocument()
     expect(screen.queryByRole('img', { name: /Sumur Mas/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('PoiDetailPage carousel', () => {
+  it('menampilkan satu dot per gambar galeri', () => {
+    renderPage()
+    expect(screen.getAllByTestId('carousel-dot')).toHaveLength(2)
+  })
+
+  it('tidak menampilkan dot bila galeri kosong', () => {
+    vi.mocked(usePOIDetail).mockReturnValue({
+      data: { data: { ...poi, galeri_urls: [] } },
+      isLoading: false,
+      isError: false,
+    } as never)
+    renderPage()
+    expect(screen.queryAllByTestId('carousel-dot')).toHaveLength(0)
+  })
+})
+
+describe('PoiDetailPage metadata header', () => {
+  it('menampilkan jarak, waktu, jumlah suka, dan label Rec', () => {
+    vi.mocked(useGeolocation).mockReturnValue({
+      lat: -7.52,
+      lng: 109.29,
+      retry: vi.fn(),
+    } as never)
+    vi.mocked(useWalkMatrix).mockReturnValue({
+      data: {
+        data: {
+          source: 'ors',
+          pois: [{ identifier: 'sumur-mas', distance_m: 5200, duration_s: 3720 }],
+        },
+      },
+    } as never)
+    renderPage()
+    expect(screen.getByText('5.20 km')).toBeInTheDocument()
+    expect(screen.getByText('62 mnt')).toBeInTheDocument()
+    expect(screen.getByText('3894')).toBeInTheDocument()
+    expect(screen.getByText('Rec.')).toBeInTheDocument()
+  })
+
+  it('tidak menampilkan Rec untuk situs terdekat', () => {
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: [poi, ...otherPois.map((item) => ({ ...item, nama: `Z${item.nama}` }))] },
+    } as never)
+    renderPage()
+    expect(screen.queryByText('Rec.')).not.toBeInTheDocument()
+  })
+})
+
+describe('PoiDetailPage tab Lainnya', () => {
+  it('merender metadata whitelist sebagai baris label dan nilai', () => {
+    vi.mocked(usePOIDetail).mockReturnValue({
+      data: { data: { ...poi, metadata: { tahun_dibangun: '1820', sumber: 'UNSOED' } } },
+      isLoading: false,
+      isError: false,
+    } as never)
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Lainnya' }))
+    expect(screen.getByText('Nama situs')).toBeInTheDocument()
+    expect(screen.getByText('Kategori')).toBeInTheDocument()
+    expect(screen.getByText('Koordinat')).toBeInTheDocument()
+    expect(screen.getByText('-7.522100, 109.295100')).toBeInTheDocument()
+    expect(screen.getByText('Tahun dibangun')).toBeInTheDocument()
+    expect(screen.getByText('1820')).toBeInTheDocument()
+    expect(screen.getByText('Jumlah suka')).toBeInTheDocument()
+    expect(screen.queryByText('Jarak tempuh')).not.toBeInTheDocument()
+    expect(screen.queryByText('UNSOED')).not.toBeInTheDocument()
+  })
+})
+
+describe('PoiDetailPage bahasa', () => {
+  it('mengganti bahasa lewat dropdown audio', () => {
+    vi.mocked(useNarasi).mockReturnValue({
+      data: { audio_url: '/assets/audio/sumur-mas/id.mp3', teks_narasi: 'narasi' },
+    } as never)
+    renderPage()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Audio guide' }), {
+      target: { value: 'en' },
+    })
+    expect(document.documentElement.lang).toBe('en')
+  })
+})
+
+describe('PoiDetailPage CTA', () => {
+  it('menampilkan tombol mulai perjalanan dan tautan Google Maps', () => {
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Mulai perjalanan' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Buka di Google Maps/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('google.com/maps'),
+    )
+  })
+
+  it('menyembunyikan tautan Google Maps bila rute sudah diarahkan ke sana', () => {
+    vi.mocked(useRoutePreference).mockReturnValue({ routeApp: 'external' } as never)
+    renderPage()
+    expect(screen.queryByRole('link', { name: /Buka di Google Maps/ })).not.toBeInTheDocument()
   })
 })

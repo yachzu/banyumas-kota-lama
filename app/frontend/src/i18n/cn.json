@@ -147,6 +147,24 @@
     "noGallery": "暂无照片，等待 UNSOED 提供内容。",
     "audioProgress": "音频进度",
     "distance": "距离",
-    "duration": "时长"
+    "duration": "时长",
+    "openMaps": "在 Google 地图中打开",
+    "meta": {
+      "name": "景点名称",
+      "category": "类别",
+      "coordinate": "坐标",
+      "distance": "步行距离",
+      "duration": "步行时间",
+      "likes": "点赞数",
+      "tahun_dibangun": "建造年份",
+      "fungsi_awal": "最初功能",
+      "gaya_arsitektur": "建筑风格",
+      "arsitek": "建筑师 / 建造者",
+      "alamat": "地址",
+      "pengelola": "管理方",
+      "status_cagar_budaya": "文物保护状态",
+      "jam_operasional": "开放时间",
+      "tiket": "门票"
+    }
   }
 }

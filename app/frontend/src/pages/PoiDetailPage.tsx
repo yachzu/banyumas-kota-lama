@@ -1,20 +1,54 @@
 import { useRef, useState, type ComponentType } from 'react'
-import { ArrowLeft, Heart, Image as ImageIcon, List, MapPin } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronDown,
+  ExternalLink,
+  Heart,
+  Image as ImageIcon,
+  List,
+  MapPin,
+  Navigation,
+  Route,
+  ThumbsUp,
+  Timer,
+} from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { useLike, useNarasi, usePOIDetail, useWalkMatrix } from '../api/hooks'
+import { useLike, useNarasi, usePOI, usePOIDetail, useWalkMatrix } from '../api/hooks'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useRoutePreference } from '../hooks/useRoutePreference'
 import { BottomNav } from '../components/BottomNav'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
-import { distanceMeters, formatDistance, WALKING_MPS, walkMinutes } from '../utils/distance'
-import { markVisited } from '../utils/visits'
+import {
+  distanceMeters,
+  formatDistance,
+  nearestPOIs,
+  WALKING_MPS,
+  walkMinutes,
+} from '../utils/distance'
+import { recommendedFromOrdered } from '../utils/home'
+import { getVisited, markVisited } from '../utils/visits'
 
 type Tab = 'narration' | 'gallery' | 'other'
+type Icon = ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true'; fill?: string }>
 
-const tabs: { key: Tab; icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>; labelKey: string }[] = [
+const tabs: { key: Tab; icon: Icon; labelKey: string }[] = [
   { key: 'narration', icon: MapPin, labelKey: 'detail.narration' },
   { key: 'gallery', icon: ImageIcon, labelKey: 'detail.gallery' },
   { key: 'other', icon: List, labelKey: 'detail.other' },
+]
+
+// Metadata rendered in the "Lainnya" tab, in this order. Keys outside the list
+// stay hidden so internal bookkeeping (sumber, validasi_koordinat) never leaks.
+const METADATA_KEYS = [
+  'tahun_dibangun',
+  'fungsi_awal',
+  'gaya_arsitektur',
+  'arsitek',
+  'alamat',
+  'pengelola',
+  'status_cagar_budaya',
+  'jam_operasional',
+  'tiket',
 ]
 
 function formatTime(seconds: number) {
@@ -33,6 +67,7 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
 
   if (!src) return null
   const percent = duration ? (current / duration) * 100 : 0
+  const active = LANGUAGES.find((item) => item.code === lang) ?? LANGUAGES[0]
 
   const seek = (seconds: number) => {
     if (audio.current) audio.current.currentTime += seconds
@@ -86,23 +121,22 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
           </button>
         </div>
 
-        <div
-          className="flex items-center gap-[5px] rounded-full bg-surface-raised pl-[15px] pr-[10px]"
-          style={{ height: 30, paddingTop: 5, paddingBottom: 5 }}
-        >
-          {LANGUAGES.map((item) => (
-            <button
-              key={item.code}
-              type="button"
-              onClick={() => onLangChange?.(item.code)}
-              className={`flex h-[20px] items-center rounded-full px-[3px] ${
-                item.code === lang ? 'bg-accent-soft' : ''
-              }`}
-              aria-label={item.label}
-            >
-              <img src={item.flag} alt="" className="h-3 w-4" />
-            </button>
-          ))}
+        <div className="relative flex h-[30px] w-[92px] items-center justify-center gap-[5px] rounded-full border border-line bg-surface-raised pl-[15px] pr-[10px]">
+          <img src={active.flag} alt="" className="h-3 w-4 shrink-0" />
+          <span className="text-xs font-medium text-ink">{active.code.toUpperCase()}</span>
+          <ChevronDown size={14} aria-hidden="true" className="shrink-0" />
+          <select
+            value={lang}
+            onChange={(event) => onLangChange?.(event.target.value as Lang)}
+            aria-label={t('detail.audio')}
+            className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+          >
+            {LANGUAGES.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -124,8 +158,12 @@ export function PoiDetailPage() {
   const navigate = useNavigate()
   const { lang, setLang, t } = useI18n()
   const [tab, setTab] = useState<Tab>('narration')
-  const [heroFailed, setHeroFailed] = useState(false)
+  const [failedUrls, setFailedUrls] = useState<string[]>([])
+  const [slide, setSlide] = useState(0)
+  // Snapshot before markVisited() so "Rec." matches the list the visitor saw.
+  const [visited] = useState(getVisited)
   const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
+  const { data: listQuery } = usePOI()
   const { data: narasi } = useNarasi(identifier, lang)
   const like = useLike()
   const geo = useGeolocation()
@@ -152,12 +190,31 @@ export function PoiDetailPage() {
     const distance = distanceMeters(origin.lat, origin.lng, poi.latitude, poi.longitude)
     return { distanceM: distance, durationS: distance / WALKING_MPS, estimate: true }
   })()
+  const distanceText =
+    walk.distanceM !== undefined
+      ? `${walk.estimate ? '≈' : ''}${formatDistance(walk.distanceM)}`
+      : undefined
+  const durationText =
+    walk.durationS !== undefined
+      ? `${walk.estimate ? '≈' : ''}${t('map.minutes', { n: walkMinutes(walk.durationS) })}`
+      : undefined
+
+  const allPois = listQuery?.data ?? (poi ? [poi] : [])
+  const orderedPois = origin
+    ? nearestPOIs(allPois, origin.lat, origin.lng)
+    : [...allPois].sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
+  const recommended = new Set(
+    recommendedFromOrdered(orderedPois, visited).map((item) => item.identifier),
+  )
+
   const externalRoute = routeApp === 'external' || Boolean(geo.error)
+  const mapsUrl = poi
+    ? `https://www.google.com/maps/dir/?api=1&destination=${poi.latitude},${poi.longitude}&travelmode=walking`
+    : '#'
   const openRoute = () => {
     if (!poi) return
     if (externalRoute) {
-      const url = `https://www.google.com/maps/dir/?api=1&destination=${poi.latitude},${poi.longitude}&travelmode=walking`
-      window.open(url, '_blank', 'noopener')
+      window.open(mapsUrl, '_blank', 'noopener')
       return
     }
     navigate(`/map?poi=${encodeURIComponent(poi.identifier)}`)
@@ -168,21 +225,57 @@ export function PoiDetailPage() {
   if (isLoading) return <div className="p-6 text-sm text-muted">{t('common.loading')}</div>
   if (isError || !poi) return <div className="p-6 text-sm text-danger">{t('common.notFound')}</div>
 
+  const slides = poi.galeri_urls.filter((url) => !failedUrls.includes(url))
+  const headerMeta: { key: string; icon: Icon; label: string }[] = []
+  if (distanceText) headerMeta.push({ key: 'distance', icon: Route, label: distanceText })
+  if (durationText) headerMeta.push({ key: 'duration', icon: Timer, label: durationText })
+  headerMeta.push({ key: 'likes', icon: Heart, label: String(poi.like_count) })
+  if (recommended.has(poi.identifier)) {
+    headerMeta.push({ key: 'rec', icon: ThumbsUp, label: t('home.recommendedShort') })
+  }
+
+  const metadataRows: { label: string; value: string }[] = [
+    { label: t('detail.meta.name'), value: poi.nama },
+    { label: t('detail.meta.category'), value: poi.kategori.nama },
+    {
+      label: t('detail.meta.coordinate'),
+      value: `${poi.latitude.toFixed(6)}, ${poi.longitude.toFixed(6)}`,
+    },
+  ]
+  if (distanceText) metadataRows.push({ label: t('detail.meta.distance'), value: distanceText })
+  if (durationText) metadataRows.push({ label: t('detail.meta.duration'), value: durationText })
+  metadataRows.push({ label: t('detail.meta.likes'), value: String(poi.like_count) })
+  for (const key of METADATA_KEYS) {
+    const value = poi.metadata?.[key]
+    if (typeof value === 'string' || typeof value === 'number') {
+      metadataRows.push({ label: t(`detail.meta.${key}`), value: String(value) })
+    }
+  }
+
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#F5F7F6]">
       <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-none">
         {/* Carousel 402x300 */}
         <div className="relative shrink-0 overflow-hidden bg-[#3F51B5]" style={{ height: 300, borderRadius: '0 0 32px 32px' }}>
-          {poi.galeri_urls[0] && !heroFailed && (
-            <img
-              src={poi.galeri_urls[0]}
-              alt={`${poi.nama} utama`}
-              onError={() => setHeroFailed(true)}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          )}
-          <div className="relative z-10 flex items-center justify-between px-[15px]" style={{ height: 68 }}>
+          <div
+            className="flex h-full snap-x snap-mandatory overflow-x-auto"
+            onScroll={(event) => {
+              const element = event.currentTarget
+              setSlide(Math.round(element.scrollLeft / (element.clientWidth || 1)))
+            }}
+          >
+            {slides.map((url, index) => (
+              <img
+                key={url}
+                src={url}
+                alt={index === 0 ? `${poi.nama} utama` : `${poi.nama} utama ${index + 1}`}
+                onError={() => setFailedUrls((current) => [...current, url])}
+                className="h-full w-full shrink-0 snap-center object-cover"
+              />
+            ))}
+          </div>
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-[15px]" style={{ height: 68 }}>
             <button
               type="button"
               onClick={() =>
@@ -196,43 +289,49 @@ export function PoiDetailPage() {
             >
               <ArrowLeft size={24} aria-hidden="true" />
             </button>
-            <div className="flex items-center gap-3">
-              <span className="h-[7px] w-[7px] rounded-full bg-[#D8DFDC]/50" />
-              <span className="h-[7px] w-[7px] rounded-full bg-white/75" />
-              <span className="h-[7px] w-[7px] rounded-full bg-[#D8DFDC]/50" />
-            </div>
+            {slides.length > 0 && (
+              <div className="flex min-w-0 flex-1 items-center justify-center gap-[5px]" aria-hidden="true">
+                {slides.map((url, index) => (
+                  <span
+                    key={url}
+                    data-testid="carousel-dot"
+                    className={`h-[7px] w-[7px] rounded-full ${
+                      index === slide ? 'bg-white/75' : 'bg-[#D8DFDC]/50'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={() => like.mutate({ identifier: poi.identifier, liked: !poi.liked_by_me })}
-              className="flex items-center justify-center rounded-full bg-white/50"
+              className="flex items-center justify-center rounded-full"
               style={{ width: 38, height: 38 }}
               aria-pressed={poi.liked_by_me}
               aria-label={t('common.like')}
               disabled={like.isPending}
             >
-              <Heart size={24} aria-hidden="true" fill={poi.liked_by_me ? '#14201C' : 'none'} />
+              <Heart
+                size={24}
+                aria-hidden="true"
+                fill={poi.liked_by_me ? '#E91E63' : 'none'}
+                stroke={poi.liked_by_me ? '#E91E63' : 'currentColor'}
+              />
             </button>
           </div>
 
           <div className="absolute inset-x-0 bottom-0" style={{ height: 137, background: 'rgba(239,237,233,0.25)' }}>
-            <div className="px-5 pt-5">
+            <div className="flex h-full flex-col justify-end px-5 pb-5">
               <p className="text-sm font-medium text-ink">{poi.kategori.nama}</p>
-              <h1 className="mt-[3px] font-heading text-lg font-medium leading-[22px] text-ink">{poi.nama}</h1>
-              {walk.distanceM !== undefined && walk.durationS !== undefined && (
-                <div
-                  className="mt-1 flex gap-3 text-xs font-medium text-ink"
-                  title={walk.estimate ? t('home.walkEstimate') : undefined}
-                >
-                  <span>
-                    {walk.estimate ? '≈' : ''}
-                    {formatDistance(walk.distanceM)}
+              <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-[22px] text-ink">{poi.nama}</h1>
+              <div className="mt-1 flex items-center gap-[5px] text-xs font-medium text-ink">
+                {headerMeta.map((item) => (
+                  <span key={item.key} className="flex items-center gap-[5px]">
+                    <item.icon size={16} aria-hidden="true" />
+                    {item.label}
                   </span>
-                  <span>
-                    {walk.estimate ? '≈' : ''}
-                    {t('map.minutes', { n: walkMinutes(walk.durationS) })}
-                  </span>
-                </div>
-              )}
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -265,45 +364,69 @@ export function PoiDetailPage() {
               </button>
             ))}
           </div>
-          <div className="overflow-y-auto px-5 py-5" style={{ height: 295 }}>
+          <div className="overflow-y-auto" style={{ height: 295 }}>
             {tab === 'gallery' ? (
               poi.galeri_urls.length ? (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-[10px] px-5 py-5">
                   {poi.galeri_urls.map((url, index) => (
                     <img
                       key={`${url}-${index}`}
                       src={url}
                       alt={`${poi.nama} ${index + 1}`}
                       loading="lazy"
-                      className="aspect-square w-full rounded-[12px] object-cover"
+                      className="aspect-square w-full rounded-[14px] object-cover"
                     />
                   ))}
                 </div>
               ) : (
-                <p className="font-heading text-sm font-medium leading-6 text-ink">
+                <p className="px-5 py-5 font-heading text-sm font-medium leading-6 text-ink">
                   {t('detail.noGallery')}
                 </p>
               )
+            ) : tab === 'other' ? (
+              <div className="flex flex-col gap-[2px] bg-surface">
+                {metadataRows.map((row) => (
+                  <div key={row.label} className="flex h-[47px] items-center bg-white px-5">
+                    <div className="flex w-[180px] items-center justify-between text-sm font-medium text-ink">
+                      <span>{row.label}</span>
+                      <span>:</span>
+                    </div>
+                    <div className="w-[180px] truncate text-right text-sm font-medium text-muted">
+                      {row.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : (
-              <p className="whitespace-pre-line font-heading text-sm font-medium leading-6 text-ink">
-                {tab === 'narration'
-                  ? narasi?.teks_narasi || '…'
-                  : Object.values(poi.metadata || {}).map(String).join(' · ')}
+              <p className="whitespace-pre-line px-5 py-5 font-heading text-sm font-medium leading-6 text-ink">
+                {narasi?.teks_narasi || '…'}
               </p>
             )}
           </div>
         </div>
 
         {/* CTA 250x88 */}
-        <div className="mx-auto flex shrink-0 flex-col items-center justify-center gap-[10px] p-[10px]" style={{ width: 250, height: 88 }}>
+        <div className="mx-auto flex w-[250px] shrink-0 flex-col items-center justify-center gap-[10px] p-[10px]">
           <button
             type="button"
             onClick={openRoute}
-            className="flex items-center justify-center rounded-xl bg-accent text-sm font-semibold text-surface"
+            className="flex items-center justify-center gap-[7.5px] rounded-xl bg-accent text-base font-medium text-ink"
             style={{ width: 230, height: 42 }}
           >
-            {externalRoute ? t('about.routeExternal') : t('detail.route')}
+            <Navigation size={20} aria-hidden="true" />
+            {t('map.startJourney')}
           </button>
+          {!externalRoute && (
+            <a
+              href={mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-[5px] px-[10px] text-xs font-medium text-muted"
+            >
+              {t('detail.openMaps')}
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          )}
         </div>
         </div>
       </div>

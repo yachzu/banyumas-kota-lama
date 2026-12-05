@@ -147,6 +147,24 @@
     "noGallery": "写真はまだありません。UNSOEDのコンテンツを待っています。",
     "audioProgress": "音声の進行状況",
     "distance": "距離",
-    "duration": "所要時間"
+    "duration": "所要時間",
+    "openMaps": "Google マップで開く",
+    "meta": {
+      "name": "スポット名",
+      "category": "カテゴリ",
+      "coordinate": "座標",
+      "distance": "徒歩距離",
+      "duration": "徒歩時間",
+      "likes": "いいね数",
+      "tahun_dibangun": "建築年",
+      "fungsi_awal": "当初の用途",
+      "gaya_arsitektur": "建築様式",
+      "arsitek": "建築家 / 施工者",
+      "alamat": "住所",
+      "pengelola": "管理者",
+      "status_cagar_budaya": "文化財指定",
+      "jam_operasional": "開館時間",
+      "tiket": "入場料"
+    }
   }
 }
