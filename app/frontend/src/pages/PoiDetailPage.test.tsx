@@ -95,11 +95,10 @@ describe('PoiDetailPage tombol kembali', () => {
 describe('PoiDetailPage galeri', () => {
   it('merender semua galeri_urls di tab Galeri', () => {
     renderPage()
-    expect(screen.getByRole('img', { name: 'Sumur Mas utama' })).toHaveAttribute('src', '/foto-a.jpg')
+    expect(screen.getByRole('img', { name: 'Sumur Mas — foto 1' })).toHaveAttribute('src', '/foto-a.jpg')
     fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
     expect(screen.getByRole('img', { name: 'Sumur Mas 1' })).toHaveAttribute('src', '/foto-a.jpg')
     expect(screen.getByRole('img', { name: 'Sumur Mas 2' })).toHaveAttribute('src', '/foto-b.jpg')
-    expect(screen.queryByText('Belum ada foto. Konten menyusul dari UNSOED.')).not.toBeInTheDocument()
   })
 
   it('mengisi tab Galeri dengan placeholder saat galeri kosong', () => {

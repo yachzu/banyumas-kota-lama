@@ -7,10 +7,9 @@
     "tentang": "关于"
   },
   "common": {
-    "back": "返回",
     "retry": "重试",
     "loading": "加载中…",
-    "notFound": "未找到该地点。",
+    "notFound": "未找到该景点。",
     "error": "发生错误。",
     "like": "喜欢"
   },
@@ -30,7 +29,6 @@
     "locationDenied": "位置权限被拒绝",
     "locationHint": "部分功能可能不可用。若要完整使用本应用，建议您在当前使用的浏览器标签页设置中允许位置访问权限。",
     "visited": "个景点已访问",
-    "categories": "分类",
     "nearby": "附近景点",
     "recommended": "推荐景点",
     "recommendedShort": "Rec.",
@@ -52,8 +50,7 @@
     "popular": "热门景点",
     "moreSites": "还有 {n} 个景点",
     "visitedCount": "已游览 {visited} / {total} 个",
-    "seeOnMap": "在地图查看",
-    "detail": "详情"
+    "seeOnMap": "在地图查看"
   },
   "map": {
     "search": "搜索景点…",
@@ -142,14 +139,9 @@
     "gallery": "图库",
     "other": "其他",
     "audio": "语音导览",
-    "route": "步行路线",
-    "estimated": "估算路线",
-    "noGallery": "暂无照片，等待 UNSOED 提供内容。",
     "audioProgress": "音频进度",
     "audioUnavailable": "音频暂不可用",
     "narrationUnavailable": "讲述内容暂不可用",
-    "distance": "距离",
-    "duration": "时长",
     "openMaps": "在 Google 地图中打开",
     "meta": {
       "name": "景点名称",
@@ -167,6 +159,8 @@
       "status_cagar_budaya": "文物保护状态",
       "jam_operasional": "开放时间",
       "tiket": "门票"
-    }
+    },
+    "photoAlt": "照片 {n}",
+    "heroAlt": "{name} — 照片 {n}"
   }
 }

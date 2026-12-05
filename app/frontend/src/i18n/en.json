@@ -7,10 +7,9 @@
     "tentang": "About"
   },
   "common": {
-    "back": "Back",
     "retry": "Retry",
     "loading": "Loading…",
-    "notFound": "POI not found.",
+    "notFound": "Site not found.",
     "error": "Something went wrong.",
     "like": "Like"
   },
@@ -30,7 +29,6 @@
     "locationDenied": "Location denied",
     "locationHint": "Some features may be unavailable. To use the app fully, users are advised to grant location access in the settings of the browser tab being used.",
     "visited": "Sites visited",
-    "categories": "Categories",
     "nearby": "Nearby sites",
     "recommended": "Recommended sites",
     "recommendedShort": "Rec.",
@@ -52,8 +50,7 @@
     "popular": "Popular sites",
     "moreSites": "+{n} more sites",
     "visitedCount": "{visited} / {total} visited",
-    "seeOnMap": "View on map",
-    "detail": "Details"
+    "seeOnMap": "View on map"
   },
   "map": {
     "search": "Search sites…",
@@ -142,14 +139,9 @@
     "gallery": "Gallery",
     "other": "Other",
     "audio": "Audio guide",
-    "route": "Walking route",
-    "estimated": "estimated route",
-    "noGallery": "No photos yet. Content from UNSOED is pending.",
     "audioProgress": "Audio progress",
     "audioUnavailable": "Audio unavailable",
     "narrationUnavailable": "Narration unavailable",
-    "distance": "Distance",
-    "duration": "Duration",
     "openMaps": "Open in Google Maps",
     "meta": {
       "name": "Site name",
@@ -167,6 +159,8 @@
       "status_cagar_budaya": "Heritage status",
       "jam_operasional": "Opening hours",
       "tiket": "Admission"
-    }
+    },
+    "photoAlt": "Photo {n}",
+    "heroAlt": "{name} — photo {n}"
   }
 }

@@ -7,7 +7,6 @@
     "tentang": "Tentang"
   },
   "common": {
-    "back": "Kembali",
     "retry": "Coba lagi",
     "loading": "Memuat…",
     "notFound": "Situs tidak ditemukan.",
@@ -30,7 +29,6 @@
     "locationDenied": "Izin lokasi ditolak",
     "locationHint": "Beberapa fitur mungkin tidak tersedia. Untuk dapat menggunakan fitur aplikasi secara penuh, pengguna disarankan untuk memberikan izin akses lokasi di pengaturan tab browser yang sedang digunakan.",
     "visited": "Situs dikunjungi",
-    "categories": "Kategori",
     "nearby": "Situs terdekat",
     "recommended": "Rekomendasi situs",
     "recommendedShort": "Rec.",
@@ -52,8 +50,7 @@
     "popular": "Situs populer",
     "moreSites": "+{n} situs lainnya",
     "visitedCount": "{visited} / {total} dikunjungi",
-    "seeOnMap": "Lihat dipeta",
-    "detail": "Detail"
+    "seeOnMap": "Lihat dipeta"
   },
   "map": {
     "search": "Cari situs…",
@@ -142,14 +139,9 @@
     "gallery": "Galeri",
     "other": "Lainnya",
     "audio": "Audio guide",
-    "route": "Rute wisata",
-    "estimated": "rute perkiraan",
-    "noGallery": "Belum ada foto. Konten menyusul dari UNSOED.",
     "audioProgress": "Progres audio",
     "audioUnavailable": "Audio belum tersedia",
     "narrationUnavailable": "Narasi belum tersedia",
-    "distance": "Jarak",
-    "duration": "Durasi",
     "openMaps": "Buka di Google Maps",
     "meta": {
       "name": "Nama situs",
@@ -167,6 +159,8 @@
       "status_cagar_budaya": "Status cagar budaya",
       "jam_operasional": "Jam operasional",
       "tiket": "Tiket masuk"
-    }
+    },
+    "photoAlt": "Foto {n}",
+    "heroAlt": "{name} — foto {n}"
   }
 }

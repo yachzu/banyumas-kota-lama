@@ -7,7 +7,6 @@
     "tentang": "について"
   },
   "common": {
-    "back": "戻る",
     "retry": "再試行",
     "loading": "読み込み中…",
     "notFound": "スポットが見つかりません。",
@@ -30,7 +29,6 @@
     "locationDenied": "位置情報が拒否されました",
     "locationHint": "一部の機能が利用できない場合があります。アプリを十分に利用するためには、使用中のブラウザタブの設定で位置情報を許可することをお勧めします。",
     "visited": "か所訪問済み",
-    "categories": "カテゴリ",
     "nearby": "近くのスポット",
     "recommended": "おすすめスポット",
     "recommendedShort": "Rec.",
@@ -52,8 +50,7 @@
     "popular": "人気スポット",
     "moreSites": "他 {n} 件",
     "visitedCount": "{visited} / {total} か所訪問済み",
-    "seeOnMap": "地図で見る",
-    "detail": "詳細"
+    "seeOnMap": "地図で見る"
   },
   "map": {
     "search": "スポットを検索…",
@@ -142,14 +139,9 @@
     "gallery": "ギャラリー",
     "other": "その他",
     "audio": "音声ガイド",
-    "route": "歩行ルート",
-    "estimated": "推定ルート",
-    "noGallery": "写真はまだありません。UNSOEDのコンテンツを待っています。",
     "audioProgress": "音声の進行状況",
     "audioUnavailable": "音声はご利用いただけません",
     "narrationUnavailable": "ナレーションはご利用いただけません",
-    "distance": "距離",
-    "duration": "所要時間",
     "openMaps": "Google マップで開く",
     "meta": {
       "name": "スポット名",
@@ -167,6 +159,8 @@
       "status_cagar_budaya": "文化財指定",
       "jam_operasional": "開館時間",
       "tiket": "入場料"
-    }
+    },
+    "photoAlt": "写真 {n}",
+    "heroAlt": "{name} — 写真 {n}"
   }
 }

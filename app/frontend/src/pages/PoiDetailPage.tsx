@@ -407,7 +407,7 @@ export function PoiDetailPage() {
                     <img
                       key={`${url}-${index}`}
                       src={url}
-                      alt={clone ? '' : real === 0 ? `${poi.nama} utama` : `${poi.nama} utama ${real + 1}`}
+                      alt={clone ? '' : t('detail.heroAlt', { name: poi.nama, n: real + 1 })}
                       aria-hidden={clone ? 'true' : undefined}
                       onError={() => setFailedUrls((current) => [...current, url])}
                       className="h-full w-full shrink-0 snap-center object-cover"
@@ -511,7 +511,7 @@ export function PoiDetailPage() {
                     <img
                       key={`${url}-${index}`}
                       src={url}
-                      alt={poi.galeri_urls.length ? `${poi.nama} ${index + 1}` : `Foto ${index + 1}`}
+                      alt={poi.galeri_urls.length ? `${poi.nama} ${index + 1}` : t('detail.photoAlt', { n: index + 1 })}
                       loading="lazy"
                       className="aspect-square w-full rounded-[14px] object-cover"
                     />
