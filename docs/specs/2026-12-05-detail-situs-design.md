@@ -116,3 +116,6 @@ Key internal seed (`sumber`, `validasi_koordinat`) **tidak** dirender.
 
 Frontend saja (`PoiDetailPage`, ikon `Pause` di `MapDrawer`, i18n). Tidak ada endpoint,
 tabel, dependency, atau perubahan `AGENTS.md`.
+
+Status kunjungan hanya ditandai `useGeofence` saat pengguna berada di dalam polygon situs;
+membuka Detail Situs (dari QR, Home, atau Peta) **tidak** lagi menandai `visited`.

@@ -29,7 +29,7 @@ import {
   walkMinutes,
 } from '../utils/distance'
 import { recommendedFromOrdered } from '../utils/home'
-import { getVisited, markVisited } from '../utils/visits'
+import { getVisited } from '../utils/visits'
 
 type Tab = 'narration' | 'gallery' | 'other'
 type Icon = ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true'; fill?: string }>
@@ -214,7 +214,8 @@ export function PoiDetailPage() {
   const [slide, setSlide] = useState(1)
   const track = useRef<HTMLDivElement>(null)
   const settle = useRef<number | undefined>(undefined)
-  // Snapshot before markVisited() so "Rec." matches the list the visitor saw.
+  // Frozen at mount so the Rec label does not flip if the geofence records a
+  // visit while this page is open.
   const [visited] = useState(getVisited)
   const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
   const { data: listQuery } = usePOI()
@@ -317,8 +318,6 @@ export function PoiDetailPage() {
     }
     navigate(`/map?poi=${encodeURIComponent(poi.identifier)}`)
   }
-
-  if (poi) markVisited(poi.identifier)
 
   if (isLoading) return <div className="p-6 text-sm text-muted">{t('common.loading')}</div>
   if (isError || !poi) return <div className="p-6 text-sm text-danger">{t('common.notFound')}</div>

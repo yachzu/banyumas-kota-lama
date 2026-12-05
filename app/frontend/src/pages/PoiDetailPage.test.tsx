@@ -6,6 +6,7 @@ import type { POI } from '../api/types'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useRoutePreference } from '../hooks/useRoutePreference'
 import { I18nProvider } from '../i18n'
+import { getVisited } from '../utils/visits'
 import { PoiDetailPage } from './PoiDetailPage'
 
 vi.mock('../api/hooks', () => ({
@@ -112,6 +113,13 @@ describe('PoiDetailPage galeri', () => {
     const images = screen.getAllByRole('img', { name: /Foto/ })
     expect(images).toHaveLength(9)
     expect(images[0]).toHaveAttribute('src', expect.stringContaining('placehold.co'))
+  })
+})
+
+describe('PoiDetailPage kunjungan', () => {
+  it('tidak menandai situs sebagai visited saat halaman dibuka', () => {
+    renderPage()
+    expect(getVisited()).toEqual([])
   })
 })
 
