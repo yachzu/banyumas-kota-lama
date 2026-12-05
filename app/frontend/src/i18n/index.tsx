@@ -1,5 +1,5 @@
 /* oxlint-disable react/only-export-components */
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { readLocal, writeLocal } from '../utils/storage'
 import id from './id.json'
 import en from './en.json'
@@ -42,16 +42,19 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLangState(next)
   }
 
-  const t = (key: string, params?: Record<string, string | number>) => {
-    const value = key.split('.').reduce<unknown>(
-      (node, part) => (node as Record<string, unknown>)?.[part],
-      dictionaries[lang],
-    )
-    if (typeof value !== 'string') return key
-    return value.replace(/\{(\w+)\}/g, (match, name: string) =>
-      params && name in params ? String(params[name]) : match,
-    )
-  }
+  const t = useCallback(
+    (key: string, params?: Record<string, string | number>) => {
+      const value = key.split('.').reduce<unknown>(
+        (node, part) => (node as Record<string, unknown>)?.[part],
+        dictionaries[lang],
+      )
+      if (typeof value !== 'string') return key
+      return value.replace(/\{(\w+)\}/g, (match, name: string) =>
+        params && name in params ? String(params[name]) : match,
+      )
+    },
+    [lang],
+  )
 
   return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>
 }

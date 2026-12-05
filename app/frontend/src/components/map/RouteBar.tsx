@@ -4,6 +4,7 @@ import type { POI } from '../../api/types'
 import { useI18n } from '../../i18n'
 import { distanceMeters, formatDistance, walkMinutes } from '../../utils/distance'
 import { kategoriName } from '../../utils/kategori'
+import { siteName } from '../../utils/siteName'
 
 const EXIT_MS = 160
 
@@ -87,7 +88,7 @@ export function RouteBar({
   return (
     <div
       role="group"
-      aria-label={poi.nama}
+      aria-label={siteName(poi, t)}
       className={`absolute inset-x-[15px] bottom-[15px] z-20 overflow-hidden rounded-[34px] border border-line bg-surface ${
         closing ? 'animate-bar-out' : 'animate-bar-in'
       }`}
@@ -123,7 +124,7 @@ export function RouteBar({
                     {done ? <Check size={16} strokeWidth={2.5} /> : index + 1}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium">
-                    {stop.nama}
+                    {siteName(stop, t)}
                   </span>
                   <span className="shrink-0 whitespace-nowrap font-heading text-xs font-medium text-muted">
                     {stopDistances?.[index] !== undefined
@@ -151,7 +152,7 @@ export function RouteBar({
         >
           <span className="font-heading text-xs font-medium text-muted">{kategoriName(poi.kategori.nama, t)}</span>
           <span className="w-full truncate font-heading text-base font-semibold text-ink">
-            {poi.nama}
+            {siteName(poi, t)}
           </span>
           {meta}
         </button>

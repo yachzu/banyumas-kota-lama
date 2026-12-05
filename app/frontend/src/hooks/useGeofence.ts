@@ -7,8 +7,10 @@ import { useGeolocation } from './useGeolocation'
 const DWELL_MS = 2000
 const TOAST_MS = 5000
 
+export type GeofenceToastState = { identifier: string; nama: string }
+
 export function useGeofence() {
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<GeofenceToastState | null>(null)
   const [boundaries, setBoundaries] = useState<GeoFeature[] | null>(null)
   const { lat, lng, accuracy } = useGeolocation()
   const candidate = useRef<{ identifier: string; since: number } | null>(null)
@@ -55,7 +57,7 @@ export function useGeofence() {
       if (announced.current.has(identifier)) return
       if (markVisited(identifier)) announced.current.add(identifier)
 
-      setToast(match.properties.nama || identifier)
+      setToast({ identifier, nama: match.properties.nama || identifier })
       playChime()
       clearTimeout(toastTimer.current)
       toastTimer.current = setTimeout(() => setToast(null), TOAST_MS)

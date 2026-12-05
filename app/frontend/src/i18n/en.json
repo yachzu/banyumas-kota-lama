@@ -168,5 +168,19 @@
     "bangunan-bersejarah": "Historic Building",
     "tempat-ibadah": "Place of Worship",
     "umkm-kuliner": "Local Business & Culinary"
+  },
+  "poi": {
+    "bale-adipati-mrapat": "Mrapat Regent's Hall",
+    "foto-sewa-baju-adat-banyumas": "Traditional Costume Rental & Photography",
+    "kawasan-mruyung-dan-pecinan": "Mruyung and Chinatown Area",
+    "klenteng-boen-tek-bio": "Boen Tek Bio Temple",
+    "kota-lama-banyumas": "Banyumas Old Town",
+    "kumala-coffee-eatery-store": "Kumala Coffee Eatery & Store",
+    "masjid-agung-nur-sulaiman": "Nur Sulaiman Grand Mosque",
+    "museum-wayang-sendang-mas": "Sendang Mas Puppet Museum",
+    "roti-mruyung-guesthouse-cafe": "Roti Mruyung Guesthouse & Cafe",
+    "rumah-lengger": "Lengger House",
+    "sumur-mas": "Sumur Mas (Golden Spring)",
+    "taman-sari": "Taman Sari Heritage Garden"
   }
 }

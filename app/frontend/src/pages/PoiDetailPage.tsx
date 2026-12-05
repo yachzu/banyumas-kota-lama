@@ -31,6 +31,7 @@ import {
   walkMinutes,
 } from '../utils/distance'
 import { kategoriName } from '../utils/kategori'
+import { siteName } from '../utils/siteName'
 import { recommendedFromOrdered } from '../utils/home'
 import { getVisited } from '../utils/visits'
 
@@ -357,7 +358,7 @@ export function PoiDetailPage() {
   }
 
   const metadataRows: { label: string; value: string }[] = [
-    { label: t('detail.meta.name'), value: poi.nama },
+    { label: t('detail.meta.name'), value: siteName(poi, t) },
     { label: t('detail.meta.category'), value: kategoriName(poi.kategori.nama, t) },
     {
       label: t('detail.meta.coordinate'),
@@ -409,7 +410,7 @@ export function PoiDetailPage() {
                     <img
                       key={`${url}-${index}`}
                       src={url}
-                      alt={clone ? '' : t('detail.heroAlt', { name: poi.nama, n: real + 1 })}
+                      alt={clone ? '' : t('detail.heroAlt', { name: siteName(poi, t), n: real + 1 })}
                       aria-hidden={clone ? 'true' : undefined}
                       onError={() => setFailedUrls((current) => [...current, url])}
                       className="h-full w-full shrink-0 snap-center object-cover"
@@ -465,7 +466,7 @@ export function PoiDetailPage() {
               <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(239,237,233,0.25),rgba(239,237,233,0.25)_45%,rgba(239,237,233,0))]">
                 <div className="px-5 pb-5 pt-10">
                   <p className="text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</p>
-                  <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6 text-ink">{poi.nama}</h1>
+                  <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6 text-ink">{siteName(poi, t)}</h1>
                   <div className="mt-1 flex items-center gap-[5px] text-xs font-medium text-ink">
                     {headerMeta.map((item) => (
                       <span key={item.key} className="flex items-center gap-[5px]">
@@ -513,7 +514,7 @@ export function PoiDetailPage() {
                     <img
                       key={`${url}-${index}`}
                       src={url}
-                      alt={poi.galeri_urls.length ? `${poi.nama} ${index + 1}` : t('detail.photoAlt', { n: index + 1 })}
+                      alt={poi.galeri_urls.length ? `${siteName(poi, t)} ${index + 1}` : t('detail.photoAlt', { n: index + 1 })}
                       loading="lazy"
                       className="aspect-square w-full rounded-[14px] object-cover"
                     />

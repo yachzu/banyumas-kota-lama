@@ -41,16 +41,20 @@ dan `galeri_urls` di seed kosong.
 3. Jalankan dari `app/backend`: `go run ./cmd/migrate up`
    (lokal: profil `ACTIVE_DB` di `.env`; produksi: via deploy step — migrasi TIDAK dijalankan saat startup).
 
-## 4. Nama kategori
+## 4. Kategori dan nama situs
 
-Nama kategori berasal dari kolom `kategori.nama` (Indonesia) dan diterjemahkan di frontend
-lewat `app/frontend/src/i18n/<kode>.json` → `kategori.<slug>`, dipakai oleh helper
-`utils/kategori.ts`. Menambah atau mengganti kategori berarti:
+Nama kategori (`kategori.nama`) dan nama situs (`poi.nama`) tersimpan dalam Bahasa
+Indonesia; terjemahannya ada di frontend:
 
-1. Tambah/ubah baris di `kategori` (migration).
-2. Tambah key `kategori.<slug-dari-nama>` di keempat file i18n (slug = huruf kecil,
-   non-alfanumerik jadi `-`; contoh `UMKM & Kuliner` → `umkm-kuliner`) lalu deploy
-   frontend. Tanpa key, UI memakai nama Indonesia apa adanya.
+- kategori → `i18n/<kode>.json` → `kategori.<slug>` (slug dari nama Indonesia),
+- situs → `i18n/<kode>.json` → `poi.<identifier>`.
+
+Keduanya dipakai lewat `utils/kategori.ts` dan `utils/siteName.ts`, dengan fallback ke
+nilai dari database bila key belum ada. Menambah atau mengganti isi berarti:
+
+1. Ubah/tambah baris di tabel `kategori` atau `poi` (migration).
+2. Tambah key yang sesuai di keempat file i18n lalu deploy frontend. Tanpa key, UI
+   memakai nama Indonesia apa adanya.
 
 ## 5. QA checklist pasca-swap
 

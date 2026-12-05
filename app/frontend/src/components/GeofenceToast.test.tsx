@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe('GeofenceToast', () => {
   it('menampilkan kartu notifikasi saat memasuki geofence', () => {
-    vi.mocked(useGeofence).mockReturnValue('Alun-Alun Banyumas')
+    vi.mocked(useGeofence).mockReturnValue({ identifier: 'alun-alun', nama: 'Alun-Alun Banyumas' })
     renderToast()
     expect(screen.getByRole('status')).toHaveTextContent(
       'Anda tiba di Alun-Alun Banyumas',
@@ -36,7 +36,7 @@ describe('GeofenceToast', () => {
   })
 
   it('menghilangkan kartu setelah notifikasi selesai', async () => {
-    vi.mocked(useGeofence).mockReturnValue('Alun-Alun Banyumas')
+    vi.mocked(useGeofence).mockReturnValue({ identifier: 'alun-alun', nama: 'Alun-Alun Banyumas' })
     const { rerender } = renderToast()
     vi.mocked(useGeofence).mockReturnValue(null)
     act(() => rerender(

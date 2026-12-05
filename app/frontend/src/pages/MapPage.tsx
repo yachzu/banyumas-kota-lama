@@ -19,6 +19,7 @@ import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
 import { recommendedFromOrdered } from '../utils/home'
 import { kategoriName } from '../utils/kategori'
+import { siteName } from '../utils/siteName'
 import { itineraryFromMatrix } from '../utils/routeMatrix'
 import { remainingDistancesToStops, remainingFromStopDistances } from '../utils/routeProgress'
 
@@ -121,7 +122,7 @@ export function MapPage() {
     if (!needle) return allPois
     return allPois.filter(
       (poi) =>
-        poi.nama.toLowerCase().includes(needle) ||
+        siteName(poi, t).toLowerCase().includes(needle) ||
         kategoriName(poi.kategori.nama, t).toLowerCase().includes(needle),
     )
   }, [allPois, query, t])
@@ -475,7 +476,7 @@ export function MapPage() {
     if (!markers.current) return
     for (const poi of pois) {
       const marker = L.marker([poi.latitude, poi.longitude], {
-        title: poi.nama,
+        title: siteName(poi, t),
         icon: L.divIcon({
           className: 'map-pin-wrap',
           html: pinHtml(),
@@ -488,7 +489,7 @@ export function MapPage() {
         const element = marker.getElement()
         if (!element) return
         element.setAttribute('role', 'button')
-        element.setAttribute('aria-label', poi.nama)
+        element.setAttribute('aria-label', siteName(poi, t))
         element.addEventListener('keydown', (event) => {
           if (event.key !== 'Enter' && event.key !== ' ') return
           event.preventDefault()
@@ -501,7 +502,7 @@ export function MapPage() {
     // Bump after rebuilding so the state effect below reapplies visited,
     // muted, and active classes to the fresh marker elements.
     setMarkerVersion((version) => version + 1)
-  }, [pois])
+  }, [pois, t])
 
   const routeIdsKey = routeIds.join(',')
   useEffect(() => {
@@ -834,7 +835,7 @@ export function MapPage() {
       </div>
 
       {preview === 'notif' && allPois[0] && (
-        <NotificationCard text={t('map.notifEnter', { nama: allPois[0].nama })} />
+        <NotificationCard text={t('map.notifEnter', { nama: siteName(allPois[0], t) })} />
       )}
       {modal === 'focused' && (
         <WarningModal

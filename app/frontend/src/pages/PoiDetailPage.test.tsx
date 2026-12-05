@@ -262,6 +262,9 @@ describe('PoiDetailPage bahasa', () => {
     fireEvent.click(screen.getByLabelText('Audio guide'))
     fireEvent.click(screen.getByText('English'))
     expect(document.documentElement.lang).toBe('en')
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Sumur Mas (Golden Spring)' }),
+    ).toBeInTheDocument()
   })
 })
 

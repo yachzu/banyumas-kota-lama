@@ -11,6 +11,7 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import { useI18n } from '../i18n'
 import { distanceMeters, nearestPOIs, WALKING_MPS } from '../utils/distance'
 import { kategoriName } from '../utils/kategori'
+import { siteName } from '../utils/siteName'
 
 function SpotSkeleton() {
   return (
@@ -99,12 +100,12 @@ export function SpotPage() {
     let list = poiData?.data || []
     if (query.trim()) {
       const needle = query.trim().toLowerCase()
-      list = list.filter((poi) => poi.nama.toLowerCase().includes(needle))
+      list = list.filter((poi) => siteName(poi, t).toLowerCase().includes(needle))
     }
     return hasGeo
       ? nearestPOIs(list, geo.lat!, geo.lng!)
       : [...list].sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
-  }, [poiData, query, hasGeo, geo.lat, geo.lng])
+  }, [poiData, query, hasGeo, geo.lat, geo.lng, t])
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface-raised">

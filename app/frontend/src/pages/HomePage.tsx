@@ -16,6 +16,7 @@ import { useVisited } from '../hooks/useVisited'
 import { LANGUAGES, useI18n } from '../i18n'
 import { distanceMeters, formatDistance, nearestPOIs, WALKING_MPS, walkMinutes } from '../utils/distance'
 import { kategoriName } from '../utils/kategori'
+import { siteName } from '../utils/siteName'
 import { progressPhases, recommendedFromOrdered, routeEstimate, topPopular } from '../utils/home'
 import { itineraryFromMatrix } from '../utils/routeMatrix'
 
@@ -172,7 +173,7 @@ function RecommendedCard({
         <div className="h-[200px] w-full rounded-[14px] bg-[#BB2222]" aria-hidden="true" />
       )}
       <div className="mt-[10px] flex flex-col gap-[10px]">
-        <h3 className="truncate font-heading text-base font-medium text-ink">{poi.nama}</h3>
+        <h3 className="truncate font-heading text-base font-medium text-ink">{siteName(poi, t)}</h3>
         <div className="flex items-center justify-between gap-[10px]">
           <p className="font-heading text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</p>
           <Meta poi={poi} metric={metric} showLikes={false} singleRoute />
@@ -526,7 +527,7 @@ export function HomePage() {
                             {index + 1}
                           </span>
                           <span className="min-w-0 flex-1 truncate font-heading text-sm font-medium text-ink">
-                            {poi.nama}
+                            {siteName(poi, t)}
                           </span>
                           <span className="shrink-0 whitespace-nowrap font-heading text-xs font-medium text-muted">
                             {rowMetric.distanceM !== undefined
@@ -621,7 +622,7 @@ export function HomePage() {
                       <Meta poi={poi} metric={metricFor(poi)} showDistance={false} />
                     </div>
                     <h3 className="line-clamp-2 font-heading text-[20px] font-medium leading-[27px] text-ink">
-                      {poi.nama}
+                      {siteName(poi, t)}
                     </h3>
                   </div>
                 </div>

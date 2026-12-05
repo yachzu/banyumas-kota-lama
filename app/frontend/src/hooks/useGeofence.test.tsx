@@ -52,7 +52,7 @@ describe('useGeofence', () => {
     act(() => {
       vi.advanceTimersByTime(2000)
     })
-    expect(result.current).toBe('Alun-Alun Banyumas')
+    expect(result.current).toEqual({ identifier: 'alun-alun', nama: 'Alun-Alun Banyumas' })
     expect(playChime).toHaveBeenCalledTimes(1)
   })
 
@@ -65,13 +65,13 @@ describe('useGeofence', () => {
     })
     vi.mocked(useGeolocation).mockReturnValue(position(-7.5209) as never)
     rerender()
-    expect(result.current).toBe('Alun-Alun Banyumas')
+    expect(result.current).toEqual({ identifier: 'alun-alun', nama: 'Alun-Alun Banyumas' })
     expect(playChime).toHaveBeenCalledTimes(1)
 
     act(() => {
       vi.advanceTimersByTime(4999)
     })
-    expect(result.current).toBe('Alun-Alun Banyumas')
+    expect(result.current).toEqual({ identifier: 'alun-alun', nama: 'Alun-Alun Banyumas' })
 
     act(() => {
       vi.advanceTimersByTime(2)
