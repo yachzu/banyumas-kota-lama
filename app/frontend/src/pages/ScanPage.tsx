@@ -1,25 +1,61 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
-import { useNavigate } from 'react-router-dom'
-import { BottomNav } from '../components/BottomNav'
+import { Camera, CameraOff, Flashlight, FlashlightOff, X } from 'lucide-react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useI18n } from '../i18n'
+
+type Phase = 'checking' | 'warning' | 'requesting' | 'scanning' | 'denied'
+
+// Browsers never report a dismissed permission prompt, so treat silence as a deny.
+const PERMISSION_TIMEOUT_MS = 15_000
+
+const CORNERS = ['M22 -2 H-2 V22', 'M234 -2 H258 V22', 'M258 234 V258 H234', 'M22 258 H-2 V234']
+
+// html5-qrcode rejects with a plain string, so the error name alone is not enough.
+function isPermissionDenied(err: unknown): boolean {
+  const name = (err as { name?: string } | null)?.name ?? ''
+  const text = typeof err === 'string' ? err : err instanceof Error ? err.message : String(err)
+  return /NotAllowedError|PermissionDeniedError|SecurityError|permission denied|not allowed/i.test(
+    `${name} ${text}`,
+  )
+}
 
 export function ScanPage() {
   const { t } = useI18n()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  // Dev-only preview: /scan?state=warning|requesting|denied|scan (no camera in scan).
+  const preview = import.meta.env.DEV ? searchParams.get('state') : null
+  const forced: Phase | null =
+    preview === 'warning'
+      ? 'warning'
+      : preview === 'requesting'
+        ? 'requesting'
+        : preview === 'denied'
+          ? 'denied'
+          : preview === 'scan'
+            ? 'scanning'
+            : null
+  const [phase, setPhase] = useState<Phase>(forced ?? 'checking')
+  const [error, setError] = useState('')
+  const [torchSupported, setTorchSupported] = useState(false)
+  const [torchOn, setTorchOn] = useState(false)
+
   const scanner = useRef<Html5Qrcode | null>(null)
   const scanned = useRef(false)
+  const timedOut = useRef(false)
+  const alive = useRef(true)
   const starting = useRef(false)
-  const [active, setActive] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [denied, setDenied] = useState(false)
-  const [manual, setManual] = useState('')
-  const [error, setError] = useState('')
+  const timer = useRef<number | undefined>(undefined)
+  const tRef = useRef(t)
 
-  const stop = async () => {
-    const instance = scanner.current
+  useEffect(() => {
+    tRef.current = t
+  }, [t])
+
+  const stopScanner = useCallback(async (instance = scanner.current) => {
     scanner.current = null
-    setActive(false)
     if (!instance) return
     try {
       await instance.stop()
@@ -31,102 +67,253 @@ export function ScanPage() {
     } catch {
       // element already cleared
     }
-  }
+  }, [])
 
-  useEffect(() => () => { void stop() }, [])
+  useEffect(() => {
+    // StrictMode remounts effects: reset this on every setup, not just mount.
+    alive.current = true
+    return () => {
+      alive.current = false
+      window.clearTimeout(timer.current)
+      void stopScanner()
+    }
+  }, [stopScanner])
 
-  const open = (value: string) => {
-    if (scanned.current) return
-    const match = value.match(/\/poi\/([^/?#]+)/)
-    const identifier = match?.[1] || value.trim().split('/').pop() || ''
-    if (!identifier) {
-      setError(t('scan.invalid'))
+  const open = useCallback(
+    (value: string) => {
+      if (scanned.current) return
+      const match = value.match(/\/poi\/([^/?#]+)/)
+      const identifier = match?.[1] || value.trim().split('/').pop() || ''
+      if (!identifier) {
+        setError(tRef.current('scan.invalid'))
+        return
+      }
+      scanned.current = true
+      void stopScanner().then(() => navigate(`/poi/${identifier}`))
+    },
+    [stopScanner, navigate],
+  )
+
+  const startCamera = useCallback(
+    (manual: boolean) => {
+      if (starting.current || scanner.current) return
+      starting.current = true
+      setError('')
+      setTorchOn(false)
+      setTorchSupported(false)
+      if (manual) {
+        setPhase('requesting')
+        timedOut.current = false
+        timer.current = window.setTimeout(() => {
+          timedOut.current = true
+          setPhase('denied')
+        }, PERMISSION_TIMEOUT_MS)
+      } else {
+        setPhase('scanning')
+      }
+
+      const instance = new Html5Qrcode('qr-reader')
+      void instance
+        .start(
+          { facingMode: 'environment' },
+          { fps: 10 },
+          (text) => open(text),
+          () => {},
+        )
+        .then(() => {
+          window.clearTimeout(timer.current)
+          starting.current = false
+          if (!alive.current) {
+            void stopScanner(instance)
+            return
+          }
+          scanner.current = instance
+          setPhase('scanning')
+          try {
+            const torch = instance.getRunningTrackCameraCapabilities().torchFeature()
+            setTorchSupported(torch.isSupported())
+          } catch {
+            // capabilities are unavailable on this browser/device
+          }
+        })
+        .catch((err: unknown) => {
+          window.clearTimeout(timer.current)
+          starting.current = false
+          setTorchOn(false)
+          setTorchSupported(false)
+          try {
+            instance.clear()
+          } catch {
+            // start failed before the element was usable
+          }
+          if (!alive.current) return
+          if (isPermissionDenied(err)) {
+            setPhase('denied')
+            return
+          }
+          if (manual && timedOut.current) return
+          setPhase(manual ? 'warning' : 'scanning')
+          setError(tRef.current('common.error'))
+        })
+    },
+    [stopScanner, open],
+  )
+
+  useEffect(() => {
+    if (forced) return
+    let cancelled = false
+    const fallback = () => {
+      if (!cancelled && alive.current) setPhase('warning')
+    }
+    if (!navigator.permissions?.query) {
+      fallback()
       return
     }
-    scanned.current = true
-    void stop().then(() => navigate(`/poi/${identifier}`))
+    void navigator.permissions
+      .query({ name: 'camera' as PermissionName })
+      .then((status) => {
+        if (cancelled || !alive.current) return
+        if (status.state === 'granted') {
+          setPhase('scanning')
+          startCamera(false)
+        } else if (status.state === 'denied') {
+          setPhase('denied')
+        } else {
+          setPhase('warning')
+        }
+      })
+      .catch(fallback)
+    return () => {
+      cancelled = true
+    }
+  }, [forced, startCamera])
+
+  const requestCamera = () => {
+    if (phase === 'requesting' || phase === 'scanning' || phase === 'checking') return
+    startCamera(true)
   }
 
-  const start = async () => {
-    if (starting.current) return
-    starting.current = true
-    setBusy(true)
-    setError('')
-    let instance: Html5Qrcode | undefined
+  const toggleTorch = async () => {
+    const instance = scanner.current
+    if (!instance || !torchSupported) return
     try {
-      instance = new Html5Qrcode('qr-reader')
-      await instance.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: 220 },
-        (text) => { void open(text) },
-        () => {},
-      )
-      scanner.current = instance
-      setActive(true)
-      setDenied(false)
-    } catch (err) {
-      if (instance) {
-        try {
-          instance.clear()
-        } catch {
-          // start failed before the element was usable
-        }
-      }
-      const denied = (err as { name?: string } | null)?.name === 'NotAllowedError'
-      setDenied(denied)
-      if (!denied) setError(t('common.error'))
-    } finally {
-      starting.current = false
-      setBusy(false)
+      const torch = instance.getRunningTrackCameraCapabilities().torchFeature()
+      await torch.apply(!torchOn)
+      setTorchOn(!torchOn)
+    } catch {
+      // ignore unsupported or failed torch changes
     }
   }
 
+  const close = () => {
+    void stopScanner().then(() => {
+      if (location.key === 'default') navigate('/home', { replace: true })
+      else navigate(-1)
+    })
+  }
+
+  const scanning = phase === 'scanning'
+
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-surface">
-      <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-none px-4 pb-6">
-        <h1 className="mt-6 font-heading text-2xl font-semibold">{t('scan.title')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('scan.ask')}</p>
-
-        {denied && <p className="mt-3 text-sm text-danger">{t('scan.denied')}</p>}
-        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-
-        <div
-          id="qr-reader"
-          className="mt-4 min-h-64 overflow-hidden rounded-card border border-line bg-surface-raised"
-        />
-
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => (active ? void stop() : void start())}
-          className="mt-4 w-full rounded-pill bg-accent py-3 font-semibold text-surface disabled:opacity-50"
-        >
-          {active ? t('scan.stop') : t('scan.start')}
-        </button>
-
-        <div className="mt-6">
-          <label htmlFor="manual-code" className="text-sm text-muted">{t('scan.manual')}</label>
-          <div className="mt-2 flex gap-2">
-            <input
-              id="manual-code"
-              value={manual}
-              onChange={(event) => setManual(event.target.value)}
-              placeholder={t('scan.manualPlaceholder')}
-              className="min-w-0 flex-1 rounded-control border border-line px-3 py-2 text-sm"
-            />
+    <div className={`relative h-dvh overflow-hidden ${scanning ? 'bg-black' : 'bg-surface-raised'}`}>
+      <div id="qr-reader" className="absolute inset-0" />
+      {scanning && (
+        <>
+          <button
+            type="button"
+            aria-label={t('scan.torch')}
+            aria-pressed={torchOn}
+            disabled={!torchSupported}
+            onClick={() => void toggleTorch()}
+            className={`absolute left-[30px] top-[30px] z-20 drop-shadow disabled:opacity-40 ${
+              torchOn ? 'text-yellow-300' : 'text-white'
+            }`}
+          >
+            {torchSupported ? (
+              <Flashlight size={24} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <FlashlightOff size={24} strokeWidth={2} aria-hidden="true" />
+            )}
+          </button>
+          <button
+            type="button"
+            aria-label={t('scan.close')}
+            onClick={close}
+            className="absolute right-[30px] top-[30px] z-20 text-white drop-shadow"
+          >
+            <X size={24} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+            <div className="relative h-64 w-64">
+              <div className="scan-frame absolute inset-0">
+                <span className="scan-line absolute inset-x-0 mx-auto h-[2px] w-40 rounded-full bg-white/90 shadow-[0_0_8px_rgba(255,255,255,0.9)]" />
+              </div>
+              <svg
+                viewBox="0 0 256 256"
+                className="absolute inset-0 h-full w-full overflow-visible text-white drop-shadow"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {CORNERS.map((path) => (
+                  <path key={path} d={path} />
+                ))}
+              </svg>
+            </div>
+          </div>
+          <p
+            role={error ? 'alert' : undefined}
+            className={`absolute inset-x-0 bottom-[73px] z-20 px-6 text-center text-xs font-medium drop-shadow ${
+              error ? 'text-red-300' : 'text-muted'
+            }`}
+          >
+            {error || t('scan.hint')}
+          </p>
+        </>
+      )}
+      {(phase === 'warning' || phase === 'requesting' || phase === 'denied') && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-[10px] bg-surface-raised px-6 text-center">
+          <button
+            type="button"
+            aria-label={t('scan.close')}
+            onClick={close}
+            className="absolute right-[30px] top-[40px] text-muted"
+          >
+            <X size={24} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <div className="flex w-full max-w-[390px] flex-col items-center gap-[10px] p-[10px]">
+            {phase === 'denied' ? (
+              <CameraOff size={100} strokeWidth={2} className="text-muted" aria-hidden="true" />
+            ) : (
+              <Camera size={100} strokeWidth={2} className="text-muted" aria-hidden="true" />
+            )}
+            <h1 className="font-heading text-xl font-semibold text-ink">
+              {phase === 'denied' ? t('scan.deniedTitle') : t('scan.askTitle')}
+            </h1>
+            <p className="max-w-[350px] font-heading text-sm font-medium text-muted">
+              {phase === 'denied' ? t('scan.deniedBody') : t('scan.askBody')}
+            </p>
+          </div>
+          {phase !== 'denied' && (
             <button
               type="button"
-              onClick={() => manual.trim() && open(manual.trim())}
-              className="rounded-control border border-accent px-4 text-sm text-accent"
+              disabled={phase === 'requesting'}
+              onClick={requestCamera}
+              className="w-[300px] max-w-full rounded-control border border-line bg-accent py-[10px] font-heading text-base font-medium text-ink disabled:opacity-60"
             >
-              OK
+              {phase === 'requesting' ? t('scan.waiting') : t('scan.continue')}
             </button>
-          </div>
+          )}
+          {phase !== 'denied' && error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
         </div>
-        </div>
-      </div>
-      <BottomNav />
+      )}
     </div>
   )
 }
