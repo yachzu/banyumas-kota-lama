@@ -164,6 +164,26 @@ describe('PoiDetailPage carousel', () => {
     fireEvent.scroll(track)
     expect(screen.getAllByTestId('carousel-dot')[0].className).toContain('bg-white/75')
   })
+
+  it('melompat setelah scroll berhenti lalu memulihkan snap', () => {
+    vi.useFakeTimers()
+    renderPage()
+    const track = screen.getByTestId('carousel-track')
+    Object.defineProperty(track, 'clientWidth', { value: 100, configurable: true })
+    const scrollTo = vi.fn()
+    track.scrollTo = scrollTo
+    track.scrollLeft = 300
+    fireEvent.scroll(track)
+    act(() => {
+      vi.advanceTimersByTime(120)
+    })
+    expect(scrollTo).toHaveBeenCalledWith({ left: 100, behavior: 'auto' })
+    expect(track.style.scrollSnapType).toBe('none')
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
+    expect(track.style.scrollSnapType).toBe('')
+  })
 })
 
 describe('PoiDetailPage metadata header', () => {

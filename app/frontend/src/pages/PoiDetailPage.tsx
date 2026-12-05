@@ -213,6 +213,7 @@ export function PoiDetailPage() {
   const [failedUrls, setFailedUrls] = useState<string[]>([])
   const [slide, setSlide] = useState(1)
   const track = useRef<HTMLDivElement>(null)
+  const settle = useRef<number | undefined>(undefined)
   // Snapshot before markVisited() so "Rec." matches the list the visitor saw.
   const [visited] = useState(getVisited)
   const { data: poiQuery, isLoading, isError } = usePOIDetail(identifier)
@@ -241,6 +242,22 @@ export function PoiDetailPage() {
     const element = track.current
     if (looping && element) element.scrollTo?.({ left: element.clientWidth || 0 })
   }, [looping])
+
+  useEffect(() => () => window.clearTimeout(settle.current), [])
+
+  // Jumping while the finger is still moving fights scroll-snap and strands the
+  // strip between two slides, so the teleport waits for the scroll to settle and
+  // releases the snap for one tick.
+  const teleport = (target: number) => {
+    const element = track.current
+    if (!element) return
+    element.style.scrollSnapType = 'none'
+    element.scrollTo?.({ left: target * (element.clientWidth || 1), behavior: 'auto' })
+    setSlide(target)
+    window.setTimeout(() => {
+      element.style.scrollSnapType = ''
+    }, 50)
+  }
 
   // Autoplay: advance every 5 s. A manual swipe resets the timer because the
   // effect re-runs on every slide change.
@@ -350,14 +367,14 @@ export function PoiDetailPage() {
                 onScroll={(event) => {
                   const element = event.currentTarget
                   const width = element.clientWidth || 1
-                  const index = Math.round(element.scrollLeft / width)
-                  if (looping && (index <= 0 || index >= count + 1)) {
-                    const target = index <= 0 ? count : 1
-                    element.scrollTo?.({ left: target * width, behavior: 'auto' })
-                    setSlide(target)
-                    return
-                  }
-                  setSlide(index)
+                  setSlide(Math.round(element.scrollLeft / width))
+                  window.clearTimeout(settle.current)
+                  settle.current = window.setTimeout(() => {
+                    if (!looping) return
+                    const index = Math.round(element.scrollLeft / width)
+                    if (index <= 0) teleport(count)
+                    else if (index >= count + 1) teleport(1)
+                  }, 120)
                 }}
               >
                 {items.map((url, index) => {
