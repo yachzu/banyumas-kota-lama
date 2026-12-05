@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react'
 import {
   ArrowLeft,
   Check,
-  ChevronDown,
+  ChevronRight,
   ExternalLink,
   Heart,
   Image as ImageIcon,
@@ -150,14 +150,14 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
         <details ref={menu} className="group relative">
           <summary
             aria-label={t('detail.audio')}
-            className="flex h-[30px] w-[92px] cursor-pointer list-none items-center justify-center gap-[5px] rounded-full border border-line bg-surface-raised pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden"
+            className="flex h-[30px] min-w-[92px] cursor-pointer list-none items-center justify-between gap-[5px] rounded-full border border-line bg-surface-raised pl-[15px] pr-[10px] [&::-webkit-details-marker]:hidden"
           >
-            <img src={active.flag} alt="" className="h-3 w-4 shrink-0" />
-            <span className="text-xs font-medium text-ink">{active.code.toUpperCase()}</span>
-            <ChevronDown
-              size={14}
+            <img src={active.flag} alt="" className="h-[18px] w-6 rounded-sm border border-line object-cover" />
+            <span className="text-sm font-medium text-ink">{active.code.toUpperCase()}</span>
+            <ChevronRight
+              size={16}
               aria-hidden="true"
-              className="shrink-0 text-ink motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-180"
+              className="shrink-0 text-muted motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-90"
             />
           </summary>
           <div className="absolute right-0 top-[36px] z-30 flex w-max flex-col rounded-card border border-line bg-surface p-[10px] shadow-lg">
@@ -301,7 +301,7 @@ export function PoiDetailPage() {
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#F5F7F6]">
       <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-none">
-          <div className="flex flex-col gap-5 pb-5">
+          <div className="flex flex-col gap-5">
             {/* Carousel 402x300 */}
             <div
               className="relative shrink-0 overflow-hidden bg-[#3F51B5]"
