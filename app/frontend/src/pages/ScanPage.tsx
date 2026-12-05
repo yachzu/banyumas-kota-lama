@@ -270,7 +270,7 @@ export function ScanPage() {
           <p
             role={error ? 'alert' : undefined}
             className={`absolute inset-x-0 bottom-[73px] z-20 px-6 text-center text-xs font-medium drop-shadow ${
-              error ? 'text-red-300' : 'text-white/90'
+              error ? 'text-red-300' : 'text-muted'
             }`}
           >
             {error || t('scan.hint')}
