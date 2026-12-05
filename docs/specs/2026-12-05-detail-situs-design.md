@@ -31,7 +31,7 @@ header dan `BottomNav` (nav tetap di bawah). Tidak ada scroll bersarang.
 | Carousel | 402×300, radius bawah 32 | maks 5 gambar, autoplay 5 detik, swipe manual |
 | Baris tombol | 68, padding 15 | back 38 · dots · love 38 |
 | Overlay teks | 137, `#EFEDE9` 25% | padding 20, gap 10 |
-| Audio card | 372×100, radius 32 | putih, border `#D8DFDC` |
+| Audio card | tinggi 100, radius 32 | `w-full` di wrapper `px-15` (372 di mobile, mengikuti parent) |
 | Tab group | 45 | 3 item, aktif `#E8DCB0`, nonaktif `text-muted` |
 | Panel isi | otomatis | narasi mengalir penuh, justify |
 | CTA | di dalam kartu | setelah isi tab |

@@ -105,7 +105,7 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
   }
 
   return (
-    <div className="h-[100px] w-full max-w-[372px] rounded-[32px] border border-line bg-white px-[10px] pb-[10px] pt-5">
+    <div className="h-[100px] w-full rounded-[32px] border border-line bg-white px-[10px] pb-[10px] pt-5">
       <div className="flex h-[14px] items-center gap-[10px] px-[10px]">
         <span className="w-[29px] shrink-0 text-xs font-medium text-ink">{formatTime(current)}</span>
         <input
