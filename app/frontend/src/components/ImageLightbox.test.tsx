@@ -120,4 +120,101 @@ describe('ImageLightbox', () => {
     pointer(el, 'pointerUp', 1, 120, 100)
     expect(screen.getByText('2 / 3')).toBeInTheDocument()
   })
+
+  it('pinch yang dilepas tetap mempertahankan skala', () => {
+    renderLightbox()
+    const el = zoomable()
+    pointer(el, 'pointerDown', 1, 100, 100)
+    pointer(el, 'pointerDown', 2, 200, 100)
+    pointer(el, 'pointerMove', 2, 300, 100)
+    pointer(el, 'pointerUp', 1, 100, 100)
+    pointer(el, 'pointerUp', 2, 300, 100)
+    expect(el.style.transform).toContain('scale(2)')
+  })
+
+  it('tap di area kosong memanggil onClose', () => {
+    const { onClose } = renderLightbox()
+    fireEvent.click(screen.getByTestId('lightbox-stage'))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('tap pada letterbox menutup, tap pada foto tidak', () => {
+    const { onClose } = renderLightbox()
+    const el = zoomable()
+    const img = currentImage()!
+    Object.defineProperty(img, 'naturalWidth', { value: 400 })
+    Object.defineProperty(img, 'naturalHeight', { value: 200 })
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 400 } as DOMRect)
+
+    fireEvent.click(img, { clientX: 200, clientY: 200 })
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.click(img, { clientX: 200, clientY: 20 })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('Escape tetap bekerja saat fokus berada di luar dialog', () => {
+    const { onClose } = renderLightbox()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('Shift+Tab dari dialog memutar fokus ke kontrol terakhir', () => {
+    renderLightbox()
+    const dialog = screen.getByRole('dialog')
+    dialog.focus()
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
+    expect(screen.getByRole('button', { name: 'Perbesar' })).toHaveFocus()
+  })
+
+  it('mengunci dan melepas scroll body', () => {
+    const { unmount } = renderLightbox()
+    expect(document.body.style.overflow).toBe('hidden')
+    unmount()
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('pan dibatasi ukuran kotak', () => {
+    renderLightbox()
+    const el = zoomable()
+    fireEvent.click(screen.getByRole('button', { name: 'Perbesar' }))
+    pointer(el, 'pointerDown', 1, 10, 10)
+    pointer(el, 'pointerMove', 1, 5000, 10)
+    expect(el.style.transform).toContain('translate(768px)')
+  })
+
+  it('pointercancel tidak mengganti foto', () => {
+    renderLightbox()
+    const el = zoomable()
+    pointer(el, 'pointerDown', 1, 200, 100)
+    pointer(el, 'pointerMove', 1, 100, 100)
+    fireEvent.pointerCancel(el, { pointerId: 1, clientX: 100, clientY: 100 })
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+  })
+
+  it('pinch saat sudah digeser menahan titik tengah', () => {
+    renderLightbox()
+    const el = zoomable()
+    fireEvent.click(screen.getByRole('button', { name: 'Perbesar' }))
+    pointer(el, 'pointerDown', 1, 100, 100)
+    pointer(el, 'pointerMove', 1, 200, 100)
+    pointer(el, 'pointerUp', 1, 200, 100)
+    expect(el.style.transform).toContain('translate(100px)')
+
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ left: -200, top: -450, width: 1000, height: 1500 } as DOMRect)
+    pointer(el, 'pointerDown', 2, 250, 300)
+    pointer(el, 'pointerDown', 3, 350, 300)
+    pointer(el, 'pointerMove', 3, 450, 300)
+    expect(el.style.transform).toContain('translate(100px)')
+  })
+
+  it('mencegah native drag gambar', () => {
+    renderLightbox()
+    expect(fireEvent.dragStart(zoomable())).toBe(false)
+  })
+
+  it('memotong gambar yang di-zoom di area panggung', () => {
+    renderLightbox()
+    expect(screen.getByTestId('lightbox-stage').className).toContain('overflow-hidden')
+  })
 })

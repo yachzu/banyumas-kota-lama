@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { PoiImage } from './PoiImage'
@@ -45,11 +45,21 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
   } | null>(null)
   const drag = useRef<{ startX: number; startY: number; x: number; y: number } | null>(null)
   const lastTap = useRef(0)
+  const suppressClick = useRef(false)
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     dialog.current?.focus()
-    return () => previous?.focus?.()
+    // A disabled control (next on the last photo, + at 4x) drops focus to the
+    // body; pull it back so Escape and Tab keep working.
+    const guard = (event: FocusEvent) => {
+      if (dialog.current && !dialog.current.contains(event.target as Node)) dialog.current.focus()
+    }
+    document.addEventListener('focusin', guard)
+    return () => {
+      document.removeEventListener('focusin', guard)
+      previous?.focus?.()
+    }
   }, [])
 
   useEffect(() => {
@@ -88,6 +98,23 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
     drag.current = null
   }
 
+  // Escape and arrows live on the document: after a focused button becomes
+  // disabled, keyboard events no longer reach the dialog.
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        onClose()
+      } else if (event.key === 'ArrowLeft') {
+        goTo(-1)
+      } else if (event.key === 'ArrowRight') {
+        goTo(1)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
+
   const zoomBy = (factor: number) =>
     setTransform((current) => {
       const scale = clamp(current.scale + factor, MIN_SCALE, MAX_SCALE)
@@ -115,6 +142,7 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
 
   const startPointer = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
+    suppressClick.current = false
     event.currentTarget.setPointerCapture?.(event.pointerId)
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     if (pointers.current.size === 2) {
@@ -125,8 +153,8 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
         scale: transform.scale,
         x: transform.x,
         y: transform.y,
-        centerX: (a.x + b.x) / 2 - (rect?.left ?? 0) - (rect?.width ?? 0) / 2,
-        centerY: (a.y + b.y) / 2 - (rect?.top ?? 0) - (rect?.height ?? 0) / 2,
+        centerX: (a.x + b.x) / 2 - (rect?.left ?? 0) - (rect?.width ?? 0) / 2 + transform.x,
+        centerY: (a.y + b.y) / 2 - (rect?.top ?? 0) - (rect?.height ?? 0) / 2 + transform.y,
       }
       drag.current = null
       return
@@ -168,6 +196,9 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
     const dx = event.clientX - start.startX
     const dy = event.clientY - start.startY
     if (transform.scale === 1 && Math.abs(dx) > SWIPE_DISTANCE && Math.abs(dy) < 40) {
+      // A swipe also emits a click at the release point; swallow it so it does
+      // not count as a backdrop tap. The next pointerdown clears any leftover.
+      suppressClick.current = true
       goTo(dx > 0 ? -1 : 1)
       return
     }
@@ -181,20 +212,42 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
     }
   }
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
+  const cancelPointer = (event: PointerEvent<HTMLDivElement>) => {
+    pointers.current.delete(event.pointerId)
+    if (pointers.current.size < 2) pinch.current = null
+    drag.current = null
+  }
+
+  // Tap outside the rendered photo closes. object-contain does not expose the
+  // photo rect, so derive it from the natural size; the element box is larger
+  // than the visible photo when the aspect ratios differ.
+  const onSurfaceClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (suppressClick.current) {
+      suppressClick.current = false
+      return
+    }
+    if (transform.scale !== 1) return
+    if (event.target === event.currentTarget) {
       onClose()
       return
     }
-    if (event.key === 'ArrowLeft') {
-      goTo(-1)
-      return
-    }
-    if (event.key === 'ArrowRight') {
-      goTo(1)
-      return
-    }
+    const img = event.currentTarget.querySelector('img')
+    if (!img?.naturalWidth || !img.naturalHeight) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    const ratio = Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight)
+    const width = img.naturalWidth * ratio
+    const height = img.naturalHeight * ratio
+    const left = rect.left + (rect.width - width) / 2
+    const top = rect.top + (rect.height - height) / 2
+    const inside =
+      event.clientX >= left &&
+      event.clientX <= left + width &&
+      event.clientY >= top &&
+      event.clientY <= top + height
+    if (!inside) onClose()
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Tab' || !dialog.current) return
     const focusable = Array.from(
       dialog.current.querySelectorAll<HTMLElement>(
@@ -204,10 +257,12 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
     if (!focusable.length) return
     const first = focusable[0]
     const last = focusable[focusable.length - 1]
-    if (event.shiftKey && document.activeElement === first) {
+    const active = document.activeElement
+    const outside = active === dialog.current || !dialog.current.contains(active)
+    if (event.shiftKey && (active === first || outside)) {
       event.preventDefault()
       last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
+    } else if (!event.shiftKey && (active === last || outside)) {
       event.preventDefault()
       first.focus()
     }
@@ -223,9 +278,8 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
       onKeyDown={onKeyDown}
       className="fixed inset-0 z-[60] flex flex-col bg-black/95 text-white outline-none"
     >
-      <div aria-hidden="true" onClick={onClose} className="absolute inset-0" />
       <header className="relative z-10 flex items-center justify-between px-5 pt-5">
-        <span data-testid="lightbox-counter" className="text-sm font-medium tabular-nums">
+        <span data-testid="lightbox-counter" aria-live="polite" className="text-sm font-medium tabular-nums">
           {index + 1} / {names.length}
         </span>
         <button
@@ -237,7 +291,13 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
           <X size={24} aria-hidden="true" />
         </button>
       </header>
-      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-4 pb-2 pt-3">
+      <div
+        data-testid="lightbox-stage"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose()
+        }}
+        className="relative z-10 flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-2 pt-3"
+      >
         <button
           type="button"
           onClick={() => goTo(-1)}
@@ -253,7 +313,9 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
           onPointerDown={startPointer}
           onPointerMove={movePointer}
           onPointerUp={endPointer}
-          onPointerCancel={endPointer}
+          onPointerCancel={cancelPointer}
+          onClick={onSurfaceClick}
+          onDragStart={(event) => event.preventDefault()}
           className="h-full w-full max-w-[1000px] touch-none select-none"
           style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}
         >
