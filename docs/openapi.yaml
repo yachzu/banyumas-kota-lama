@@ -45,12 +45,15 @@ paths:
     get:
       tags: [health]
       summary: Health check
-      description: Memeriksa apakah backend aktif. Dikecualikan dari rate limit.
+      description: >
+        Memeriksa backend dan koneksi database. Dikecualikan dari rate limit.
+        `200` bila ping database berhasil; `503` dengan `starting` saat koneksi
+        belum siap (cold start) atau `error` saat ping gagal.
       responses:
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
         "200":
-          description: Backend aktif
+          description: Backend dan database aktif
           content:
             application/json:
               schema:
@@ -60,6 +63,18 @@ paths:
                   status:
                     type: string
                     example: ok
+        "503":
+          description: Database belum siap atau tidak dapat dihubungi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [starting, error]
+                    example: error
 
   /api/v1/poi:
     get:

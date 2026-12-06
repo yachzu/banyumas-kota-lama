@@ -152,7 +152,7 @@ poi_like
 
 | ID | Method | Endpoint | Deskripsi |
 |---|---|---|---|
-| API-000 | GET | `/health` | Health check; response `{"status":"ok"}` (tanpa envelope) |
+| API-000 | GET | `/health` | Health check + ping database; `200 {"status":"ok"}`, `503 {"status":"starting"}` saat DB belum siap, `503 {"status":"error"}` saat ping gagal (tanpa envelope) |
 | API-001 | GET | `/api/v1/poi` | List seluruh POI (bisa difilter `?kategori_id=`) |
 | API-002 | GET | `/api/v1/poi/:identifier` | Detail satu POI berdasarkan slug/identifier (dipakai dari QR) |
 | API-003 | GET | `/api/v1/poi/:identifier/narasi?lang=id\|en\|cn\|jp` | Narasi + audio_url sesuai bahasa. Fallback: bahasa diminta → `en` → `id`; `lang` default `id`; 404 hanya jika POI tidak ada |

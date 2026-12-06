@@ -49,8 +49,8 @@ func TestNewLazyServesOtherRequestsWhileOpening(t *testing.T) {
 
 	health := httptest.NewRecorder()
 	handler.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/health", nil))
-	if health.Code != http.StatusOK {
-		t.Errorf("health saat open status = %d, want 200", health.Code)
+	if health.Code != http.StatusServiceUnavailable {
+		t.Errorf("health saat open status = %d, want 503", health.Code)
 	}
 
 	close(release)

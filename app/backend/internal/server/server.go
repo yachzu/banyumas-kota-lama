@@ -1,9 +1,11 @@
 package server
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/xos/banyumas-kota-tua/internal/handlers"
 	"github.com/xos/banyumas-kota-tua/internal/middleware"
@@ -12,9 +14,24 @@ import (
 // New builds the root HTTP handler. A nil db enables health-only mode.
 func New(db *sql.DB) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+		status := http.StatusOK
+		body := map[string]string{"status": "ok"}
+		switch {
+		case db == nil:
+			status = http.StatusServiceUnavailable
+			body["status"] = "starting"
+		default:
+			ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+			defer cancel()
+			if err := db.PingContext(ctx); err != nil {
+				status = http.StatusServiceUnavailable
+				body["status"] = "error"
+			}
+		}
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(body)
 	})
 	mux.HandleFunc("GET /api/v1/poi", handlers.ListPOI(db))
 	mux.HandleFunc("GET /api/v1/poi/{identifier}", handlers.GetPOI(db))
