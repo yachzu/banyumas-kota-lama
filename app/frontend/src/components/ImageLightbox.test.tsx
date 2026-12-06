@@ -251,4 +251,38 @@ describe('ImageLightbox', () => {
     expect(srcs).toContain('/assets/poi/a/3-a.webp')
     expect(srcs).toContain('/assets/poi/a/1-a.webp')
   })
+
+  it('tap area kosong header dan footer menutup dialog', () => {
+    const { onClose } = renderLightbox()
+    fireEvent.click(screen.getByTestId('lightbox-header'))
+    fireEvent.click(screen.getByTestId('lightbox-footer'))
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('mengunci html dan body lalu melepasnya', () => {
+    const { unmount } = renderLightbox()
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(document.body.style.overflow).toBe('hidden')
+    unmount()
+    expect(document.documentElement.style.overflow).toBe('')
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('mengabaikan jari ketiga saat pinch', () => {
+    renderLightbox()
+    const el = zoomable()
+    pointer(el, 'pointerDown', 1, 100, 100)
+    pointer(el, 'pointerDown', 2, 200, 100)
+    pointer(el, 'pointerDown', 3, 300, 300)
+    pointer(el, 'pointerMove', 3, 150, 300)
+    pointer(el, 'pointerUp', 3, 150, 300)
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+  })
+
+  it('mengembalikan fokus ke dialog saat fokus jatuh ke body', () => {
+    renderLightbox()
+    document.body.focus()
+    fireEvent.click(screen.getByRole('button', { name: 'Foto berikutnya' }))
+    expect(screen.getByRole('dialog')).toHaveFocus()
+  })
 })

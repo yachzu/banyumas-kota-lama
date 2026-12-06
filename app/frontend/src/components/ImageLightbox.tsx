@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { poiImageUrl } from '../utils/poiImage'
@@ -67,9 +67,12 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
 
   useEffect(() => {
     const overflow = document.body.style.overflow
+    const rootOverflow = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
     return () => {
       document.body.style.overflow = overflow
+      document.documentElement.style.overflow = rootOverflow
     }
   }, [])
 
@@ -91,17 +94,20 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
     }
   }
 
-  const goTo = (delta: number) => {
-    const next = clamp(index + delta, 0, names.length - 1)
-    if (next === index) return
-    setDirection(delta > 0 ? 'next' : 'prev')
-    setAnimate(true)
-    setIndex(next)
-    setTransform(IDENTITY)
-    pointers.current.clear()
-    pinch.current = null
-    drag.current = null
-  }
+  const goTo = useCallback(
+    (delta: number) => {
+      const next = clamp(index + delta, 0, names.length - 1)
+      if (next === index) return
+      setDirection(delta > 0 ? 'next' : 'prev')
+      setAnimate(true)
+      setIndex(next)
+      setTransform(IDENTITY)
+      pointers.current.clear()
+      pinch.current = null
+      drag.current = null
+    },
+    [index, names.length],
+  )
 
   // Warm the neighbouring 1600px files so a swipe does not always start from
   // a skeleton. Browsers dedupe against the <img> that follows.
@@ -112,6 +118,14 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
       image.src = poiImageUrl(identifier, names[neighbour], 'large')
     }
   }, [index, identifier, names])
+
+  // A disabled control can drop focus to <body> without a focusin event.
+  // Recover when the photo or zoom changes so keyboard use stays inside.
+  useEffect(() => {
+    const active = document.activeElement
+    if (!dialog.current) return
+    if (!active || active === document.body || !dialog.current.contains(active)) dialog.current.focus()
+  }, [index, transform.scale])
 
   // Escape and arrows live on the document: after a focused button becomes
   // disabled, keyboard events no longer reach the dialog.
@@ -128,7 +142,7 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  })
+  }, [goTo, onClose])
 
   const zoomBy = (factor: number) =>
     setTransform((current) => {
@@ -160,6 +174,12 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
     suppressClick.current = false
     event.currentTarget.setPointerCapture?.(event.pointerId)
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    // A third finger is ignored: letting it set `drag` would make its lift
+    // look like a swipe or a tap.
+    if (pointers.current.size > 2) {
+      pointers.current.delete(event.pointerId)
+      return
+    }
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()]
       const rect = surface.current?.getBoundingClientRect()
@@ -180,7 +200,7 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
   const movePointer = (event: PointerEvent<HTMLDivElement>) => {
     if (!pointers.current.has(event.pointerId)) return
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
-    if (pinch.current && pointers.current.size >= 2) {
+    if (pinch.current && pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()]
       const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1
       const scale = clamp((pinch.current.scale * distance) / pinch.current.distance, MIN_SCALE, MAX_SCALE)
@@ -293,7 +313,13 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
       onKeyDown={onKeyDown}
       className="fixed inset-0 z-[60] flex flex-col bg-black/95 text-white outline-none"
     >
-      <header className="relative z-10 flex items-center justify-between px-5 pt-5">
+      <header
+        data-testid="lightbox-header"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose()
+        }}
+        className="relative z-10 flex items-center justify-between px-5 pt-5"
+      >
         <span data-testid="lightbox-counter" aria-live="polite" className="text-sm font-medium tabular-nums">
           {index + 1} / {names.length}
         </span>
@@ -369,7 +395,13 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
           <ChevronRight size={28} aria-hidden="true" />
         </button>
       </div>
-      <div className="relative z-10 flex items-center justify-center gap-2 pb-5">
+      <div
+        data-testid="lightbox-footer"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose()
+        }}
+        className="relative z-10 flex items-center justify-center gap-2 pb-5"
+      >
         <button
           type="button"
           onClick={() => zoomBy(-STEP)}
