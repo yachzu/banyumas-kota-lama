@@ -23,6 +23,7 @@ import { BottomNav } from '../components/BottomNav'
 import { ErrorCard } from '../components/ErrorCard'
 import { DetailSkeleton } from '../components/RouteSkeleton'
 import { PoiImage } from '../components/PoiImage'
+import { PoiOverlay } from '../components/PoiOverlay'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import {
   distanceMeters,
@@ -34,7 +35,6 @@ import {
 import { kategoriName } from '../utils/kategori'
 import { siteName } from '../utils/siteName'
 import { recommendedFromOrdered } from '../utils/home'
-import { OVERLAY_FADE } from '../utils/overlayFade'
 import { getVisited } from '../utils/visits'
 
 type Tab = 'narration' | 'gallery' | 'other'
@@ -400,7 +400,7 @@ export function PoiDetailPage() {
                     identifier={poi.identifier}
                     variant="hero"
                     className="h-full w-full"
-                    fill="bg-surface"
+                    fill="bg-[#121816]" iconTone="text-white/70"
                     iconSize={32}
                   />
                 ) : (
@@ -418,7 +418,7 @@ export function PoiDetailPage() {
                         ariaHidden={clone}
                         loading={index <= 1 ? 'eager' : 'lazy'}
                         fetchPriority={index === 1 || !looping ? 'high' : undefined}
-                        fill="bg-surface"
+                        fill="bg-[#121816]" iconTone="text-white/70"
                         onError={() => setFailedUrls((current) => [...current, name])}
                         className="h-full w-full shrink-0 snap-center"
                       />
@@ -471,20 +471,18 @@ export function PoiDetailPage() {
                 </button>
               </div>
 
-              <div className="absolute inset-x-0 bottom-0" style={{ background: OVERLAY_FADE }}>
-                <div className="px-5 pb-5 pt-14">
-                  <p className="text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</p>
-                  <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6 text-ink">{siteName(poi, t)}</h1>
-                  <div className="mt-1 flex items-center gap-[5px] text-xs font-medium text-ink">
-                    {headerMeta.map((item) => (
-                      <span key={item.key} className="flex items-center gap-[5px]">
-                        <item.icon size={16} aria-hidden="true" />
-                        {item.label}
-                      </span>
-                    ))}
-                  </div>
+              <PoiOverlay>
+                <p className="text-sm font-medium">{kategoriName(poi.kategori.nama, t)}</p>
+                <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6">{siteName(poi, t)}</h1>
+                <div className="mt-1 flex items-center gap-[5px] text-xs font-medium">
+                  {headerMeta.map((item) => (
+                    <span key={item.key} className="flex items-center gap-[5px]">
+                      <item.icon size={16} aria-hidden="true" />
+                      {item.label}
+                    </span>
+                  ))}
                 </div>
-              </div>
+              </PoiOverlay>
             </div>
 
             {/* Audio 402x100 */}

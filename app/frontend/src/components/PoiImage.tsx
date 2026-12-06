@@ -16,9 +16,10 @@ type Props = {
   loading?: 'eager' | 'lazy'
   fetchPriority?: 'high' | 'auto' | 'low'
   iconSize?: number
-  /** Background under the image; white call sites pass bg-surface so the
-      broken-image state does not look like a hole in the page. */
+  /** Background under the image; pass a dark fill where the overlay is a scrim. */
   fill?: string
+  /** Colour of the broken-image mark; lighten it on a dark fill. */
+  iconTone?: string
   ariaHidden?: boolean
   onError?: () => void
 }
@@ -37,6 +38,7 @@ export function PoiImage({
   fetchPriority,
   iconSize = 24,
   fill = 'bg-surface-raised',
+  iconTone = 'text-muted',
   ariaHidden,
   onError,
 }: Props) {
@@ -84,7 +86,7 @@ export function PoiImage({
           <div
             role="img"
             aria-label={t('common.imageUnavailable')}
-            className="absolute inset-0 flex items-center justify-center text-muted"
+            className={`absolute inset-0 flex items-center justify-center ${iconTone}`}
           >
             <ImageOff size={iconSize} aria-hidden="true" />
           </div>

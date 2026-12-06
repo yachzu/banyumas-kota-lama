@@ -20,7 +20,7 @@ import { kategoriName } from '../utils/kategori'
 import { siteName } from '../utils/siteName'
 import { progressPhases, recommendedFromOrdered, routeEstimate, topPopular } from '../utils/home'
 import { itineraryFromMatrix } from '../utils/routeMatrix'
-import { OVERLAY_FADE } from '../utils/overlayFade'
+import { PoiOverlay } from '../components/PoiOverlay'
 
 type WalkMetric = { distanceM?: number; durationS?: number; estimate?: boolean }
 
@@ -46,12 +46,12 @@ function MetricValue({ metric, singleRoute = false }: { metric: WalkMetric; sing
   )
 }
 
-function Meta({ poi, metric, showLikes = true, showDistance = true, singleRoute = false }: { poi: POI; metric: WalkMetric; showLikes?: boolean; showDistance?: boolean; singleRoute?: boolean }) {
+function Meta({ poi, metric, showLikes = true, showDistance = true, singleRoute = false, tone }: { poi: POI; metric: WalkMetric; showLikes?: boolean; showDistance?: boolean; singleRoute?: boolean; tone?: string }) {
   return (
-    <div className="flex items-center gap-[5px] text-xs font-medium text-muted">
+    <div className={`flex items-center gap-[5px] text-xs font-medium ${tone ?? 'text-muted'}`}>
       {showDistance && <MetricValue metric={metric} singleRoute={singleRoute} />}
       {showLikes && (
-        <span className="flex items-center gap-[5px] text-ink">
+        <span className={`flex items-center gap-[5px] ${tone ?? 'text-ink'}`}>
           <Heart size={16} aria-hidden="true" />
           {poi.like_count}
         </span>
@@ -607,21 +607,23 @@ export function HomePage() {
                     basename={poi.galeri_urls[0]}
                     variant="hero"
                     className="absolute inset-0"
-                    fill="bg-surface"
+                    fill="bg-[#121816]" iconTone="text-white/70"
                     iconSize={28}
                   />
-                  <div
-                    className="absolute inset-x-0 bottom-0 flex flex-col gap-[5px] px-5 pb-5 pt-[40px]"
-                    style={{ background: OVERLAY_FADE }}
-                  >
+                  <PoiOverlay className="flex flex-col gap-[5px]">
                     <div className="flex items-center justify-between gap-[10px]">
-                      <span className="font-heading text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</span>
-                      <Meta poi={poi} metric={metricFor(poi)} showDistance={false} />
+                      <span className="font-heading text-sm font-medium">{kategoriName(poi.kategori.nama, t)}</span>
+                      <Meta
+                        poi={poi}
+                        metric={metricFor(poi)}
+                        showDistance={false}
+                        tone="text-white"
+                      />
                     </div>
-                    <h3 className="line-clamp-2 font-heading text-[20px] font-medium leading-[27px] text-ink">
+                    <h3 className="line-clamp-2 font-heading text-[20px] font-medium leading-[27px]">
                       {siteName(poi, t)}
                     </h3>
-                  </div>
+                  </PoiOverlay>
                 </div>
               </Link>
             ))}
