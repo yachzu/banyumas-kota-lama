@@ -26,6 +26,9 @@ function renderLightbox(props: Partial<Parameters<typeof ImageLightbox>[0]> = {}
 }
 
 const currentImage = () => screen.getByTestId('lightbox-image').querySelector('img')
+const zoomable = () => screen.getByTestId('lightbox-zoomable')
+const pointer = (el: HTMLElement, type: 'pointerDown' | 'pointerMove' | 'pointerUp', pointerId: number, clientX: number, clientY: number) =>
+  fireEvent[type](el, { pointerId, clientX, clientY })
 
 describe('ImageLightbox', () => {
   it('membuka dialog dengan gambar ukuran penuh', () => {
@@ -54,5 +57,58 @@ describe('ImageLightbox', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tutup' }))
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('zoom lewat tombol, dibatasi 4x, dan reset saat pindah foto', () => {
+    renderLightbox()
+    fireEvent.click(screen.getByRole('button', { name: 'Perbesar' }))
+    expect(zoomable().style.transform).toContain('scale(2.5)')
+    for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole('button', { name: 'Perbesar' }))
+    expect(zoomable().style.transform).toContain('scale(4)')
+    fireEvent.click(screen.getByRole('button', { name: 'Foto berikutnya' }))
+    expect(zoomable().style.transform).toContain('scale(1)')
+  })
+
+  it('double tap memperbesar lalu mengembalikan', () => {
+    renderLightbox()
+    const el = zoomable()
+    const tap = () => {
+      pointer(el, 'pointerDown', 1, 100, 100)
+      pointer(el, 'pointerUp', 1, 100, 100)
+    }
+    tap()
+    tap()
+    expect(el.style.transform).toContain('scale(2.5)')
+    tap()
+    tap()
+    expect(el.style.transform).toContain('scale(1)')
+  })
+
+  it('drag tidak menggeser gambar saat skala 1', () => {
+    renderLightbox()
+    const el = zoomable()
+    pointer(el, 'pointerDown', 1, 10, 10)
+    pointer(el, 'pointerMove', 1, 30, 10)
+    pointer(el, 'pointerUp', 1, 30, 10)
+    expect(el.style.transform).toContain('translate(0px)')
+  })
+
+  it('drag menggeser gambar saat zoom', () => {
+    renderLightbox()
+    const el = zoomable()
+    fireEvent.click(screen.getByRole('button', { name: 'Perbesar' }))
+    pointer(el, 'pointerDown', 1, 100, 100)
+    pointer(el, 'pointerMove', 1, 140, 100)
+    pointer(el, 'pointerUp', 1, 140, 100)
+    expect(el.style.transform).toContain('translate(40px)')
+  })
+
+  it('pinch memperbesar gambar', () => {
+    renderLightbox()
+    const el = zoomable()
+    pointer(el, 'pointerDown', 1, 100, 100)
+    pointer(el, 'pointerDown', 2, 200, 100)
+    pointer(el, 'pointerMove', 2, 300, 100)
+    expect(el.style.transform).toContain('scale(2)')
   })
 })

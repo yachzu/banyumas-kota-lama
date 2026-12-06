@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { PoiImage } from './PoiImage'
 
@@ -13,12 +13,38 @@ type Props = {
   onClose: () => void
 }
 
+type Transform = { scale: number; x: number; y: number }
+
+const IDENTITY: Transform = { scale: 1, x: 0, y: 0 }
+const MIN_SCALE = 1
+const MAX_SCALE = 4
+const STEP = 1.5
+const DOUBLE_TAP_SCALE = 2.5
+const DOUBLE_TAP_MS = 300
+const TAP_SLOP = 10
+const SWIPE_DISTANCE = 50
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
 // Fullscreen photo viewer for the gallery grid. The hero already shows a wide
 // crop, so only the thumbnails open this.
 export function ImageLightbox({ names, identifier, initialIndex, title, onClose }: Props) {
   const { t } = useI18n()
   const dialog = useRef<HTMLDivElement>(null)
+  const surface = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(initialIndex)
+  const [transform, setTransform] = useState<Transform>(IDENTITY)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<{
+    distance: number
+    scale: number
+    x: number
+    y: number
+    centerX: number
+    centerY: number
+  } | null>(null)
+  const drag = useRef<{ startX: number; startY: number; x: number; y: number } | null>(null)
+  const lastTap = useRef(0)
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
@@ -34,8 +60,124 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
     }
   }, [])
 
-  const step = (delta: number) =>
-    setIndex((current) => Math.min(names.length - 1, Math.max(0, current + delta)))
+  // ponytail: the translation limit uses the box size, not the letterboxed
+  // photo rect, so a zoomed portrait can still show a little empty edge.
+  // Measure the img rect instead if that ever matters.
+  const bounds = (scale: number) => {
+    const width = surface.current?.clientWidth || window.innerWidth
+    const height = surface.current?.clientHeight || window.innerHeight
+    return { x: (width / 2) * (scale - 1), y: (height / 2) * (scale - 1) }
+  }
+
+  const clamped = (next: Transform): Transform => {
+    const max = bounds(next.scale)
+    return {
+      scale: next.scale,
+      x: clamp(next.x, -max.x, max.x),
+      y: clamp(next.y, -max.y, max.y),
+    }
+  }
+
+  const goTo = (delta: number) => {
+    const next = clamp(index + delta, 0, names.length - 1)
+    if (next === index) return
+    setIndex(next)
+    setTransform(IDENTITY)
+    pointers.current.clear()
+    pinch.current = null
+    drag.current = null
+  }
+
+  const zoomBy = (factor: number) =>
+    setTransform((current) => {
+      const scale = clamp(current.scale + factor, MIN_SCALE, MAX_SCALE)
+      if (scale === current.scale) return current
+      const ratio = scale / current.scale
+      return clamped({ scale, x: current.x * ratio, y: current.y * ratio })
+    })
+
+  const toggleZoom = (clientX: number, clientY: number) => {
+    if (transform.scale > 1) {
+      setTransform(IDENTITY)
+      return
+    }
+    const rect = surface.current?.getBoundingClientRect()
+    const cx = rect ? clientX - rect.left - rect.width / 2 : 0
+    const cy = rect ? clientY - rect.top - rect.height / 2 : 0
+    setTransform(
+      clamped({
+        scale: DOUBLE_TAP_SCALE,
+        x: -cx * (DOUBLE_TAP_SCALE - 1),
+        y: -cy * (DOUBLE_TAP_SCALE - 1),
+      }),
+    )
+  }
+
+  const startPointer = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()]
+      const rect = surface.current?.getBoundingClientRect()
+      pinch.current = {
+        distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        scale: transform.scale,
+        x: transform.x,
+        y: transform.y,
+        centerX: (a.x + b.x) / 2 - (rect?.left ?? 0) - (rect?.width ?? 0) / 2,
+        centerY: (a.y + b.y) / 2 - (rect?.top ?? 0) - (rect?.height ?? 0) / 2,
+      }
+      drag.current = null
+      return
+    }
+    drag.current = { startX: event.clientX, startY: event.clientY, x: transform.x, y: transform.y }
+  }
+
+  const movePointer = (event: PointerEvent<HTMLDivElement>) => {
+    if (!pointers.current.has(event.pointerId)) return
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pinch.current && pointers.current.size >= 2) {
+      const [a, b] = [...pointers.current.values()]
+      const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1
+      const scale = clamp((pinch.current.scale * distance) / pinch.current.distance, MIN_SCALE, MAX_SCALE)
+      const ratio = scale / pinch.current.scale
+      setTransform(
+        clamped({
+          scale,
+          x: pinch.current.centerX - (pinch.current.centerX - pinch.current.x) * ratio,
+          y: pinch.current.centerY - (pinch.current.centerY - pinch.current.y) * ratio,
+        }),
+      )
+      return
+    }
+    if (!drag.current || transform.scale <= 1) return
+    const dx = event.clientX - drag.current.startX
+    const dy = event.clientY - drag.current.startY
+    setTransform(clamped({ scale: transform.scale, x: drag.current.x + dx, y: drag.current.y + dy }))
+  }
+
+  const endPointer = (event: PointerEvent<HTMLDivElement>) => {
+    const start = pointers.current.get(event.pointerId)
+    pointers.current.delete(event.pointerId)
+    if (pointers.current.size < 2) pinch.current = null
+    drag.current = null
+    if (!start) return
+    const dx = event.clientX - start.x
+    const dy = event.clientY - start.y
+    if (transform.scale === 1 && Math.abs(dx) > SWIPE_DISTANCE && Math.abs(dy) < 40) {
+      goTo(dx > 0 ? -1 : 1)
+      return
+    }
+    if (Math.hypot(dx, dy) >= TAP_SLOP) return
+    const now = Date.now()
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0
+      toggleZoom(event.clientX, event.clientY)
+    } else {
+      lastTap.current = now
+    }
+  }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
@@ -44,11 +186,11 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
       return
     }
     if (event.key === 'ArrowLeft') {
-      step(-1)
+      goTo(-1)
       return
     }
     if (event.key === 'ArrowRight') {
-      step(1)
+      goTo(1)
       return
     }
     if (event.key !== 'Tab' || !dialog.current) return
@@ -93,39 +235,70 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
           <X size={24} aria-hidden="true" />
         </button>
       </header>
-      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-4 pb-5 pt-3">
+      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-4 pb-2 pt-3">
         <button
           type="button"
-          onClick={() => step(-1)}
+          onClick={() => goTo(-1)}
           disabled={index === 0}
           aria-label={t('common.previous')}
           className="absolute left-3 z-10 flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white/10 disabled:opacity-30"
         >
           <ChevronLeft size={28} aria-hidden="true" />
         </button>
-        <div data-testid="lightbox-image" className="h-full w-full max-w-[1000px]">
-          <PoiImage
-            identifier={identifier}
-            basename={names[index] ?? ''}
-            variant="large"
-            fit="contain"
-            alt={`${title} ${index + 1}`}
-            loading="eager"
-            fetchPriority="high"
-            className="h-full w-full"
-            fill="bg-transparent"
-            iconTone="text-white/70"
-            iconSize={40}
-          />
+        <div
+          ref={surface}
+          data-testid="lightbox-zoomable"
+          onPointerDown={startPointer}
+          onPointerMove={movePointer}
+          onPointerUp={endPointer}
+          onPointerCancel={endPointer}
+          className="h-full w-full max-w-[1000px] touch-none select-none"
+          style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}
+        >
+          <div data-testid="lightbox-image" className="h-full w-full">
+            <PoiImage
+              identifier={identifier}
+              basename={names[index] ?? ''}
+              variant="large"
+              fit="contain"
+              alt={`${title} ${index + 1}`}
+              loading="eager"
+              fetchPriority="high"
+              className="h-full w-full"
+              fill="bg-transparent"
+              iconTone="text-white/70"
+              iconSize={40}
+            />
+          </div>
         </div>
         <button
           type="button"
-          onClick={() => step(1)}
+          onClick={() => goTo(1)}
           disabled={index === names.length - 1}
           aria-label={t('common.next')}
           className="absolute right-3 z-10 flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white/10 disabled:opacity-30"
         >
           <ChevronRight size={28} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="relative z-10 flex items-center justify-center gap-2 pb-5">
+        <button
+          type="button"
+          onClick={() => zoomBy(-STEP)}
+          disabled={transform.scale === MIN_SCALE}
+          aria-label={t('common.zoomOut')}
+          className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white/10 disabled:opacity-30"
+        >
+          <ZoomOut size={20} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => zoomBy(STEP)}
+          disabled={transform.scale === MAX_SCALE}
+          aria-label={t('common.zoomIn')}
+          className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white/10 disabled:opacity-30"
+        >
+          <ZoomIn size={20} aria-hidden="true" />
         </button>
       </div>
     </div>
