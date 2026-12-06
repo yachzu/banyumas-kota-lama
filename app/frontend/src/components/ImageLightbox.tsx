@@ -158,13 +158,15 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
   }
 
   const endPointer = (event: PointerEvent<HTMLDivElement>) => {
-    const start = pointers.current.get(event.pointerId)
+    // `pointers` follows the finger for pinch; it is overwritten on every move,
+    // so the swipe/tap origin must come from `drag`, which is set once on down.
+    const start = drag.current
     pointers.current.delete(event.pointerId)
     if (pointers.current.size < 2) pinch.current = null
     drag.current = null
     if (!start) return
-    const dx = event.clientX - start.x
-    const dy = event.clientY - start.y
+    const dx = event.clientX - start.startX
+    const dy = event.clientY - start.startY
     if (transform.scale === 1 && Math.abs(dx) > SWIPE_DISTANCE && Math.abs(dy) < 40) {
       goTo(dx > 0 ? -1 : 1)
       return

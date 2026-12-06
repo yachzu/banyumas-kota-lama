@@ -111,4 +111,13 @@ describe('ImageLightbox', () => {
     pointer(el, 'pointerMove', 2, 300, 100)
     expect(el.style.transform).toContain('scale(2)')
   })
+
+  it('swipe horizontal mengganti foto saat skala 1', () => {
+    renderLightbox()
+    const el = zoomable()
+    pointer(el, 'pointerDown', 1, 200, 100)
+    pointer(el, 'pointerMove', 1, 120, 100)
+    pointer(el, 'pointerUp', 1, 120, 100)
+    expect(screen.getByText('2 / 3')).toBeInTheDocument()
+  })
 })
