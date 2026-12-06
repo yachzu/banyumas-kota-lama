@@ -48,6 +48,8 @@
 | Frontend: skeleton Map/Scan/Detail, kartu error global, prefetch chunk peta | ✅ Selesai 6 Des 2026 |
 | Frontend: panel state dev (`?state=` untuk loading/slow/empty/network/server/generic) + `docs/dev-states.md` | ✅ Selesai 6 Des 2026 |
 | Perbaikan: kunjungan hanya via geofence, rail Home bisa di-drag mouse, peringatan lokasi tanpa tombol ulang | ✅ Selesai 6 Des 2026 |
+| Aset foto POI: 206 WebP 4 varian (grid/cover/carousel/zoom) dari 1,9 GB crop mentah + pipeline `npm run images` + test budget | ✅ Selesai 6 Des 2026 |
+| Gambar: `PoiImage` dengan skeleton + placeholder rusak, pemetaan slot per varian, hero dinamis mengikuti jumlah `carousel-image` | ✅ Selesai 6 Des 2026 |
 | Frontend: Tentang (panduan, cara kerja, bahasa, tema, preferensi rute) | ✅ Selesai |
 | Frontend: Rute Wisata (user → situs dan user → terdekat → terjauh; polyline dua lapis; total statis; sisa jarak per situs; preferensi rute) | ✅ Selesai |
 | Merge `feat/map-states` → `development` (peta, route bar, ORS matrix, perbaikan marker & fit) | ✅ Selesai 3 Des 2026 |
@@ -63,7 +65,7 @@
 | Deployment production (Cloudflare + Vercel) | ⏳ Menunggu kredensial & konfigurasi deploy |
 | E2E/Playwright | ⏳ Tidak ada di scope saat ini |
 
-Test saat ini: `go test ./...` (backend), `npm test` (265 test / 36 file), `npm run lint`, `npm run build` (frontend) — hijau di `feat/detail-situs-ui`.
+Test saat ini: `go test ./...` (backend), `npm test` (274 test / 38 file), `npm run lint`, `npm run build` (frontend) — hijau di `development`.
 
 ---
 

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useNarasi } from '../../api/hooks'
 import type { POI } from '../../api/types'
 import { AudioButton } from '../AudioButton'
+import { PoiImage } from '../PoiImage'
 import { useI18n } from '../../i18n'
 import { formatDistance, walkMinutes } from '../../utils/distance'
 import { kategoriName } from '../../utils/kategori'
@@ -54,7 +55,6 @@ export function MapDrawer({
   const [contentHeight, setContentHeight] = useState<number>()
   const [playing, setPlaying] = useState(false)
   const [audioFailedSrc, setAudioFailedSrc] = useState('')
-  const [imageFailed, setImageFailed] = useState(false)
   const dragStart = useRef<number | null>(null)
   const dragged = useRef(0)
   const [settledDrag, setSettledDrag] = useState(false)
@@ -205,16 +205,13 @@ export function MapDrawer({
         </div>
 
         <div className="relative h-[250px] w-full shrink-0 overflow-hidden rounded-[14px]">
-          {poi.galeri_urls[0] && !imageFailed ? (
-            <img
-              src={poi.galeri_urls[0]}
-              alt=""
-              onError={() => setImageFailed(true)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="h-full w-full bg-danger" aria-hidden="true" />
-          )}
+          <PoiImage
+            identifier={poi.identifier}
+            basename={poi.galeri_urls[0]}
+            variant="hero"
+            className="h-full w-full"
+            iconSize={28}
+          />
         </div>
 
         <div className="flex items-center gap-[15px]">

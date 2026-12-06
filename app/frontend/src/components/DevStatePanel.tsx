@@ -1,5 +1,5 @@
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { DATA_STATES, pageStates, type DevState } from '../dev/devStates'
+import { DATA_STATES, IMAGE_STATES, pageStates, type DevState } from '../dev/devStates'
 
 // Dev-only state switcher: click a chip instead of memorising query params.
 // It only rewrites the URL, so the state stays shareable and survives reload.
@@ -43,6 +43,14 @@ function Panel() {
           <p className="text-[10px] font-medium uppercase tracking-wide text-muted">Data</p>
           <div className="flex flex-wrap gap-[5px]">
             {DATA_STATES.map((state) => (
+              <Chip key={state.value} state={state} active={active(state)} onClick={apply} />
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-col gap-[5px]">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-muted">Image</p>
+          <div className="flex flex-wrap gap-[5px]">
+            {IMAGE_STATES.map((state) => (
               <Chip key={state.value} state={state} active={active(state)} onClick={apply} />
             ))}
           </div>

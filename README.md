@@ -37,13 +37,14 @@ app/
 │   │   ├── route/              # ORS directions → OSRM → garis lurus
 │   │   ├── matrix/             # ORS matrix → haversine (jarak per situs)
 │   │   └── server/             # ServeMux + 8 path
-│   └── migrations/             # 0001 schema, 0002 seed, 0003 poi_like, 0004 constraints, embed.go
+│   └── migrations/             # 0001 schema, 0002 seed, 0003 poi_like, 0004 constraints,
+│                               #   0005 foto POI, embed.go
 └── frontend/                   # React 19 + Vite 8 + TypeScript PWA
     ├── src/
     │   ├── api/                # client, errors, types, hooks (TanStack Query)
     │   ├── components/         # BottomNav, PoiCard, GeofenceToast, NotificationCard,
     │   │   │                   #   DesignOverlay, DevStatePanel, ErrorCard, AudioButton,
-    │   │   │                   #   Skeleton, RouteSkeleton, backgrounds/, icons/
+    │   │   │                   #   Skeleton, RouteSkeleton, PoiImage, backgrounds/, icons/
     │   │   └── map/            # MapDrawer, RouteBar, WarningModal, marker.ts
     │   ├── dev/                # daftar state pratinjau (?state=)
     │   ├── hooks/              # useGeolocation, useGeofence, useGreeting, useTheme,
@@ -54,9 +55,11 @@ app/
     │   ├── styles/             # tokens.css
     │   ├── test/               # setup vitest
     │   ├── utils/              # distance, geofence, home, routeProgress, sun, visitor,
-    │   │                       #   visits, chime, kategori, siteName (+ test)
+    │   │                       #   visits, chime, kategori, siteName, poiImage (+ test)
     │   └── App.tsx, main.tsx, index.css
-    └── public/assets/          # audio/<identifier>/, boundaries/, flags/, logo/
+    ├── scripts/                # generate-images.mjs (WebP per varian)
+    └── public/assets/          # audio/<identifier>/, poi/<identifier>/{thumbnails,cover,
+                                #   carousel-image}/, boundaries/, flags/, logo/
 content/                        # narasi, coordinates.json, boundary GeoJSON,
                                 #   tts.config.json — sumber seed, bukan aset runtime
 docs/                           # PRD, TTD, openapi, db-schema, roadmap,
@@ -64,8 +67,24 @@ docs/                           # PRD, TTD, openapi, db-schema, roadmap,
 scripts/                        # generate-tts.mjs
 ```
 
-Tidak ada folder `deploy/`, `e2e/`, `components/ui|layout|poi/`, atau
-`public/assets/poi/`. Jalur VPS/Nginx/Docker baru dibuat saat migrasi/scale-up.
+Tidak ada folder `deploy/`, `e2e/`, atau `components/ui|layout/`. Jalur
+VPS/Nginx/Docker baru dibuat saat migrasi/scale-up.
+
+## Aset gambar
+
+Foto POI disimpan sebagai WebP di `public/assets/poi/<identifier>/` dengan empat
+varian: `thumbnails/` (grid galeri, 480 px), `cover/` (kartu kecil 1:1, 400 px),
+`carousel-image/` (kartu lebar + hero, 1200×900), dan root (zoom, 1600 px).
+Total ±28 MB untuk 206 file; tidak ikut precache PWA.
+
+Dibuat sekali dari crop mentah (di luar repo) — bukan saat build:
+
+```sh
+cd app/frontend
+npm run images -- --src <folder-crop>
+```
+
+`src/test/imageBudget.test.ts` gagal kalau ada varian melebihi budget ukuran.
 
 ## Prasyarat
 
@@ -105,7 +124,7 @@ mengganti nama POI pertama di kartu populer dengan nama panjang untuk mengecek
 
 ```sh
 cd app/backend  && go test ./...
-cd app/frontend && npm test   # 36 file / 265 test
+cd app/frontend && npm test   # 38 file / 274 test
 cd app/frontend && npm run lint && npm run build
 ```
 

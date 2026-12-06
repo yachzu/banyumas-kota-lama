@@ -485,7 +485,11 @@ components:
           type: array
           items:
             type: string
-          description: Path/URL gambar galeri, bagian dari static assets.
+          description: >-
+            Basename gambar, mis. "1-kota-lama-banyumas" (bukan URL). Frontend menyusun
+            path WebP: /assets/poi/<identifier>/thumbnails/<basename>.webp (grid),
+            cover/ (kartu 1:1), carousel-image/ (kartu lebar + hero), dan root (zoom).
+          example: ["1-kota-lama-banyumas", "2-kota-lama-banyumas"]
         metadata:
           type: object
           description: Data pendukung tambahan (opsional).

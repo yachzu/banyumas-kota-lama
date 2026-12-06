@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { RouteArrowRight, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { POI } from '../api/types'
@@ -6,6 +5,7 @@ import { useI18n } from '../i18n'
 import { formatDistance, walkMinutes } from '../utils/distance'
 import { kategoriName } from '../utils/kategori'
 import { siteName } from '../utils/siteName'
+import { PoiImage } from './PoiImage'
 
 type Props = {
   poi: POI
@@ -16,23 +16,19 @@ type Props = {
 
 export function PoiCard({ poi, distanceM, durationS, estimate = false }: Props) {
   const { t } = useI18n()
-  const [imageFailed, setImageFailed] = useState(false)
   const title = estimate ? t('home.walkEstimate') : undefined
   return (
     <Link
       to={`/poi/${poi.identifier}`}
       className="flex h-[100px] gap-[14px] rounded-card border border-line bg-surface p-[10px]"
     >
-      {poi.galeri_urls[0] && !imageFailed ? (
-        <img
-          src={poi.galeri_urls[0]}
-          alt=""
-          onError={() => setImageFailed(true)}
-          className="h-[75px] w-[75px] rounded-[14px] object-cover"
-        />
-      ) : (
-        <div className="h-[75px] w-[75px] shrink-0 rounded-[14px] bg-[#BB2222]" aria-hidden="true" />
-      )}
+      <PoiImage
+        identifier={poi.identifier}
+        basename={poi.galeri_urls[0]}
+        variant="cover"
+        className="h-[75px] w-[75px] shrink-0 rounded-[14px]"
+        iconSize={20}
+      />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-[5px] py-[5px]">
         <p className="truncate font-heading text-base font-medium text-ink">{siteName(poi, t)}</p>
         <p className="font-heading text-sm font-medium text-muted">{kategoriName(poi.kategori.nama, t)}</p>

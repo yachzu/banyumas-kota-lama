@@ -121,7 +121,7 @@ poi
 ├── kategori_id (FK -> kategori.id)
 ├── latitude (DECIMAL)
 ├── longitude (DECIMAL)
-├── galeri_urls (TEXT[] atau JSON — path/URL gambar galeri, bagian dari static assets)
+├── galeri_urls (TEXT[] — basename gambar, mis. "1-kota-lama-banyumas"; path disusun frontend)
 ├── metadata (JSON, opsional — untuk data pendukung tambahan)
 ├── created_at, updated_at (TIMESTAMP)
 
@@ -209,15 +209,16 @@ poi_like
   "kategori": { "id": 1, "nama": "Bangunan Bersejarah" },
   "latitude": -7.4372,
   "longitude": 109.2891,
-  "galeri_urls": [],
+  "galeri_urls": ["1-pendopo-si-panji", "2-pendopo-si-panji"],
   "like_count": 0,
   "liked_by_me": false
 }
 ```
 
-> Contoh di atas memakai identifier ilustratif. Data seed aktual memakai
-> `kota-lama-banyumas` dan `galeri_urls` kosong; foto galeri final UNSOED belum
-> tersedia (lihat `docs/konten-swap.md`).
+> `galeri_urls` berisi basename, bukan URL. Frontend menyusun empat varian WebP
+> dari `identifier` + basename (`utils/poiImage.ts`, `components/PoiImage.tsx`):
+> `thumbnails/` (grid), `cover/` (kartu 1:1), `carousel-image/` (kartu lebar + hero),
+> root (zoom). Lihat `docs/konten-swap.md` untuk pipeline aset.
 
 ### Contoh Response — `GET /api/v1/poi/pendopo-si-panji/narasi?lang=en`
 ```json
@@ -278,7 +279,7 @@ poi_like
 | TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus; matrix: ORS sukses dan fallback haversine |
 | TEST-003 | Responsive Testing | Tampilan di berbagai ukuran layar mobile |
 | TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 8 path aktif, ORS directions & matrix dapat dijangkau dari backend |
-| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test` (36 file / 265 test), `npm run lint`, `npm run build` dari `app/frontend` — hijau di `feat/detail-situs-ui`. Cakupan frontend termasuk paritas i18n, detail (carousel, audio *unavailable*, metadata, error), skeleton, drag rail Home, dan state dev. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`) dan job frontend |
+| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test` (38 file / 274 test), `npm run lint`, `npm run build` dari `app/frontend` — hijau di `development`. Cakupan frontend termasuk paritas i18n, detail (carousel, audio *unavailable*, metadata, error), skeleton, drag rail Home, dan state dev. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`) dan job frontend |
 
 > Belum ada Playwright/E2E di repo; TEST-003 masih manual dan TEST-004 tertunda
 > sampai kredensial deploy tersedia.

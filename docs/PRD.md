@@ -110,6 +110,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-POI-003 | Sistem HARUS menyediakan audio guide yang dapat diputar/dijeda per POI, sesuai bahasa terpilih; tombol dinonaktifkan dengan penanda garis silang bila audio belum tersedia atau gagal dimuat, tanpa menghilangkan kartu audio | Must Have |
 | FR-POI-004 | Sistem HARUS menampilkan kategori POI (mis. bangunan bersejarah, tempat ibadah) sebagai metadata | Should Have |
 | FR-POI-005 | Tab "Lainnya" HARUS menampilkan nama situs, kategori, koordinat (6 desimal), jarak/waktu tempuh, jumlah suka, dan metadata tambahan dari `poi.metadata` (whitelist); key internal tidak ditampilkan | Should Have |
+| FR-POI-006 | Gambar POI HARUS memakai aset WebP yang sudah diskalakan per slot (thumbnail grid, cover kartu 1:1, carousel untuk kartu lebar & hero, ukuran besar untuk zoom); setiap gambar menampilkan skeleton saat dimuat dan placeholder gambar rusak bila gagal dimuat atau tidak tersedia | Should Have |
 
 ### 5.4 Multibahasa
 

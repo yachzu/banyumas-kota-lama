@@ -22,6 +22,7 @@ import { AudioButton } from '../components/AudioButton'
 import { BottomNav } from '../components/BottomNav'
 import { ErrorCard } from '../components/ErrorCard'
 import { DetailSkeleton } from '../components/RouteSkeleton'
+import { PoiImage } from '../components/PoiImage'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import {
   distanceMeters,
@@ -57,15 +58,6 @@ const METADATA_KEYS = [
   'jam_operasional',
   'tiket',
 ]
-
-// ponytail: temporary stand-ins until UNSOED delivers photos; drop when the
-// real gallery URLs are seeded.
-const HERO_FALLBACK = [1, 2, 3, 4, 5].map(
-  (n) => `https://placehold.co/600x400/E8DCB0/14201C?text=Foto+${n}`,
-)
-const GALLERY_FALLBACK = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(
-  (n) => `https://placehold.co/300x300/E8DCB0/14201C?text=Foto+${n}`,
-)
 
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds)) return '0:00'
@@ -245,8 +237,8 @@ export function PoiDetailPage() {
   const walkQuery = useWalkMatrix(origin)
 
   const poi = poiRequest.data?.data
-  const gallery = poi?.galeri_urls.length ? poi.galeri_urls : HERO_FALLBACK
-  const slides = gallery.slice(0, 5).filter((url) => !failedUrls.includes(url))
+  const gallery = poi?.galeri_urls ?? []
+  const slides = gallery.slice(0, 5).filter((name) => !failedUrls.includes(name))
   const count = slides.length
   const looping = count > 1
   // Clones keep the swipe continuous: [last, ...slides, first].
@@ -402,21 +394,34 @@ export function PoiDetailPage() {
                   }, 120)
                 }}
               >
-                {items.map((url, index) => {
-                  // Edge clones only exist to make the swipe continuous.
-                  const clone = looping && (index === 0 || index === items.length - 1)
-                  const real = (((index - (looping ? 1 : 0)) % count) + count) % count
-                  return (
-                    <img
-                      key={`${url}-${index}`}
-                      src={url}
-                      alt={clone ? '' : t('detail.heroAlt', { name: siteName(poi, t), n: real + 1 })}
-                      aria-hidden={clone ? 'true' : undefined}
-                      onError={() => setFailedUrls((current) => [...current, url])}
-                      className="h-full w-full shrink-0 snap-center object-cover"
-                    />
-                  )
-                })}
+                {count === 0 ? (
+                  <PoiImage
+                    identifier={poi.identifier}
+                    variant="hero"
+                    className="h-full w-full"
+                    iconSize={32}
+                  />
+                ) : (
+                  items.map((name, index) => {
+                    // Edge clones only exist to make the swipe continuous.
+                    const clone = looping && (index === 0 || index === items.length - 1)
+                    const real = (((index - (looping ? 1 : 0)) % count) + count) % count
+                    return (
+                      <PoiImage
+                        key={`${name}-${index}`}
+                        identifier={poi.identifier}
+                        basename={name}
+                        variant="hero"
+                        alt={clone ? '' : t('detail.heroAlt', { name: siteName(poi, t), n: real + 1 })}
+                        ariaHidden={clone}
+                        loading={index <= 1 ? 'eager' : 'lazy'}
+                        fetchPriority={index === 1 || !looping ? 'high' : undefined}
+                        onError={() => setFailedUrls((current) => [...current, name])}
+                        className="h-full w-full shrink-0 snap-center"
+                      />
+                    )
+                  })
+                )}
               </div>
               <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between px-[15px] pt-[15px]" style={{ height: 68 }}>
                 <button
@@ -509,16 +514,26 @@ export function PoiDetailPage() {
               </div>
 
               {tab === 'gallery' ? (
-                <div className="grid grid-cols-3 gap-[10px] px-5 py-5">
-                  {(poi.galeri_urls.length ? poi.galeri_urls : GALLERY_FALLBACK).map((url, index) => (
-                    <img
-                      key={`${url}-${index}`}
-                      src={url}
-                      alt={poi.galeri_urls.length ? `${siteName(poi, t)} ${index + 1}` : t('detail.photoAlt', { n: index + 1 })}
-                      loading="lazy"
-                      className="aspect-square w-full rounded-[14px] object-cover"
+                <div data-testid="gallery-grid" className="grid grid-cols-3 gap-[10px] px-5 py-5">
+                  {poi.galeri_urls.length ? (
+                    poi.galeri_urls.map((name, index) => (
+                      <PoiImage
+                        key={`${name}-${index}`}
+                        identifier={poi.identifier}
+                        basename={name}
+                        variant="thumb"
+                        alt={`${siteName(poi, t)} ${index + 1}`}
+                        className="aspect-square w-full rounded-[14px]"
+                      />
+                    ))
+                  ) : (
+                    <PoiImage
+                      identifier={poi.identifier}
+                      variant="thumb"
+                      className="aspect-square w-full rounded-[14px]"
+                      iconSize={32}
                     />
-                  ))}
+                  )}
                 </div>
               ) : tab === 'other' ? (
                 <table className="w-full border-separate border-spacing-y-[5px] bg-surface">

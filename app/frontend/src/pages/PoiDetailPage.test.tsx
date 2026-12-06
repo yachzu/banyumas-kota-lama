@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLike, useNarasi, usePOI, usePOIDetail, useWalkMatrix } from '../api/hooks'
@@ -26,7 +26,7 @@ const poi = {
   kategori: { id: 1, nama: 'Kawasan Bersejarah' },
   latitude: -7.5221,
   longitude: 109.2951,
-  galeri_urls: ['/foto-a.jpg', '/foto-b.jpg'],
+  galeri_urls: ['1-sumur-mas', '2-sumur-mas'],
   metadata: {},
   like_count: 3894,
   liked_by_me: false,
@@ -95,13 +95,22 @@ describe('PoiDetailPage tombol kembali', () => {
 describe('PoiDetailPage galeri', () => {
   it('merender semua galeri_urls di tab Galeri', () => {
     renderPage()
-    expect(screen.getByRole('img', { name: 'Sumur Mas — foto 1' })).toHaveAttribute('src', '/foto-a.jpg')
+    expect(screen.getByRole('img', { name: 'Sumur Mas — foto 1' })).toHaveAttribute(
+      'src',
+      '/assets/poi/sumur-mas/carousel-image/1-sumur-mas.webp',
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
-    expect(screen.getByRole('img', { name: 'Sumur Mas 1' })).toHaveAttribute('src', '/foto-a.jpg')
-    expect(screen.getByRole('img', { name: 'Sumur Mas 2' })).toHaveAttribute('src', '/foto-b.jpg')
+    expect(screen.getByRole('img', { name: 'Sumur Mas 1' })).toHaveAttribute(
+      'src',
+      '/assets/poi/sumur-mas/thumbnails/1-sumur-mas.webp',
+    )
+    expect(screen.getByRole('img', { name: 'Sumur Mas 2' })).toHaveAttribute(
+      'src',
+      '/assets/poi/sumur-mas/thumbnails/2-sumur-mas.webp',
+    )
   })
 
-  it('mengisi tab Galeri dengan placeholder saat galeri kosong', () => {
+  it('menampilkan satu placeholder saat galeri kosong', () => {
     vi.mocked(usePOIDetail).mockReturnValue({
       data: { data: { ...poi, galeri_urls: [] } },
       isLoading: false,
@@ -109,9 +118,9 @@ describe('PoiDetailPage galeri', () => {
     } as never)
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
-    const images = screen.getAllByRole('img', { name: /Foto/ })
-    expect(images).toHaveLength(9)
-    expect(images[0]).toHaveAttribute('src', expect.stringContaining('placehold.co'))
+    const grid = screen.getByTestId('gallery-grid')
+    expect(within(grid).getByRole('img', { name: 'Gambar tidak tersedia' })).toBeInTheDocument()
+    expect(screen.queryAllByRole('img', { name: /Sumur Mas \d/ })).toHaveLength(0)
   })
 })
 
@@ -128,14 +137,15 @@ describe('PoiDetailPage carousel', () => {
     expect(screen.getAllByTestId('carousel-dot')).toHaveLength(2)
   })
 
-  it('memakai lima gambar placeholder saat galeri kosong', () => {
+  it('menampilkan placeholder saat galeri kosong', () => {
     vi.mocked(usePOIDetail).mockReturnValue({
       data: { data: { ...poi, galeri_urls: [] } },
       isLoading: false,
       isError: false,
     } as never)
     renderPage()
-    expect(screen.getAllByTestId('carousel-dot')).toHaveLength(5)
+    expect(screen.queryAllByTestId('carousel-dot')).toHaveLength(0)
+    expect(screen.getByRole('img', { name: 'Gambar tidak tersedia' })).toBeInTheDocument()
   })
 
   it('membatasi carousel maksimal lima gambar', () => {
@@ -143,7 +153,7 @@ describe('PoiDetailPage carousel', () => {
       data: {
         data: {
           ...poi,
-          galeri_urls: [1, 2, 3, 4, 5, 6, 7].map((n) => `/foto-${n}.jpg`),
+          galeri_urls: [1, 2, 3, 4, 5, 6, 7].map((n) => `${n}-sumur-mas`),
         },
       },
       isLoading: false,

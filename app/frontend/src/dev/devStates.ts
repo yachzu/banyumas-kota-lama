@@ -22,6 +22,9 @@ export const DATA_STATES: DevState[] = [
   entry('generic'),
 ]
 
+// Media placeholder states: forced on every <PoiImage> instead of the API.
+export const IMAGE_STATES: DevState[] = ['image-loading', 'image-error'].map((value) => entry(value))
+
 // Page previews reuse ?state=; names never overlap with DATA_STATES.
 const PAGE_STATES: Record<string, DevState[]> = {
   '/map': [

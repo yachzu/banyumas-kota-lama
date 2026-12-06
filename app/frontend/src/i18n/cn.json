@@ -11,7 +11,8 @@
     "loading": "加载中…",
     "notFound": "未找到该景点。",
     "error": "发生错误。",
-    "like": "喜欢"
+    "like": "喜欢",
+    "imageUnavailable": "图片不可用"
   },
   "onboarding": {
     "welcome": "欢迎来到文化遗产步道",
@@ -160,7 +161,6 @@
       "jam_operasional": "开放时间",
       "tiket": "门票"
     },
-    "photoAlt": "照片 {n}",
     "heroAlt": "{name} — 照片 {n}"
   },
   "kategori": {

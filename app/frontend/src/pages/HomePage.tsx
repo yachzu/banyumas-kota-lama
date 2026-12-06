@@ -9,6 +9,7 @@ import { ErrorCard } from '../components/ErrorCard'
 import { Sk } from '../components/Skeleton'
 import { SportShoeIcon } from '../components/icons/SportShoeIcon'
 import { PoiCard } from '../components/PoiCard'
+import { PoiImage } from '../components/PoiImage'
 import { useGreeting } from '../hooks/useGreeting'
 import { useGeolocation } from '../hooks/useGeolocation'
 import { useDragScroll } from '../hooks/useDragScroll'
@@ -163,15 +164,12 @@ function RecommendedCard({
       style={{ animationDelay: `${delayMs}ms` }}
       className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 animate-hero-fade-up rounded-card border border-line bg-white p-[15px] ${snapClass}`}
     >
-      {poi.galeri_urls[0] ? (
-        <img
-          src={poi.galeri_urls[0]}
-          alt=""
-          className="h-[200px] w-full rounded-[14px] object-cover"
-        />
-      ) : (
-        <div className="h-[200px] w-full rounded-[14px] bg-[#BB2222]" aria-hidden="true" />
-      )}
+      <PoiImage
+        identifier={poi.identifier}
+        basename={poi.galeri_urls[0]}
+        variant="hero"
+        className="h-[200px] w-full rounded-[14px]"
+      />
       <div className="mt-[10px] flex flex-col gap-[10px]">
         <h3 className="truncate font-heading text-base font-medium text-ink">{siteName(poi, t)}</h3>
         <div className="flex items-center justify-between gap-[10px]">
@@ -603,13 +601,13 @@ export function HomePage() {
                 }`}
               >
                 <div className="relative h-[248px]">
-                  {poi.galeri_urls[0] && (
-                    <img
-                      src={poi.galeri_urls[0]}
-                      alt=""
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  )}
+                  <PoiImage
+                    identifier={poi.identifier}
+                    basename={poi.galeri_urls[0]}
+                    variant="hero"
+                    className="absolute inset-0"
+                    iconSize={28}
+                  />
                   <div
                     className="absolute inset-x-0 bottom-0 flex flex-col gap-[5px] px-5 pb-5 pt-[40px]"
                     style={{

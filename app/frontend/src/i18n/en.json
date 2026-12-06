@@ -11,7 +11,8 @@
     "loading": "Loading…",
     "notFound": "Site not found.",
     "error": "Something went wrong.",
-    "like": "Like"
+    "like": "Like",
+    "imageUnavailable": "Image unavailable"
   },
   "onboarding": {
     "welcome": "WELCOME TO THE CULTURAL HERITAGE TRAIL",
@@ -160,7 +161,6 @@
       "jam_operasional": "Opening hours",
       "tiket": "Admission"
     },
-    "photoAlt": "Photo {n}",
     "heroAlt": "{name} — photo {n}"
   },
   "kategori": {

@@ -11,7 +11,8 @@
     "loading": "Memuat…",
     "notFound": "Situs tidak ditemukan.",
     "error": "Terjadi kesalahan.",
-    "like": "Suka"
+    "like": "Suka",
+    "imageUnavailable": "Gambar tidak tersedia"
   },
   "onboarding": {
     "welcome": "SELAMAT DATANG DI JALUR WARISAN BUDAYA",
@@ -160,7 +161,6 @@
       "jam_operasional": "Jam operasional",
       "tiket": "Tiket masuk"
     },
-    "photoAlt": "Foto {n}",
     "heroAlt": "{name} — foto {n}"
   },
   "kategori": {

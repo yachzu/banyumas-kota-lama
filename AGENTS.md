@@ -71,6 +71,13 @@ poi_like(poi_id FK, visitor_id TEXT, created_at, PRIMARY KEY(poi_id, visitor_id)
 (`like_count` = `count(*)`, `liked_by_me` = keberadaan baris untuk `X-Visitor-Id`).
 Seed `0003` berisi like fiktif untuk development, bukan data lapangan UNSOED.
 
+**`poi.galeri_urls` berisi basename gambar (`1-kota-lama-banyumas`), bukan URL.**
+Aset WebP dibuat oleh `app/frontend/scripts/generate-images.mjs` (`npm run images`)
+ke `public/assets/poi/<identifier>/`: `thumbnails/` (480, grid), `cover/` (400, kartu 1:1),
+`carousel-image/` (1200×900, kartu lebar + hero), root (1600, zoom). Nomor 1 = cover,
+2..N = isi carousel. `utils/poiImage.ts` + `components/PoiImage.tsx` menyusun path dan
+menangani state loading/rusak. Sumber crop mentah (±1,9 GB) sengaja di luar repo.
+
 **Terjemahan nama kategori dan nama situs tidak ada di database.** Frontend memakai kamus
 i18n `kategori.<slug>` dan `poi.<identifier>` di `src/i18n/*.json` (helper
 `utils/kategori.ts`, `utils/siteName.ts`), dengan fallback ke `nama` dari DB bila key
@@ -146,6 +153,6 @@ Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui` per 6 Desember
 2026: Detail Situs sesuai FigCraft, i18n nama situs/kategori, skeleton + kartu error, panel
 state dev). `main` = baseline rilis `v1.0.0`, belum di-merge.
-Test: `go test ./...` dari `app/backend`; `npm test` (36 file / 265 test), `npm run lint`,
+Test: `go test ./...` dari `app/backend`; `npm test` (38 file / 274 test), `npm run lint`,
 `npm run build` dari `app/frontend` — hijau di `development`. Tidak ada `deploy/`, `e2e/`,
 `vercel.json`, atau `wrangler.*` di repo saat ini — jangan diklaim sudah ada.

@@ -28,6 +28,19 @@ Contoh: `/home?state=slow`, `/spot?state=empty`, `/map?state=network`.
 Spot, atau Map. Detail Situs tidak punya daftar; untuk melihat kegagalannya pakai
 `network`, `server`, atau `generic`.
 
+## State gambar (`?state=image-…`)
+
+Berlaku untuk semua `<PoiImage>` — kartu Home/Spot, drawer Peta, hero dan grid
+Detail. Dipaksa lewat `src/dev/imageState.ts`, bukan lewat API.
+
+| `?state=` | Efek |
+|---|---|
+| `image-loading` | Semua gambar tampil sebagai skeleton (seolah sedang diunduh) |
+| `image-error` | Semua gambar tampil sebagai placeholder rusak (ikon gambar tercoret) |
+
+Contoh: `/home?state=image-error`, `/poi/kota-lama-banyumas?state=image-loading`.
+Di build produksi parameter ini diabaikan.
+
 ## State per halaman
 
 | Halaman | Nilai `?state=` |
