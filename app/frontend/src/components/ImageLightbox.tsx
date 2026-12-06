@@ -237,7 +237,11 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
       goTo(dx > 0 ? -1 : 1)
       return
     }
-    if (Math.hypot(dx, dy) >= TAP_SLOP) return
+    if (Math.hypot(dx, dy) >= TAP_SLOP) {
+      // A mouse drag emits a click too; it must not count as a backdrop tap.
+      suppressClick.current = true
+      return
+    }
     const now = Date.now()
     if (now - lastTap.current < DOUBLE_TAP_MS) {
       lastTap.current = 0
@@ -352,7 +356,7 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
           key={index}
           data-testid="lightbox-slide"
           data-direction={direction}
-          className={`flex h-full w-full items-center justify-center ${
+          className={`pointer-events-none flex h-full w-full items-center justify-center ${
             animate ? (direction === 'next' ? 'animate-lightbox-next' : 'animate-lightbox-prev') : ''
           }`}
         >
@@ -365,7 +369,7 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
             onPointerCancel={cancelPointer}
             onClick={onSurfaceClick}
             onDragStart={(event) => event.preventDefault()}
-            className="h-full w-full max-w-[1000px] touch-none select-none"
+            className="pointer-events-auto h-full w-full max-w-[1000px] touch-none select-none"
             style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}
           >
             <div data-testid="lightbox-image" className="h-full w-full">

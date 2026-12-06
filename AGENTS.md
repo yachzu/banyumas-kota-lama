@@ -156,6 +156,6 @@ Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui` dan
 `feat/image-lightbox` per 6 Desember 2026: Detail Situs sesuai FigCraft, i18n nama
 situs/kategori, skeleton + kartu error, panel state dev, lightbox galeri dengan swipe,
 zoom, dan animasi). `main` = baseline rilis `v1.0.0`, belum di-merge.
-Test: `go test ./...` dari `app/backend`; `npm test` (40 file / 317 test), `npm run lint`,
+Test: `go test ./...` dari `app/backend`; `npm test` (40 file / 320 test), `npm run lint`,
 `npm run build` dari `app/frontend` — hijau di `development`. Tidak ada `deploy/`, `e2e/`,
 `vercel.json`, atau `wrangler.*` di repo saat ini — jangan diklaim sudah ada.

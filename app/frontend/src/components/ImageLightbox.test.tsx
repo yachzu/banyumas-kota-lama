@@ -246,10 +246,31 @@ describe('ImageLightbox', () => {
       },
     )
     renderLightbox()
-    expect(srcs).toContain('/assets/poi/a/2-a.webp')
+    expect(srcs).toEqual(['/assets/poi/a/2-a.webp'])
     fireEvent.click(screen.getByRole('button', { name: 'Foto berikutnya' }))
     expect(srcs).toContain('/assets/poi/a/3-a.webp')
     expect(srcs).toContain('/assets/poi/a/1-a.webp')
+  })
+
+  it('tidak memuat tetangga di luar batas galeri', () => {
+    const srcs: string[] = []
+    vi.stubGlobal(
+      'Image',
+      class {
+        set src(value: string) {
+          srcs.push(value)
+        }
+      },
+    )
+    renderLightbox({ initialIndex: 2 })
+    expect(screen.getByText('3 / 3')).toBeInTheDocument()
+    expect(srcs).toEqual(['/assets/poi/a/2-a.webp'])
+  })
+
+  it('meneruskan tap gutter ke stage', () => {
+    renderLightbox()
+    expect(screen.getByTestId('lightbox-slide').className).toContain('pointer-events-none')
+    expect(zoomable().className).toContain('pointer-events-auto')
   })
 
   it('tap area kosong header dan footer menutup dialog', () => {
@@ -269,14 +290,14 @@ describe('ImageLightbox', () => {
   })
 
   it('mengabaikan jari ketiga saat pinch', () => {
-    renderLightbox()
+    renderLightbox({ initialIndex: 1 })
     const el = zoomable()
     pointer(el, 'pointerDown', 1, 100, 100)
     pointer(el, 'pointerDown', 2, 200, 100)
     pointer(el, 'pointerDown', 3, 300, 300)
-    pointer(el, 'pointerMove', 3, 150, 300)
-    pointer(el, 'pointerUp', 3, 150, 300)
-    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+    pointer(el, 'pointerMove', 3, 500, 300)
+    pointer(el, 'pointerUp', 3, 500, 300)
+    expect(screen.getByText('2 / 3')).toBeInTheDocument()
   })
 
   it('mengembalikan fokus ke dialog saat fokus jatuh ke body', () => {
@@ -304,12 +325,24 @@ describe('ImageLightbox', () => {
   it('klik setelah swipe tidak menutup dialog', () => {
     const { onClose } = renderLightbox()
     const el = zoomable()
-    pointer(el, 'pointerDown', 1, 200, 100)
-    pointer(el, 'pointerMove', 1, 120, 100)
-    pointer(el, 'pointerUp', 1, 120, 100)
+    // A boundary swipe is a no-op, so the keyed slide wrapper does not remount
+    // and the same surface node receives the click the browser emits.
+    pointer(el, 'pointerDown', 1, 120, 100)
+    pointer(el, 'pointerMove', 1, 200, 100)
+    pointer(el, 'pointerUp', 1, 200, 100)
     fireEvent.click(el)
     expect(onClose).not.toHaveBeenCalled()
-    expect(screen.getByText('2 / 3')).toBeInTheDocument()
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+  })
+
+  it('drag pendek tidak menutup dialog', () => {
+    const { onClose } = renderLightbox()
+    const el = zoomable()
+    pointer(el, 'pointerDown', 1, 100, 100)
+    pointer(el, 'pointerMove', 1, 130, 100)
+    pointer(el, 'pointerUp', 1, 130, 100)
+    fireEvent.click(el)
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('mengumumkan counter ke pembaca layar', () => {
