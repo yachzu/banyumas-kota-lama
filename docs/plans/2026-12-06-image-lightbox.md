@@ -48,8 +48,8 @@ render(<ImageLightbox names={['1-a', '2-a', '3-a']} identifier="a" initialIndex=
 expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
 expect(screen.getByTestId('lightbox-image').querySelector('img')).toHaveAttribute('src', '/assets/poi/a/1-a.webp')
 expect(screen.getByText('1 / 3')).toBeInTheDocument()
-expect(screen.getByRole('button', { name: 'lightboxPrev' })).toBeDisabled()
-fireEvent.click(screen.getByRole('button', { name: 'lightboxNext' }))
+expect(screen.getByRole('button', { name: 'Foto sebelumnya' })).toBeDisabled()
+fireEvent.click(screen.getByRole('button', { name: 'Foto berikutnya' }))
 expect(screen.getByText('2 / 3')).toBeInTheDocument()
 fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 expect(onClose).toHaveBeenCalled()
@@ -84,20 +84,20 @@ git commit -m "feat: add image lightbox dialog"
 
 **Interfaces:**
 - Consumes: `ImageLightbox` from Task 1.
-- Produces: `data-testid="lightbox-zoomable"` element carrying `style.transform`; buttons `lightboxZoomIn` / `lightboxZoomOut`.
+- Produces: `data-testid="lightbox-zoomable"` element carrying `style.transform`; buttons `common.zoomIn` / `common.zoomOut`.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```tsx
-fireEvent.click(screen.getByRole('button', { name: 'lightboxZoomIn' }))
+fireEvent.click(screen.getByRole('button', { name: 'Perbesar' }))
 expect(zoomable()).toHaveStyle({ transform: 'translate(0px, 0px) scale(1.5)' })
 
 // clamp
-for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole('button', { name: 'lightboxZoomIn' }))
+for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole('button', { name: 'Perbesar' }))
 expect(zoomable().style.transform).toContain('scale(4)')
 
 // reset on next
-fireEvent.click(screen.getByRole('button', { name: 'lightboxNext' }))
+fireEvent.click(screen.getByRole('button', { name: 'Foto berikutnya' }))
 expect(zoomable().style.transform).toBe('translate(0px, 0px) scale(1)')
 ```
 
@@ -133,7 +133,7 @@ git commit -m "feat: add custom zoom and pan to the image lightbox"
 
 **Interfaces:**
 - Consumes: `ImageLightbox` from Tasks 1–2.
-- Produces: thumbnails are `<button aria-label="{site name} {n}">`; new i18n keys `detail.lightboxPrev`, `detail.lightboxNext`, `detail.lightboxZoomIn`, `detail.lightboxZoomOut`.
+- Produces: thumbnails are `<button aria-label="{site name} {n}">`; new i18n keys `common.previous`, `common.next`, `common.zoomIn`, `common.zoomOut`, `common.close`.
 
 - [ ] **Step 1: Write the failing test**
 

@@ -76,7 +76,9 @@ Aset WebP dibuat oleh `app/frontend/scripts/generate-images.mjs` (`npm run image
 ke `public/assets/poi/<identifier>/`: `thumbnails/` (480, grid), `cover/` (400, kartu 1:1),
 `carousel-image/` (1200×900, kartu lebar + hero), root (1600, zoom). Nomor 1 = cover,
 2..N = isi carousel. `utils/poiImage.ts` + `components/PoiImage.tsx` menyusun path dan
-menangani state loading/rusak. Sumber crop mentah (±1,9 GB) sengaja di luar repo.
+menangani state loading/rusak. Thumbnail di tab Galeri membuka
+`components/ImageLightbox.tsx` (file root 1600px, `object-contain`, swipe/panah,
+zoom 1×–4×, preload foto tetangga). Sumber crop mentah (±1,9 GB) sengaja di luar repo.
 
 **Terjemahan nama kategori dan nama situs tidak ada di database.** Frontend memakai kamus
 i18n `kategori.<slug>` dan `poi.<identifier>` di `src/i18n/*.json` (helper
@@ -150,9 +152,10 @@ Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 |---|---|
 | K-DOC-001 | Spec desain dan rencana implementasi disimpan langsung di `docs/specs/` dan `docs/plans/`. **TIDAK ADA** folder `docs/superpowers/`. Nama file mengikuti pola yang sudah ada. |
 
-Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui` per 6 Desember
-2026: Detail Situs sesuai FigCraft, i18n nama situs/kategori, skeleton + kartu error, panel
-state dev). `main` = baseline rilis `v1.0.0`, belum di-merge.
-Test: `go test ./...` dari `app/backend`; `npm test` (38 file / 274 test), `npm run lint`,
+Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui` dan
+`feat/image-lightbox` per 6 Desember 2026: Detail Situs sesuai FigCraft, i18n nama
+situs/kategori, skeleton + kartu error, panel state dev, lightbox galeri dengan swipe,
+zoom, dan animasi). `main` = baseline rilis `v1.0.0`, belum di-merge.
+Test: `go test ./...` dari `app/backend`; `npm test` (40 file / 317 test), `npm run lint`,
 `npm run build` dari `app/frontend` — hijau di `development`. Tidak ada `deploy/`, `e2e/`,
 `vercel.json`, atau `wrangler.*` di repo saat ini — jangan diklaim sudah ada.
