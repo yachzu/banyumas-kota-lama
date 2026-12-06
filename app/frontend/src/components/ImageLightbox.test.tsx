@@ -285,4 +285,35 @@ describe('ImageLightbox', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Foto berikutnya' }))
     expect(screen.getByRole('dialog')).toHaveFocus()
   })
+
+  it('panah kiri dan kanan berpindah foto', () => {
+    renderLightbox()
+    fireEvent.keyDown(document, { key: 'ArrowRight' })
+    expect(screen.getByText('2 / 3')).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'ArrowLeft' })
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+  })
+
+  it('galeri satu foto menonaktifkan kedua panah', () => {
+    renderLightbox({ names: ['1-a'], initialIndex: 0 })
+    expect(screen.getByText('1 / 1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Foto sebelumnya' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Foto berikutnya' })).toBeDisabled()
+  })
+
+  it('klik setelah swipe tidak menutup dialog', () => {
+    const { onClose } = renderLightbox()
+    const el = zoomable()
+    pointer(el, 'pointerDown', 1, 200, 100)
+    pointer(el, 'pointerMove', 1, 120, 100)
+    pointer(el, 'pointerUp', 1, 120, 100)
+    fireEvent.click(el)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByText('2 / 3')).toBeInTheDocument()
+  })
+
+  it('mengumumkan counter ke pembaca layar', () => {
+    renderLightbox()
+    expect(screen.getByTestId('lightbox-counter')).toHaveAttribute('aria-live', 'polite')
+  })
 })
