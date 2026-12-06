@@ -15,7 +15,7 @@
 - API tetap 8 path / 9 operasi; `/health` tetap path yang sama, hanya perilakunya yang berubah.
 - Tidak ada secret di repo. `ORS_API_KEY` hanya di dashboard Vercel backend.
 - Migrasi tidak dijalankan saat startup server.
-- Role DB `AI_Agent` hanya `SELECT` (read-only) di schema `public`.
+- Role audit MCP `AI_Agent` hanya `SELECT` (read-only) di schema `public`; role runtime aplikasi terpisah (lihat `docs/deployment.md`) karena like butuh `INSERT`/`DELETE` pada `poi_like`.
 - Frontend dan backend dua project Vercel terpisah.
 
 ## Review Focus

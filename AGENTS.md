@@ -143,6 +143,7 @@ Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 | `docs/openapi.yaml` | Spesifikasi API formal (Postman/Swagger) |
 | `docs/roadmap.md` | Status fase & deliverable project |
 | `docs/branching.md` | Branch, environment, versi, dan alur rilis |
+| `docs/deployment.md` | Runbook Vercel + Neon: project, env, role, migrasi, smoke |
 | `docs/plans/` | Rencana implementasi per fase (task atomic, sebagian snapshot) |
 | `docs/konten-swap.md` | Prosedur swap konten seed → final UNSOED |
 | `docs/dev-states.md` | State pratinjau dev (`?state=` + panel DEV) |

@@ -127,6 +127,7 @@ mengganti nama POI pertama di kartu populer dengan nama panjang untuk mengecek
 cd app/backend  && go test ./...
 cd app/frontend && npm test   # 40 file / 320 test
 cd app/frontend && npm run e2e # Playwright smoke (butuh Chromium)
+cd app/frontend && npm run lighthouse -- https://<domain> # butuh Chrome; laporan di lighthouse-report/
 cd app/frontend && npm run lint && npm run build
 ```
 

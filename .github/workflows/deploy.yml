@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -18,6 +22,12 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL_NEON_PROD }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify tag is on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - uses: actions/setup-go@v5
         with:
           go-version-file: app/backend/go.mod
@@ -25,7 +35,7 @@ jobs:
       - name: Migrate production
         run: go run ./cmd/migrate up
       - name: Deploy backend
-        run: npx --yes vercel@latest deploy --prod --yes
+        run: npx --yes vercel@68.6.0 deploy --prod --yes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -43,6 +53,14 @@ jobs:
           exit 1
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
+      - name: CORS smoke
+        run: |
+          header=$(curl -sS -D - -o /dev/null -H "Origin: $FRONTEND_URL" \
+            "$BACKEND_URL/api/v1/kategori" | tr -d '\r' | grep -i '^access-control-allow-origin:' | tr '[:upper:]' '[:lower:]')
+          test "$header" = "access-control-allow-origin: $FRONTEND_URL"
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
 
   frontend:
     needs: backend
@@ -63,8 +81,13 @@ jobs:
         env:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
       - name: Deploy frontend
-        run: npx --yes vercel@latest deploy --prod --yes
+        run: npx --yes vercel@68.6.0 deploy --prod --yes --build-env VITE_API_BASE_URL="$VITE_API_BASE_URL"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_FE }}
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
+      - name: Frontend smoke
+        run: curl -fsS "$FRONTEND_URL" >/dev/null
+        env:
+          FRONTEND_URL: ${{ secrets.FRONTEND_URL }}

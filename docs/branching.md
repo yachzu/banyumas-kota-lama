@@ -42,13 +42,15 @@ Aturan penamaan: huruf kecil, `-` sebagai pemisah, maksimal 4 kata.
 Production **hanya** di-deploy dari tag, bukan dari push ke branch. Tag adalah
 bukti commit mana yang jalan di production.
 
-> Deployment dijalankan `.github/workflows/deploy.yml` pada tag `v*`: migrasi
-> `goose` ke Neon production, deploy backend, readiness smoke
-> `GET /api/v1/kategori`, lalu deploy frontend. Secret yang dibutuhkan:
+> Deployment dijalankan `.github/workflows/deploy.yml` pada tag `v*`: verifikasi
+> tag ada di `main`, migrasi `goose` ke Neon production, deploy backend,
+> readiness + CORS smoke, lalu deploy frontend. Secret yang dibutuhkan:
 > `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_BE`,
-> `VERCEL_PROJECT_ID_FE`, `DATABASE_URL_NEON_PROD`, `BACKEND_URL`, dan
-> `VITE_API_BASE_URL`. Cek lokal: `go test ./...` dari `app/backend`;
-> `npm test`, `npm run lint`, `npm run build` dari `app/frontend`.
+> `VERCEL_PROJECT_ID_FE`, `DATABASE_URL_NEON_PROD`, `BACKEND_URL`,
+> `FRONTEND_URL`, dan `VITE_API_BASE_URL`. Env backend di dashboard Vercel dan
+> langkah lengkapnya ada di `docs/deployment.md`. Cek lokal: `go test ./...`
+> dari `app/backend`; `npm test`, `npm run lint`, `npm run build`,
+> `npm run e2e` dari `app/frontend`.
 
 ## 4. Alur Kerja
 
@@ -57,8 +59,8 @@ bukti commit mana yang jalan di production.
 2. Commit kecil dengan Conventional Commits: `feat(spot): tambah filter kategori`,
    `fix(map): perbaiki drawer saat geofence`.
 3. Push, buka PR ke `development`.
-4. CI wajib hijau: lint, unit test, build. Belum ada E2E otomatis; pengecekan UI
-   untuk PR frontend saat ini dilakukan manual.
+4. CI wajib hijau: lint, unit test, build, dan Playwright smoke (job `e2e`).
+   Pengecekan UI manual tetap disarankan untuk perubahan visual.
 5. Review minimal 1 orang, lalu squash-merge.
 6. Rilis: PR `development` → `main`, tag `vX.Y.Z`, deploy dari tag.
 7. Hapus branch fitur setelah merge.
@@ -86,6 +88,10 @@ bukti commit mana yang jalan di production.
 ## 7. Database & Konfigurasi
 
 - Satu database per environment. Production tidak pernah dipakai untuk development.
+- Branch Neon `development` (staging) **expired 2026-12-12**; perpanjang atau buat
+  ulang sebelum tanggal itu. Production memakai branch `production`.
+- Runtime produksi memakai role aplikasi (bukan `AI_Agent`) dengan `SELECT` pada
+  semua tabel + `INSERT`/`DELETE` pada `poi_like`; detail grant di `docs/deployment.md`.
 - Migration dijalankan sebagai langkah deploy (`go run ./cmd/migrate up`), bukan
   saat startup server.
 - Profil DB lewat `ACTIVE_DB` (`local` / `neon`); `DATABASE_URL` eksplisit menang
