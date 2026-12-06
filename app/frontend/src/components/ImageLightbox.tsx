@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useI18n } from '../i18n'
+import { poiImageUrl } from '../utils/poiImage'
 import { PoiImage } from './PoiImage'
 
 type Props = {
@@ -33,6 +34,8 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
   const dialog = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(initialIndex)
+  const [direction, setDirection] = useState<'next' | 'prev'>('next')
+  const [animate, setAnimate] = useState(false)
   const [transform, setTransform] = useState<Transform>(IDENTITY)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const pinch = useRef<{
@@ -91,12 +94,24 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
   const goTo = (delta: number) => {
     const next = clamp(index + delta, 0, names.length - 1)
     if (next === index) return
+    setDirection(delta > 0 ? 'next' : 'prev')
+    setAnimate(true)
     setIndex(next)
     setTransform(IDENTITY)
     pointers.current.clear()
     pinch.current = null
     drag.current = null
   }
+
+  // Warm the neighbouring 1600px files so a swipe does not always start from
+  // a skeleton. Browsers dedupe against the <img> that follows.
+  useEffect(() => {
+    for (const neighbour of [index - 1, index + 1]) {
+      if (neighbour < 0 || neighbour >= names.length) continue
+      const image = new Image()
+      image.src = poiImageUrl(identifier, names[neighbour], 'large')
+    }
+  }, [index, identifier, names])
 
   // Escape and arrows live on the document: after a focused button becomes
   // disabled, keyboard events no longer reach the dialog.
@@ -308,31 +323,40 @@ export function ImageLightbox({ names, identifier, initialIndex, title, onClose 
           <ChevronLeft size={28} aria-hidden="true" />
         </button>
         <div
-          ref={surface}
-          data-testid="lightbox-zoomable"
-          onPointerDown={startPointer}
-          onPointerMove={movePointer}
-          onPointerUp={endPointer}
-          onPointerCancel={cancelPointer}
-          onClick={onSurfaceClick}
-          onDragStart={(event) => event.preventDefault()}
-          className="h-full w-full max-w-[1000px] touch-none select-none"
-          style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}
+          key={index}
+          data-testid="lightbox-slide"
+          data-direction={direction}
+          className={`flex h-full w-full items-center justify-center ${
+            animate ? (direction === 'next' ? 'animate-lightbox-next' : 'animate-lightbox-prev') : ''
+          }`}
         >
-          <div data-testid="lightbox-image" className="h-full w-full">
-            <PoiImage
-              identifier={identifier}
-              basename={names[index] ?? ''}
-              variant="large"
-              fit="contain"
-              alt={`${title} ${index + 1}`}
-              loading="eager"
-              fetchPriority="high"
-              className="h-full w-full"
-              fill="bg-transparent"
-              iconTone="text-white/70"
-              iconSize={40}
-            />
+          <div
+            ref={surface}
+            data-testid="lightbox-zoomable"
+            onPointerDown={startPointer}
+            onPointerMove={movePointer}
+            onPointerUp={endPointer}
+            onPointerCancel={cancelPointer}
+            onClick={onSurfaceClick}
+            onDragStart={(event) => event.preventDefault()}
+            className="h-full w-full max-w-[1000px] touch-none select-none"
+            style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}
+          >
+            <div data-testid="lightbox-image" className="h-full w-full">
+              <PoiImage
+                identifier={identifier}
+                basename={names[index] ?? ''}
+                variant="large"
+                fit="contain"
+                alt={`${title} ${index + 1}`}
+                loading="eager"
+                fetchPriority="high"
+                className="h-full w-full"
+                fill="bg-transparent"
+                iconTone="text-white/70"
+                iconSize={40}
+              />
+            </div>
           </div>
         </div>
         <button

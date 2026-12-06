@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../i18n'
 import { ImageLightbox } from './ImageLightbox'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 function renderLightbox(props: Partial<Parameters<typeof ImageLightbox>[0]> = {}) {
   const onClose = props.onClose ?? vi.fn()
@@ -216,5 +219,36 @@ describe('ImageLightbox', () => {
   it('memotong gambar yang di-zoom di area panggung', () => {
     renderLightbox()
     expect(screen.getByTestId('lightbox-stage').className).toContain('overflow-hidden')
+  })
+
+  it('menganimasikan foto berikutnya dari kanan', () => {
+    renderLightbox()
+    fireEvent.click(screen.getByRole('button', { name: 'Foto berikutnya' }))
+    expect(screen.getByTestId('lightbox-slide')).toHaveAttribute('data-direction', 'next')
+    expect(screen.getByTestId('lightbox-slide').className).toContain('animate-lightbox-next')
+  })
+
+  it('menganimasikan foto sebelumnya dari kiri', () => {
+    renderLightbox({ initialIndex: 2 })
+    fireEvent.click(screen.getByRole('button', { name: 'Foto sebelumnya' }))
+    expect(screen.getByTestId('lightbox-slide')).toHaveAttribute('data-direction', 'prev')
+    expect(screen.getByTestId('lightbox-slide').className).toContain('animate-lightbox-prev')
+  })
+
+  it('memuat foto tetangga lebih awal', () => {
+    const srcs: string[] = []
+    vi.stubGlobal(
+      'Image',
+      class {
+        set src(value: string) {
+          srcs.push(value)
+        }
+      },
+    )
+    renderLightbox()
+    expect(srcs).toContain('/assets/poi/a/2-a.webp')
+    fireEvent.click(screen.getByRole('button', { name: 'Foto berikutnya' }))
+    expect(srcs).toContain('/assets/poi/a/3-a.webp')
+    expect(srcs).toContain('/assets/poi/a/1-a.webp')
   })
 })

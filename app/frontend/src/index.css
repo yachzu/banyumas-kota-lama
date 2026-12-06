@@ -137,6 +137,16 @@ body {
   to { opacity: 0; transform: translateX(120%); }
 }
 
+@keyframes lightbox-next {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lightbox-prev {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: none; }
+}
+
 @keyframes modal-in {
   from { opacity: 0; transform: scale(0.96) translateY(4px); }
   to { opacity: 1; transform: none; }
@@ -189,6 +199,8 @@ body {
 .animate-slide-out-right { animation: slide-out-right 160ms ease-in both; }
 .animate-modal-in { animation: modal-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .animate-modal-out { animation: modal-out 140ms ease-in both; }
+.animate-lightbox-next { animation: lightbox-next 200ms ease-out both; }
+.animate-lightbox-prev { animation: lightbox-prev 200ms ease-out both; }
 .animate-notice-in { animation: notice-in 200ms ease-out both; }
 .animate-notice-out { animation: notice-out 160ms ease-in both; }
 .animate-route-in { animation: route-in 300ms ease-out both; }
@@ -374,6 +386,11 @@ body {
   .animate-route-in {
     animation-duration: 1ms;
     animation-timing-function: linear;
+  }
+
+  .animate-lightbox-next,
+  .animate-lightbox-prev {
+    animation: none;
   }
 
   .animate-locate-spin {
