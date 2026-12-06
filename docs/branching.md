@@ -34,18 +34,21 @@ Aturan penamaan: huruf kecil, `-` sebagai pemisah, maksimal 4 kata.
 
 | Environment | Sumber | Frontend | Backend | Database |
 |---|---|---|---|---|
-| Production | tag `v*` di `main` | Cloudflare (production) | Vercel (production) | Neon branch `main` |
-| Staging | `development` | Cloudflare preview tetap | Vercel preview | Neon branch `staging` |
-| Preview | PR apa pun | Cloudflare preview per PR | Vercel preview per PR | Neon branch per PR (opsional) |
+| Production | tag `v*` di `main` | Vercel (production) | Vercel (production) | Neon branch `production` |
+| Staging | `development` | Vercel preview | Vercel preview | Neon branch `development` |
+| Preview | PR apa pun | Vercel preview per PR | Vercel preview per PR | Neon branch per PR (opsional) |
 | Local | mesin developer | `npm run dev` | `go run ./cmd/server` | Postgres Docker / Neon branch lokal |
 
 Production **hanya** di-deploy dari tag, bukan dari push ke branch. Tag adalah
 bukti commit mana yang jalan di production.
 
-> Tabel environment di atas adalah target alur rilis. Saat ini belum ada
-> `vercel.json`, `wrangler.*`, atau folder `deploy/` di repo — konfigurasi deploy
-> dan kredensial platform masih tertunda. Cek lokal: `go test ./...` dari
-> `app/backend`; `npm test`, `npm run lint`, `npm run build` dari `app/frontend`.
+> Deployment dijalankan `.github/workflows/deploy.yml` pada tag `v*`: migrasi
+> `goose` ke Neon production, deploy backend, readiness smoke
+> `GET /api/v1/kategori`, lalu deploy frontend. Secret yang dibutuhkan:
+> `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_BE`,
+> `VERCEL_PROJECT_ID_FE`, `DATABASE_URL_NEON_PROD`, `BACKEND_URL`, dan
+> `VITE_API_BASE_URL`. Cek lokal: `go test ./...` dari `app/backend`;
+> `npm test`, `npm run lint`, `npm run build` dari `app/frontend`.
 
 ## 4. Alur Kerja
 
@@ -91,7 +94,7 @@ bukti commit mana yang jalan di production.
   tidak pernah dikirim ke frontend.
 - `OSRM_BASE_URL` opsional untuk cadangan rute (default `https://router.project-osrm.org`);
   bukan secret.
-- Secret hanya di dashboard Vercel/Cloudflare/Neon/HeiGIT.
+- Secret hanya di dashboard Vercel/Neon/HeiGIT dan GitHub Actions secrets.
 
 ## 8. Yang Tidak Dilakukan
 
