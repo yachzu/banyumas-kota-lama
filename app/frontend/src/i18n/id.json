@@ -12,7 +12,12 @@
     "notFound": "Situs tidak ditemukan.",
     "error": "Terjadi kesalahan.",
     "like": "Suka",
-    "imageUnavailable": "Gambar tidak tersedia"
+    "imageUnavailable": "Gambar tidak tersedia",
+    "previous": "Foto sebelumnya",
+    "next": "Foto berikutnya",
+    "zoomIn": "Perbesar",
+    "zoomOut": "Perkecil",
+    "close": "Tutup"
   },
   "onboarding": {
     "welcome": "SELAMAT DATANG DI JALUR WARISAN BUDAYA",

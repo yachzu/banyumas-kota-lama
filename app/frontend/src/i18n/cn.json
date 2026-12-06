@@ -12,7 +12,12 @@
     "notFound": "未找到该景点。",
     "error": "发生错误。",
     "like": "喜欢",
-    "imageUnavailable": "图片不可用"
+    "imageUnavailable": "图片不可用",
+    "previous": "上一张照片",
+    "next": "下一张照片",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "close": "关闭"
   },
   "onboarding": {
     "welcome": "欢迎来到文化遗产步道",

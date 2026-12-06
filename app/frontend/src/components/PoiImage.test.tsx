@@ -72,4 +72,10 @@ describe('PoiImage', () => {
     fireEvent.load(container.querySelector('img')!)
     expect(wrapper(container)).toHaveAttribute('data-state', 'loading')
   })
+
+  it('memakai object-contain saat diminta', () => {
+    const { container } = renderImage({ fit: 'contain' })
+    expect(container.querySelector('img')!.className).toContain('object-contain')
+    expect(container.querySelector('img')!.className).not.toContain('object-cover')
+  })
 })

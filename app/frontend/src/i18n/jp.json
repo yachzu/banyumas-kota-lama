@@ -12,7 +12,12 @@
     "notFound": "スポットが見つかりません。",
     "error": "エラーが発生しました。",
     "like": "いいね",
-    "imageUnavailable": "画像を利用できません"
+    "imageUnavailable": "画像を利用できません",
+    "previous": "前の写真",
+    "next": "次の写真",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "close": "閉じる"
   },
   "onboarding": {
     "welcome": "文化遺産トレイルへようこそ",

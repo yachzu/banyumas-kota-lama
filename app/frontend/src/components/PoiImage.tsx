@@ -20,11 +20,16 @@ type Props = {
   fill?: string
   /** Colour of the broken-image mark; lighten it on a dark fill. */
   iconTone?: string
+  /** How the photo fills its box; the lightbox lets the whole frame show. */
+  fit?: 'cover' | 'contain'
   ariaHidden?: boolean
   onError?: () => void
 }
 
 type Status = 'loading' | 'loaded' | 'error'
+
+// Tailwind needs the complete class names in source, not `object-${fit}`.
+const FIT = { cover: 'object-cover', contain: 'object-contain' }
 
 // Skeleton while downloading, a broken-image mark when the file is missing or
 // fails. The four variants come from the basename + folder convention.
@@ -39,6 +44,7 @@ export function PoiImage({
   iconSize = 24,
   fill = 'bg-surface-raised',
   iconTone = 'text-muted',
+  fit = 'cover',
   ariaHidden,
   onError,
 }: Props) {
@@ -76,7 +82,7 @@ export function PoiImage({
               onError?.()
             }}
             aria-hidden={state === 'error' || undefined}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
+            className={`absolute inset-0 h-full w-full ${FIT[fit]} transition-opacity duration-200 ${
               state === 'loaded' ? 'opacity-100' : 'opacity-0'
             }`}
           />

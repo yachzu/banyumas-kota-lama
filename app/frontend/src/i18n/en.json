@@ -12,7 +12,12 @@
     "notFound": "Site not found.",
     "error": "Something went wrong.",
     "like": "Like",
-    "imageUnavailable": "Image unavailable"
+    "imageUnavailable": "Image unavailable",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "close": "Close"
   },
   "onboarding": {
     "welcome": "WELCOME TO THE CULTURAL HERITAGE TRAIL",
