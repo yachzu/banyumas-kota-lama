@@ -5,7 +5,7 @@
 |---|---|
 | Versi | 1.0 (MVP) |
 | Tanggal | 16 Agustus 2026 (disinkronkan 6 Desember 2026) |
-| Status | Implemented — MVP + penyempurnaan Detail Situs/i18n sudah di `development` (merge 6 Des 2026); menunggu deploy produksi & konten final UNSOED |
+| Status | Implemented — MVP + penyempurnaan Detail Situs/i18n/lightbox sudah di `development` (merge 6 Des 2026); konfigurasi deploy Vercel/Neon siap, menunggu kredensial, deployment, & konten final UNSOED |
 
 ---
 
@@ -51,7 +51,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 - Backend REST API (Go `net/http` standar) — read-only, **kecuali** like anonim (`PUT`/`DELETE /api/v1/poi/:identifier/like`, CR-001)
 - Database PostgreSQL (POI, kategori, narasi multibahasa, `poi_like`)
 - Like per POI dengan identitas anonim per perangkat (`X-Visitor-Id`), tanpa akun/login
-- Deployment: frontend ke Cloudflare, backend ke Vercel (jalur VPS + Nginx + Docker sebagai opsi migrasi/scale-up)
+- Deployment: frontend dan backend ke Vercel (dua project), database Neon production (jalur VPS + Nginx + Docker sebagai opsi migrasi/scale-up)
 
 ### 4.2 Eksplisit DI LUAR Scope MVP (Jangan Diimplementasikan Tanpa Change Request)
 

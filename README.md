@@ -14,7 +14,7 @@ di tombol putar.
 > **Status (6 Desember 2026):** MVP + penyempurnaan Detail Situs, i18n, dan
 > state loading/error sudah di-merge ke branch `development` (6 Des);
 > `main` masih baseline `v1.0.0`.
-> Yang tertunda: deployment produksi (kredensial Cloudflare & Vercel) dan
+> Yang tertunda: deployment produksi (kredensial Vercel & Neon) dan
 > konten final UNSOED (narasi tervalidasi, audio narator, foto galeri). Acuan UI
 > adalah desain FigCraft yang sudah disesuaikan dengan konten final — frame
 > 402×874 bukan ukuran tetap.
@@ -67,8 +67,9 @@ docs/                           # PRD, TTD, openapi, db-schema, roadmap,
 scripts/                        # generate-tts.mjs
 ```
 
-Tidak ada folder `deploy/`, `e2e/`, atau `components/ui|layout/`. Jalur
-VPS/Nginx/Docker baru dibuat saat migrasi/scale-up.
+Tidak ada folder `deploy/` atau `components/ui|layout/`. E2E Playwright ada di
+`app/frontend/e2e/`, dan konfigurasi Vercel ada di `app/{backend,frontend}/vercel.json`.
+Jalur VPS/Nginx/Docker baru dibuat saat migrasi/scale-up.
 
 ## Aset gambar
 
@@ -124,7 +125,8 @@ mengganti nama POI pertama di kartu populer dengan nama panjang untuk mengecek
 
 ```sh
 cd app/backend  && go test ./...
-cd app/frontend && npm test   # 38 file / 274 test
+cd app/frontend && npm test   # 40 file / 320 test
+cd app/frontend && npm run e2e # Playwright smoke (butuh Chromium)
 cd app/frontend && npm run lint && npm run build
 ```
 

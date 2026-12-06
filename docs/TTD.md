@@ -6,7 +6,7 @@
 | Versi | 1.0 (MVP) |
 | Tanggal | 16 Agustus 2026 (disinkronkan 6 Desember 2026) |
 | Referensi | PRD.md v1.0, AGENTS.md v1.0 |
-| Status | Implemented — MVP + penyempurnaan Detail Situs/i18n sudah di `development` (merge 6 Des 2026); menunggu deploy produksi & konten final UNSOED |
+| Status | Implemented — MVP + penyempurnaan Detail Situs/i18n/lightbox sudah di `development` (merge 6 Des 2026); konfigurasi deploy Vercel/Neon siap, menunggu kredensial, deployment, & konten final UNSOED |
 
 ---
 
@@ -41,10 +41,10 @@
 ```
 
 **Prinsip arsitektur:**
-- Public Web Application dan static assets (gambar, audio) di-deploy bersama pada static hosting (Cloudflare).
+- Public Web Application dan static assets (gambar, audio) di-deploy bersama pada Vercel (static build + SPA fallback).
 - **Urutan rute (nearest neighbor) dihitung client-side** dari posisi pengguna; koordinat itu dikirim sebagai `origin` agar geometry dimulai dari pengguna. Geometry walking diambil backend dari OpenRouteService profil `foot-walking` memakai `ORS_API_KEY`. API key tidak pernah dikirim ke browser.
 - **Metadata jarak/waktu per situs dan itinerary** diambil dari satu request ORS Matrix: `pois` berisi `origin → semua POI`, `matrix` berisi jarak/waktu antar-POI. Header kartu kategori dan route bar memakai matrix yang sama untuk `origin` snapshot, sehingga total dan jarak kumulatifnya identik; Home tidak memanggil `/rute`, dan `/rute` menyediakan geometry plus fallback metrik route bar bila matrix tidak tersedia. Bila matrix gagal, backend menghitung haversine 4,5 km/jam untuk seluruh matriks dan menandai `source: "straight"` — frontend menampilkan `≈` hanya untuk data fallback ini.
-- Backend API ditargetkan deploy ke **Vercel** (fungsi Go serverless). **Hybrid setup:** jalur alternatif VPS + **Nginx** reverse proxy di depan Go `net/http` (+ Docker) tersedia untuk migrasi/scale-up. Belum ada `vercel.json`/`wrangler.*` atau folder `deploy/` di repo saat ini — konfigurasi deploy masih tertunda.
+- Backend API di-deploy ke **Vercel** (fungsi Go serverless). **Hybrid setup:** jalur alternatif VPS + **Nginx** reverse proxy di depan Go `net/http` (+ Docker) tersedia untuk migrasi/scale-up. Konfigurasi ada di `app/backend/vercel.json` (rewrites `/health` dan `/api/v1/*`), deploy dijalankan `.github/workflows/deploy.yml` pada tag `v*`.
 - Backend bersifat read-only **kecuali** like anonim (CR-001): `PUT`/`DELETE /api/v1/poi/:identifier/like` memakai `X-Visitor-Id`, tanpa auth. `like_count`/`liked_by_me` adalah hasil query, bukan kolom tersimpan.
 - Database **PostgreSQL** tidak diekspos langsung ke publik — hanya diakses oleh backend.
 - **Tidak ada** komponen CMS, Object Storage terpisah, atau QR Code Generator dalam arsitektur ini.
@@ -66,8 +66,8 @@
 | Database | **PostgreSQL** | Managed atau self-hosted, provider fleksibel — tidak terikat provider tertentu |
 | Migration | **goose** via `go run ./cmd/migrate up\|down\|status` | Sadar-env (`ACTIVE_DB` profile lokal/Neon); dijalankan manual/deploy step — BUKAN otomatis saat startup (hindari race antar instance serverless) |
 | DB Profile | **`ACTIVE_DB`** (`local`/`neon`) + `DATABASE_URL_LOCAL`/`DATABASE_URL_NEON` | `DATABASE_URL` eksplisit (Vercel) menang atas profile |
-| Reverse Proxy | **Nginx** | Hanya jalur alternatif (migrasi ke VPS); HTTPS ditangani Vercel/Cloudflare untuk jalur utama |
-| Hosting Frontend | Cloudflare (wrangler/static assets) | Free tier selama dalam batas kuota |
+| Reverse Proxy | **Nginx** | Hanya jalur alternatif (migrasi ke VPS); HTTPS ditangani Vercel untuk jalur utama |
+| Hosting Frontend | Vercel (static build + SPA fallback) | Free tier selama dalam batas kuota |
 | Hosting Backend | **Vercel** (fungsi Go serverless) | Jalur alternatif VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
 | Internationalization | i18n custom ringan (JSON + helper `t()`) | Mendukung 4 bahasa: id, en, cn, jp |
 | Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang/gelap, tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
@@ -250,8 +250,8 @@ poi_like
 
 | ID | Spesifikasi |
 |---|---|
-| DEPLOY-001 | Frontend (React static export) di-deploy ke Cloudflare via **wrangler** (static assets), terintegrasi dengan Git repository untuk deployment otomatis |
-| DEPLOY-002 | Backend Go `net/http` di-deploy ke **Vercel** sebagai fungsi serverless (rewrites `/health` & `/api/v1/*`); `ORS_API_KEY` diset sebagai env var rahasia |
+| DEPLOY-001 | Frontend (React static build) di-deploy ke **Vercel** (static + SPA fallback), project terpisah dari backend; `VITE_API_BASE_URL` menunjuk domain backend dan `ALLOWED_ORIGINS` backend mencantumkan domain frontend |
+| DEPLOY-002 | Backend Go `net/http` di-deploy ke **Vercel** sebagai fungsi serverless (`app/backend`, rewrites `/health` & `/api/v1/*`); `ORS_API_KEY` diset sebagai env var rahasia |
 | DEPLOY-003 | Jalur migrasi/scale-up: backend dijalankan di VPS sebagai container **Docker** dengan **Nginx** reverse proxy di depan, menangani domain/subdomain API (mis. `api.domain.id`); ORS self-host bisa dipertimbangkan di jalur ini |
 | DEPLOY-004 | HTTPS/SSL dikonfigurasi di layer frontend (built-in static hosting) maupun backend (built-in di Vercel; via Nginx + certificate, mis. Let's Encrypt, bila VPS) |
 | DEPLOY-005 | Konfigurasi domain didasarkan pada domain institusi (jika ada) atau domain developer untuk produksi, tetap dengan HTTPS terpasang |
@@ -279,10 +279,10 @@ poi_like
 | TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus; matrix: ORS sukses dan fallback haversine |
 | TEST-003 | Responsive Testing | Tampilan di berbagai ukuran layar mobile |
 | TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 8 path aktif, ORS directions & matrix dapat dijangkau dari backend |
-| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test` (38 file / 274 test), `npm run lint`, `npm run build` dari `app/frontend` — hijau di `development`. Cakupan frontend termasuk paritas i18n, detail (carousel, audio *unavailable*, metadata, error), skeleton, drag rail Home, dan state dev. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`) dan job frontend |
+| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test` (40 file / 320 test), `npm run lint`, `npm run build`, `npm run e2e` (Playwright smoke) dari `app/frontend` — hijau di `development`. Cakupan frontend termasuk paritas i18n, detail (carousel, audio *unavailable*, metadata, error), skeleton, drag rail Home, lightbox, dan state dev. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`), job frontend, dan job E2E Chromium |
 
-> Belum ada Playwright/E2E di repo; TEST-003 masih manual dan TEST-004 tertunda
-> sampai kredensial deploy tersedia.
+> Playwright smoke E2E ada di `app/frontend/e2e/` dan berjalan di CI. TEST-003 masih
+> manual dan TEST-004 (smoke produksi) dijalankan setelah deploy lewat workflow.
 
 ## 9. Dokumentasi Serah Terima
 

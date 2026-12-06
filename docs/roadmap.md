@@ -5,7 +5,7 @@
 |---|---|
 | Versi | 1.0 (MVP) |
 | Tanggal | 16 Agustus 2026 (status disinkronkan 6 Desember 2026) |
-| Status | MVP + Detail Situs/i18n sudah di `development` (merge 6 Des 2026) — menunggu deploy produksi & konten final UNSOED |
+| Status | MVP + Detail Situs/i18n/lightbox sudah di `development` (merge 6 Des 2026) — konfigurasi deploy Vercel/Neon siap; menunggu kredensial, deployment, & konten final UNSOED |
 | Referensi | `PRD.md`, `TTD.md`, `AGENTS.md` (semua di repo ini) |
 
 ---
@@ -62,10 +62,10 @@
 | Konten: 12 POI + 48 narasi + koordinat + boundary final | ✅ Selesai (seed/development) |
 | Audio TTS sementara 48/48 narasi | ✅ Selesai |
 | Integrasi konten final UNSOED (narasi tervalidasi, audio narator, foto galeri) | ⏳ Menunggu data klien |
-| Deployment production (Cloudflare + Vercel) | ⏳ Menunggu kredensial & konfigurasi deploy |
-| E2E/Playwright | ⏳ Tidak ada di scope saat ini |
+| Deployment production (Vercel + Neon) | 🟡 Konfigurasi siap; menunggu kredensial & deployment |
+| E2E/Playwright | ✅ Smoke test di `app/frontend/e2e/`, jalan di CI |
 
-Test saat ini: `go test ./...` (backend), `npm test` (274 test / 38 file), `npm run lint`, `npm run build` (frontend) — hijau di `development`.
+Test saat ini: `go test ./...` (backend), `npm test` (320 test / 40 file), `npm run lint`, `npm run build`, `npm run e2e` (frontend) — hijau di `development`.
 
 ---
 
@@ -100,8 +100,8 @@ Fitur yang sengaja tidak masuk MVP dan akan dipertimbangkan berdasarkan kebutuha
 | Static assets | Deploy bersama frontend (tanpa object storage) |
 | Auth | Tidak ada (identitas like = `X-Visitor-Id` anonim) |
 | Tema | CSS custom properties, terang/gelap, tersimpan per perangkat |
-| Hosting FE | Cloudflare (rencana; konfigurasi belum dibuat) |
-| Hosting BE | Vercel (rencana; jalur VPS + Nginx + Docker tersedia untuk migrasi) |
+| Hosting FE | Vercel (dua project terpisah dari backend; konfigurasi ada, deployment menunggu kredensial) |
+| Hosting BE | Vercel (konfigurasi ada; jalur VPS + Nginx + Docker tersedia untuk migrasi) |
 
 ---
 

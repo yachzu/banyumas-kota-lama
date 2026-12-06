@@ -30,7 +30,7 @@
 | K-STACK-004 | Database | PostgreSQL (managed atau self-hosted, provider fleksibel) |
 | K-STACK-005 | Reverse Proxy | Nginx — hanya untuk jalur VPS (opsi migrasi) |
 | K-STACK-006 | Static Assets | Dideploy bersama frontend — BUKAN object storage terpisah |
-| K-STACK-007 | Hosting Frontend | Cloudflare (wrangler/static assets), free tier |
+| K-STACK-007 | Hosting Frontend | Vercel (build statis + SPA fallback), free tier — dua project Vercel terpisah dari backend |
 | K-STACK-008 | Hosting Backend | Vercel (fungsi Go serverless) — **hybrid**: jalur VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
 | K-STACK-009 | Autentikasi | Tidak ada di MVP |
 | K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, cn, jp |
@@ -157,5 +157,6 @@ Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui` dan
 situs/kategori, skeleton + kartu error, panel state dev, lightbox galeri dengan swipe,
 zoom, dan animasi). `main` = baseline rilis `v1.0.0`, belum di-merge.
 Test: `go test ./...` dari `app/backend`; `npm test` (40 file / 320 test), `npm run lint`,
-`npm run build` dari `app/frontend` — hijau di `development`. Tidak ada `deploy/`, `e2e/`,
-`vercel.json`, atau `wrangler.*` di repo saat ini — jangan diklaim sudah ada.
+`npm run build`, dan `npm run e2e` (Playwright, 1 smoke test) dari `app/frontend` — hijau.
+Konfigurasi deploy ada di `app/backend/vercel.json`, `app/frontend/vercel.json`, dan
+`.github/workflows/deploy.yml`; folder `deploy/` dan `wrangler.*` tetap tidak ada.
