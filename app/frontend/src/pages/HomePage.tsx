@@ -21,6 +21,7 @@ import { siteName } from '../utils/siteName'
 import { progressPhases, recommendedFromOrdered, routeEstimate, topPopular } from '../utils/home'
 import { itineraryFromMatrix } from '../utils/routeMatrix'
 import { PoiOverlay } from '../components/PoiOverlay'
+import { useImageDevState } from '../dev/imageState'
 
 type WalkMetric = { distanceM?: number; durationS?: number; estimate?: boolean }
 
@@ -299,6 +300,7 @@ export function HomePage() {
   const phaseIcons = [Footprints, SportShoeIcon, Trophy]
 
   const popularBase = topPopular(pois, 5)
+  const forcedImage = useImageDevState()
   // ponytail: dev-only preview for checking 2-line truncation on the popular card.
   const popular = import.meta.env.DEV &&
     new URLSearchParams(window.location.search).get('preview') === 'truncate' &&
@@ -602,28 +604,39 @@ export function HomePage() {
                 }`}
               >
                 <div className="relative h-[248px]">
-                  <PoiImage
-                    identifier={poi.identifier}
-                    basename={poi.galeri_urls[0]}
-                    variant="hero"
-                    className="absolute inset-0"
-                    fill="bg-[#121816]" iconTone="text-white/70"
-                    iconSize={28}
-                  />
-                  <PoiOverlay className="flex flex-col gap-[5px]">
-                    <div className="flex items-center justify-between gap-[10px]">
-                      <span className="font-heading text-sm font-medium">{kategoriName(poi.kategori.nama, t)}</span>
-                      <Meta
-                        poi={poi}
-                        metric={metricFor(poi)}
-                        showDistance={false}
-                        tone="text-white"
-                      />
-                    </div>
-                    <h3 className="line-clamp-2 font-heading text-[20px] font-medium leading-[27px]">
-                      {siteName(poi, t)}
-                    </h3>
-                  </PoiOverlay>
+                  {(() => {
+                    const tone = forcedImage || !poi.galeri_urls[0] ? 'placeholder' : 'photo'
+                    return (
+                      <>
+                        <PoiImage
+                          identifier={poi.identifier}
+                          basename={poi.galeri_urls[0]}
+                          variant="hero"
+                          className="absolute inset-0"
+                          fill={tone === 'photo' ? 'bg-[#121816]' : 'bg-surface'}
+                          iconTone={tone === 'photo' ? 'text-white/70' : 'text-muted'}
+                          iconSize={28}
+                        />
+                        <PoiOverlay
+                          tone={tone}
+                          className="flex flex-col gap-[5px]"
+                        >
+                          <div className="flex items-center justify-between gap-[10px]">
+                            <span className="font-heading text-sm font-medium">{kategoriName(poi.kategori.nama, t)}</span>
+                            <Meta
+                              poi={poi}
+                              metric={metricFor(poi)}
+                              showDistance={false}
+                              tone={tone === 'photo' ? 'text-white' : undefined}
+                            />
+                          </div>
+                          <h3 className="line-clamp-2 font-heading text-[20px] font-medium leading-[27px]">
+                            {siteName(poi, t)}
+                          </h3>
+                        </PoiOverlay>
+                      </>
+                    )
+                  })()}
                 </div>
               </Link>
             ))}

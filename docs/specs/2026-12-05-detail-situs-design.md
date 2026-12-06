@@ -74,12 +74,13 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
     "Buka di Google Maps" yang hanya tampil saat rute dibuka di peta aplikasi.
 11. **Nama situs** — clamp 2 baris, line-height 24px agar descender tidak terpotong; narasi
     `text-justify`, line-height 20px. `html`/`body` memakai `overflow-x: hidden` supaya swipe
-    carousel tidak menggeser halaman. Overlay teks memakai scrim gelap
-    (`rgba(0,0,0,.75)` → `.45` 45% → 0) dengan teks putih, dari
-    `components/PoiOverlay.tsx`, dipakai bersama kartu populer Home: foto tetap terlihat
-    dan teks terbaca di semua foto — gradien terang tidak bisa menjamin itu. Gambar hero
-    memakai fill gelap `#121816` + ikon terang supaya state loading/error menyatu dengan
-    scrim. Frame hero hanya berborder bawah (`line`) karena full-bleed ke tepi layar.
+    carousel tidak menggeser halaman. Overlay teks punya dua kondisi di
+    `components/PoiOverlay.tsx`, dipakai bersama kartu populer Home: saat ada foto memakai
+    scrim gelap (`rgba(0,0,0,.75)` → `.45` 45% → 0) + teks putih; saat foto gagal/kosong
+    memakai panel terang (`bg-surface`, teks `ink`) karena blok gelap tanpa foto terlihat
+    seperti bug. Gambar hero mengikuti kondisi yang sama: fill gelap `#121816` + ikon
+    terang saat ada foto, `bg-surface` + ikon muted saat placeholder. Frame hero hanya
+    berborder bawah (`line`) karena full-bleed ke tepi layar.
 12. **Loop carousel** — lompatan dari clone ke slide asli baru dilakukan 120 ms setelah
     scroll berhenti; `scroll-snap-type` dilepas sesaat (50 ms) agar snap tidak menarik balik
     posisi. Gestur tetap mulus, dot tidak berubah saat teleport.

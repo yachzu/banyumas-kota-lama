@@ -132,6 +132,16 @@ describe('PoiDetailPage kunjungan', () => {
 })
 
 describe('PoiDetailPage carousel', () => {
+  it('memakai panel terang saat gambar gagal dipaksa dev state', () => {
+    renderPage(['/poi/sumur-mas?state=image-error'])
+    expect(screen.getByTestId('poi-overlay')).toHaveAttribute('data-tone', 'placeholder')
+  })
+
+  it('memakai scrim saat ada foto', () => {
+    renderPage()
+    expect(screen.getByTestId('poi-overlay')).toHaveAttribute('data-tone', 'photo')
+  })
+
   it('menampilkan satu dot per gambar galeri', () => {
     renderPage()
     expect(screen.getAllByTestId('carousel-dot')).toHaveLength(2)

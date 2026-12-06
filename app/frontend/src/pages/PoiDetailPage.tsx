@@ -24,6 +24,7 @@ import { ErrorCard } from '../components/ErrorCard'
 import { DetailSkeleton } from '../components/RouteSkeleton'
 import { PoiImage } from '../components/PoiImage'
 import { PoiOverlay } from '../components/PoiOverlay'
+import { useImageDevState } from '../dev/imageState'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import {
   distanceMeters,
@@ -238,9 +239,13 @@ export function PoiDetailPage() {
   const walkQuery = useWalkMatrix(origin)
 
   const poi = poiRequest.data?.data
+  const forcedImage = useImageDevState()
   const gallery = poi?.galeri_urls ?? []
   const slides = gallery.slice(0, 5).filter((name) => !failedUrls.includes(name))
   const count = slides.length
+  // A dark scrim only makes sense over a photo; with no photo the hero becomes
+  // a light card so the text and the top controls stay readable.
+  const overlayTone = forcedImage || count === 0 ? 'placeholder' : 'photo'
   const looping = count > 1
   // Clones keep the swipe continuous: [last, ...slides, first].
   const items = looping ? [slides[count - 1], ...slides, slides[0]] : slides
@@ -400,7 +405,8 @@ export function PoiDetailPage() {
                     identifier={poi.identifier}
                     variant="hero"
                     className="h-full w-full"
-                    fill="bg-[#121816]" iconTone="text-white/70"
+                    fill={overlayTone === 'photo' ? 'bg-[#121816]' : 'bg-surface'}
+                    iconTone={overlayTone === 'photo' ? 'text-white/70' : 'text-muted'}
                     iconSize={32}
                   />
                 ) : (
@@ -418,7 +424,8 @@ export function PoiDetailPage() {
                         ariaHidden={clone}
                         loading={index <= 1 ? 'eager' : 'lazy'}
                         fetchPriority={index === 1 || !looping ? 'high' : undefined}
-                        fill="bg-[#121816]" iconTone="text-white/70"
+                        fill={overlayTone === 'photo' ? 'bg-[#121816]' : 'bg-surface'}
+                        iconTone={overlayTone === 'photo' ? 'text-white/70' : 'text-muted'}
                         onError={() => setFailedUrls((current) => [...current, name])}
                         className="h-full w-full shrink-0 snap-center"
                       />
@@ -471,7 +478,7 @@ export function PoiDetailPage() {
                 </button>
               </div>
 
-              <PoiOverlay>
+              <PoiOverlay tone={overlayTone}>
                 <p className="text-sm font-medium">{kategoriName(poi.kategori.nama, t)}</p>
                 <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6">{siteName(poi, t)}</h1>
                 <div className="mt-1 flex items-center gap-[5px] text-xs font-medium">
