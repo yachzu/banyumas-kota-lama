@@ -23,6 +23,7 @@ import { BottomNav } from '../components/BottomNav'
 import { ErrorCard } from '../components/ErrorCard'
 import { DetailSkeleton } from '../components/RouteSkeleton'
 import { PoiImage } from '../components/PoiImage'
+import { ImageLightbox } from '../components/ImageLightbox'
 import { PoiOverlay } from '../components/PoiOverlay'
 import { useImageDevState } from '../dev/imageState'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
@@ -218,6 +219,7 @@ export function PoiDetailPage() {
   const navigate = useNavigate()
   const { lang, setLang, t } = useI18n()
   const [tab, setTab] = useState<Tab>('narration')
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [failedUrls, setFailedUrls] = useState<string[]>([])
   const [slide, setSlide] = useState(1)
   const track = useRef<HTMLDivElement>(null)
@@ -525,14 +527,22 @@ export function PoiDetailPage() {
                 <div data-testid="gallery-grid" className="grid grid-cols-3 gap-[10px] px-5 py-5">
                   {poi.galeri_urls.length ? (
                     poi.galeri_urls.map((name, index) => (
-                      <PoiImage
+                      <button
                         key={`${name}-${index}`}
-                        identifier={poi.identifier}
-                        basename={name}
-                        variant="thumb"
-                        alt={`${siteName(poi, t)} ${index + 1}`}
-                        className="aspect-square w-full rounded-[14px]"
-                      />
+                        type="button"
+                        data-testid="gallery-thumb"
+                        onClick={() => setLightboxIndex(index)}
+                        aria-label={`${siteName(poi, t)} ${index + 1}`}
+                        className="block aspect-square w-full overflow-hidden rounded-[14px]"
+                      >
+                        <PoiImage
+                          identifier={poi.identifier}
+                          basename={name}
+                          variant="thumb"
+                          alt={`${siteName(poi, t)} ${index + 1}`}
+                          className="h-full w-full"
+                        />
+                      </button>
                     ))
                   ) : (
                     <PoiImage
@@ -612,6 +622,16 @@ export function PoiDetailPage() {
         </div>
       </div>
       <BottomNav />
+      {lightboxIndex !== null && (
+        <ImageLightbox
+          key={lightboxIndex}
+          names={poi.galeri_urls}
+          identifier={poi.identifier}
+          initialIndex={lightboxIndex}
+          title={siteName(poi, t)}
+          onClose={() => setLightboxIndex(null)}
+        />
+      )}
     </div>
   )
 }

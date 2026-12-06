@@ -122,6 +122,28 @@ describe('PoiDetailPage galeri', () => {
     expect(within(grid).getByRole('img', { name: 'Gambar tidak tersedia' })).toBeInTheDocument()
     expect(screen.queryAllByRole('img', { name: /Sumur Mas \d/ })).toHaveLength(0)
   })
+
+  it('membuka lightbox saat thumbnail diketuk', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
+    fireEvent.click(screen.getAllByTestId('gallery-thumb')[1])
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('2 / 2')).toBeInTheDocument()
+    expect(screen.getByTestId('lightbox-image').querySelector('img')).toHaveAttribute(
+      'src',
+      '/assets/poi/sumur-mas/2-sumur-mas.webp',
+    )
+  })
+
+  it('lightbox menampilkan placeholder saat dev state image-error', () => {
+    renderPage(['/poi/sumur-mas?state=image-error'])
+    fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
+    fireEvent.click(screen.getAllByTestId('gallery-thumb')[0])
+    expect(within(screen.getByTestId('lightbox-image')).getByTestId('poi-image')).toHaveAttribute(
+      'data-state',
+      'error',
+    )
+  })
 })
 
 describe('PoiDetailPage kunjungan', () => {
