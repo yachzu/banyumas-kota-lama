@@ -22,11 +22,21 @@ function Panel() {
   }
 
   const active = (state: DevState) => params.get(state.param) === state.value
+  const activeState = params.get('state') ?? params.get('preview')
 
   return (
     <details className="group fixed bottom-[80px] left-[15px] z-50 font-heading">
-      <summary className="flex h-[30px] w-[44px] cursor-pointer list-none items-center justify-center rounded-pill border border-line bg-surface text-xs font-medium text-muted shadow-sm [&::-webkit-details-marker]:hidden">
+      <summary
+        data-active={activeState ? 'true' : undefined}
+        title={activeState ?? 'Dev states'}
+        className={`relative flex h-[30px] w-[44px] cursor-pointer list-none items-center justify-center rounded-pill border text-xs font-medium shadow-sm [&::-webkit-details-marker]:hidden ${
+          activeState ? 'border-accent bg-accent-soft text-ink' : 'border-line bg-surface text-muted'
+        }`}
+      >
         DEV
+        {activeState && (
+          <span className="absolute right-[6px] top-[5px] h-[6px] w-[6px] rounded-full bg-accent" aria-hidden="true" />
+        )}
       </summary>
       <div className="absolute bottom-[36px] left-0 flex w-[220px] flex-col gap-[10px] rounded-card border border-line bg-surface p-[10px] shadow-lg">
         {pageOptions.length > 0 && (

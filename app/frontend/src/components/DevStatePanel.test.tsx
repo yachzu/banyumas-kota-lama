@@ -40,6 +40,11 @@ describe('DevStatePanel', () => {
     expect(screen.getByTestId('search').textContent).not.toContain('preview')
   })
 
+  it('menandai chip DEV saat ada state aktif', () => {
+    renderPanel('/home?state=image-error')
+    expect(screen.getByText('DEV').closest('summary')).toHaveAttribute('data-active', 'true')
+  })
+
   it('tidak menampilkan state halaman pada rute tanpa pratinjau', () => {
     renderPanel('/poi/sumur-mas?state=network')
     expect(screen.queryByText('Page')).not.toBeInTheDocument()

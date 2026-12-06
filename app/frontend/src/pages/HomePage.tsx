@@ -592,7 +592,7 @@ export function HomePage() {
                 key={poi.identifier}
                 to={`/poi/${poi.identifier}`}
                 style={{ animationDelay: `${Math.min(index, 2) * 40}ms` }}
-                className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 animate-hero-fade-up overflow-hidden rounded-card ${
+                className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 animate-hero-fade-up overflow-hidden rounded-card border border-line ${
                   index === 0
                     ? 'snap-start'
                     : index === popular.length - 1
@@ -612,7 +612,7 @@ export function HomePage() {
                     className="absolute inset-x-0 bottom-0 flex flex-col gap-[5px] px-5 pb-5 pt-[40px]"
                     style={{
                       background:
-                        'linear-gradient(to top, rgba(245,247,246,0.97) 0%, rgba(245,247,246,0.92) 60%, rgba(245,247,246,0) 100%)',
+                        'linear-gradient(to top, rgba(245,247,246,0.88) 0%, rgba(245,247,246,0.62) 35%, rgba(245,247,246,0.25) 65%, rgba(245,247,246,0) 100%)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-[10px]">

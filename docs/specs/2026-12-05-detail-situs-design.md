@@ -74,10 +74,10 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
     "Buka di Google Maps" yang hanya tampil saat rute dibuka di peta aplikasi.
 11. **Nama situs** — clamp 2 baris, line-height 24px agar descender tidak terpotong; narasi
     `text-justify`, line-height 20px. `html`/`body` memakai `overflow-x: hidden` supaya swipe
-    carousel tidak menggeser halaman. Overlay teks memakai gradien putih 94% → 0% ke atas
-    dengan `pt-14`, karena gradien 25% sebelumnya tidak terbaca di atas foto terang.
-    Frame hero memakai fill putih + border `line` (kiri, kanan, bawah) supaya state
-    loading/error tetap terlihat sebagai kartu.
+    carousel tidak menggeser halaman. Overlay teks memakai gradien putih 4 stop
+    (`0.85` → `0.62` 35% → `0.25` 65% → 0) dengan `pt-14`, tanpa plateau, supaya foto
+    tetap terlihat sementara teks di dasar tetap terbaca. Frame hero memakai fill putih +
+    border `line` (kiri, kanan, bawah) supaya state loading/error tetap terlihat sebagai kartu.
 12. **Loop carousel** — lompatan dari clone ke slide asli baru dilakukan 120 ms setelah
     scroll berhenti; `scroll-snap-type` dilepas sesaat (50 ms) agar snap tidak menarik balik
     posisi. Gestur tetap mulus, dot tidak berubah saat teleport.

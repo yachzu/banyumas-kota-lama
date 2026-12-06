@@ -6,7 +6,9 @@ Di produksi parameter diabaikan.
 ## Cara pakai
 
 1. Buka halaman, klik chip **DEV** di kiri bawah (di atas navigasi).
-2. Pilih state. URL ikut berubah, jadi state bisa di-bookmark/dibagikan.
+2. Pilih state. URL ikut berubah, jadi state bisa di-bookmark/dibagikan. Chip DEV
+   berubah warna dan menampilkan titik saat ada state aktif — kalau gambar/UI terlihat
+   aneh, cek dulu chip ini sebelum menganggapnya bug.
 3. **Normal** menghapus `state` dan `preview` dari URL.
 
 ## State data (semua halaman yang mengambil data)

@@ -468,7 +468,7 @@ export function PoiDetailPage() {
                 </button>
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(255,255,255,0.98),rgba(255,255,255,0.94)_45%,rgba(255,255,255,0))]">
+              <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(255,255,255,0.85),rgba(255,255,255,0.62)_35%,rgba(255,255,255,0.25)_65%,rgba(255,255,255,0))]">
                 <div className="px-5 pb-5 pt-14">
                   <p className="text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</p>
                   <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6 text-ink">{siteName(poi, t)}</h1>
