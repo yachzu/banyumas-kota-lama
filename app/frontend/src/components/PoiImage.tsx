@@ -48,40 +48,44 @@ export function PoiImage({
       aria-hidden={ariaHidden || undefined}
       data-testid="poi-image"
       data-state={state}
-      className={`relative overflow-hidden bg-surface-raised ${className}`}
+      className={`overflow-hidden bg-surface-raised ${className}`}
     >
-      {src && (
-        <img
-          src={src}
-          alt={alt}
-          loading={loading}
-          fetchPriority={fetchPriority}
-          decoding="async"
-          ref={(element) => {
-            // Cached images can finish before React attaches onLoad.
-            if (element?.complete && element.naturalWidth > 0) setStatus('loaded')
-          }}
-          onLoad={() => setStatus('loaded')}
-          onError={() => {
-            setStatus('error')
-            onError?.()
-          }}
-          aria-hidden={state === 'error' || undefined}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
-            state === 'loaded' ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-      )}
-      {state === 'loading' && <Sk className="absolute inset-0 h-full w-full" />}
-      {state === 'error' && (
-        <div
-          role="img"
-          aria-label={t('common.imageUnavailable')}
-          className="absolute inset-0 flex items-center justify-center text-muted"
-        >
-          <ImageOff size={iconSize} aria-hidden="true" />
-        </div>
-      )}
+      {/* The caller owns the outer positioning/sizing; this inner box is the
+          containing block for the image and its placeholders. */}
+      <div className="relative h-full w-full">
+        {src && (
+          <img
+            src={src}
+            alt={alt}
+            loading={loading}
+            fetchPriority={fetchPriority}
+            decoding="async"
+            ref={(element) => {
+              // Cached images can finish before React attaches onLoad.
+              if (element?.complete && element.naturalWidth > 0) setStatus('loaded')
+            }}
+            onLoad={() => setStatus('loaded')}
+            onError={() => {
+              setStatus('error')
+              onError?.()
+            }}
+            aria-hidden={state === 'error' || undefined}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
+              state === 'loaded' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        )}
+        {state === 'loading' && <Sk className="absolute inset-0 h-full w-full" />}
+        {state === 'error' && (
+          <div
+            role="img"
+            aria-label={t('common.imageUnavailable')}
+            className="absolute inset-0 flex items-center justify-center text-muted"
+          >
+            <ImageOff size={iconSize} aria-hidden="true" />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

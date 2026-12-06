@@ -374,13 +374,13 @@ export function PoiDetailPage() {
           <div className="flex min-h-full flex-col gap-5">
             {/* Carousel 402x300 */}
             <div
-              className="relative shrink-0 overflow-hidden bg-surface-raised"
+              className="relative shrink-0 overflow-hidden border-x border-b border-line bg-white"
               style={{ height: 300, borderRadius: '0 0 32px 32px' }}
             >
               <div
                 ref={track}
                 data-testid="carousel-track"
-                className="scrollbar-none flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-surface-raised"
+                className="scrollbar-none flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
                 onScroll={(event) => {
                   const element = event.currentTarget
                   const width = element.clientWidth || 1
@@ -468,8 +468,8 @@ export function PoiDetailPage() {
                 </button>
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(239,237,233,0.25),rgba(239,237,233,0.25)_45%,rgba(239,237,233,0))]">
-                <div className="px-5 pb-5 pt-10">
+              <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(255,255,255,0.98),rgba(255,255,255,0.94)_45%,rgba(255,255,255,0))]">
+                <div className="px-5 pb-5 pt-14">
                   <p className="text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</p>
                   <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6 text-ink">{siteName(poi, t)}</h1>
                   <div className="mt-1 flex items-center gap-[5px] text-xs font-medium text-ink">
@@ -574,29 +574,31 @@ export function PoiDetailPage() {
                 )
               )}
 
-              {/* CTA, inside the tab card under the content */}
-              <div className="flex flex-col items-center gap-[10px] px-[10px] pb-5 pt-[10px]">
-                <button
-                  type="button"
-                  onClick={openRoute}
-                  className="flex items-center justify-center gap-[7.5px] rounded-xl bg-accent text-base font-medium text-ink"
-                  style={{ width: 230, height: 42 }}
-                >
-                  <Navigation size={20} aria-hidden="true" />
-                  {t('map.startJourney')}
-                </button>
-                {!externalRoute && (
-                  <a
-                    href={mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-[5px] px-[10px] text-xs font-medium text-muted"
+              {/* CTA: only the narration tab opens the walking route */}
+              {tab === 'narration' && (
+                <div className="flex flex-col items-center gap-[10px] px-[10px] pb-5 pt-[10px]">
+                  <button
+                    type="button"
+                    onClick={openRoute}
+                    className="flex items-center justify-center gap-[7.5px] rounded-xl bg-accent text-base font-medium text-ink"
+                    style={{ width: 230, height: 42 }}
                   >
-                    {t('detail.openMaps')}
-                    <ExternalLink size={16} aria-hidden="true" />
-                  </a>
-                )}
-              </div>
+                    <Navigation size={20} aria-hidden="true" />
+                    {t('map.startJourney')}
+                  </button>
+                  {!externalRoute && (
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-[5px] px-[10px] text-xs font-medium text-muted"
+                    >
+                      {t('detail.openMaps')}
+                      <ExternalLink size={16} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

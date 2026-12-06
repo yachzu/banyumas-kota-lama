@@ -204,7 +204,7 @@ export function MapDrawer({
           <div className="h-[3px] w-[50px] rounded-pill bg-muted/50" aria-hidden="true" />
         </div>
 
-        <div className="relative h-[250px] w-full shrink-0 overflow-hidden rounded-[14px]">
+        <div className="relative h-[250px] w-full shrink-0 overflow-hidden rounded-[14px] border border-line">
           <PoiImage
             identifier={poi.identifier}
             basename={poi.galeri_urls[0]}

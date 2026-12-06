@@ -368,4 +368,14 @@ describe('PoiDetailPage CTA', () => {
     renderPage()
     expect(screen.queryByRole('link', { name: /Buka di Google Maps/ })).not.toBeInTheDocument()
   })
+
+  it('hanya menampilkan CTA di tab Narasi', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Galeri' }))
+    expect(screen.queryByRole('button', { name: 'Mulai perjalanan' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Lainnya' }))
+    expect(screen.queryByRole('button', { name: 'Mulai perjalanan' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Narasi' }))
+    expect(screen.getByRole('button', { name: 'Mulai perjalanan' })).toBeInTheDocument()
+  })
 })

@@ -69,13 +69,15 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
 9. **Tab bar** — aktif `text-ink` + `#E8DCB0`, nonaktif `text-muted`; 2 separator 1×30px
    `#D8DFDC` di antara item + border bawah; kartu `overflow-hidden` agar sudut aktif
    mengikuti radius atas kartu.
-10. **CTA** — di dalam kartu, setelah isi tab (bukan section terpisah): tombol 230×42
-    `bg-accent text-ink` berlabel `map.startJourney` + link "Buka di Google Maps" yang
-    hanya tampil saat rute dibuka di peta aplikasi.
+10. **CTA** — di dalam kartu, **hanya di tab Narasi** (bukan section terpisah dan bukan di
+    tab Galeri/Lainnya): tombol 230×42 `bg-accent text-ink` berlabel `map.startJourney` + link
+    "Buka di Google Maps" yang hanya tampil saat rute dibuka di peta aplikasi.
 11. **Nama situs** — clamp 2 baris, line-height 24px agar descender tidak terpotong; narasi
     `text-justify`, line-height 20px. `html`/`body` memakai `overflow-x: hidden` supaya swipe
-    carousel tidak menggeser halaman. Overlay teks memakai gradien 25% → 0% ke atas dan
-    tingginya mengikuti isi + `pt-10`, jadi tidak ada batas keras di atas teks.
+    carousel tidak menggeser halaman. Overlay teks memakai gradien putih 94% → 0% ke atas
+    dengan `pt-14`, karena gradien 25% sebelumnya tidak terbaca di atas foto terang.
+    Frame hero memakai fill putih + border `line` (kiri, kanan, bawah) supaya state
+    loading/error tetap terlihat sebagai kartu.
 12. **Loop carousel** — lompatan dari clone ke slide asli baru dilakukan 120 ms setelah
     scroll berhenti; `scroll-snap-type` dilepas sesaat (50 ms) agar snap tidak menarik balik
     posisi. Gestur tetap mulus, dot tidak berubah saat teleport.

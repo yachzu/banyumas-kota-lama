@@ -32,6 +32,14 @@ describe('PoiImage', () => {
     expect(wrapper(container)).toHaveAttribute('data-state', 'loaded')
   })
 
+  it('tidak menimpa posisi dari pemanggil', () => {
+    const { container } = renderImage({ className: 'absolute inset-0' })
+    const outer = wrapper(container)!
+    expect(outer.className).toContain('absolute')
+    expect(outer.className).not.toContain('relative')
+    expect(outer.firstElementChild!.className).toContain('relative')
+  })
+
   it('menampilkan placeholder rusak saat gambar gagal', () => {
     const onError = vi.fn()
     const { container } = renderImage({ onError })
