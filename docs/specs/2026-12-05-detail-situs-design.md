@@ -78,8 +78,8 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
     (`0.88` → `0.62` 35% → `0.25` 65% → 0) dari `utils/overlayFade.ts`, dipakai bersama
     kartu populer Home, tanpa plateau, supaya foto tetap terlihat sementara teks di dasar
     tetap terbaca. Gambar hero memakai `fill="bg-surface"` (putih) — sama dengan warna
-    gradien — sehingga saat loading/error tidak muncul pita abu; frame hero tetap
-    berborder `line` (kiri, kanan, bawah).
+    gradien — sehingga saat loading/error tidak muncul pita abu; frame hero hanya
+    berborder bawah (`line`) karena hero full-bleed ke tepi layar.
 12. **Loop carousel** — lompatan dari clone ke slide asli baru dilakukan 120 ms setelah
     scroll berhenti; `scroll-snap-type` dilepas sesaat (50 ms) agar snap tidak menarik balik
     posisi. Gestur tetap mulus, dot tidak berubah saat teleport.

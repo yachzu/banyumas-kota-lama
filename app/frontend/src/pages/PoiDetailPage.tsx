@@ -375,7 +375,7 @@ export function PoiDetailPage() {
           <div className="flex min-h-full flex-col gap-5">
             {/* Carousel 402x300 */}
             <div
-              className="relative shrink-0 overflow-hidden border-x border-b border-line bg-white"
+              className="relative shrink-0 overflow-hidden border-b border-line bg-white"
               style={{ height: 300, borderRadius: '0 0 32px 32px' }}
             >
               <div
