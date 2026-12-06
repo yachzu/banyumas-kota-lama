@@ -30,11 +30,11 @@ header dan `BottomNav` (nav tetap di bawah). Tidak ada scroll bersarang.
 |---|---|---|
 | Carousel | 402×300, radius bawah 32 | maks 5 gambar, autoplay 5 detik, swipe manual |
 | Baris tombol | 68, padding 15 | back 38 · dots · love 38 |
-| Overlay teks | 137, `#EFEDE9` 25% | padding 20, gap 10 |
+| Overlay teks | 137, putih 88% → 0 | padding 20, gap 10 |
 | Audio card | tinggi 100, radius 32 | `w-full` di wrapper `px-15` (372 di mobile, mengikuti parent) |
 | Tab group | 45 | 3 item, aktif `#E8DCB0`, nonaktif `text-muted` |
 | Panel isi | otomatis | narasi mengalir penuh, justify |
-| CTA | di dalam kartu | setelah isi tab |
+| CTA | di dalam kartu | hanya tab Narasi |
 
 Kartu data memakai `flex-1` + pembungkus `min-h-full`, jadi tingginya mengisi sisa ruang
 sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di bawah kartu.
@@ -75,9 +75,11 @@ sampai `BottomNav` walau isi tab pendek — tidak ada pita `surface-raised` di b
 11. **Nama situs** — clamp 2 baris, line-height 24px agar descender tidak terpotong; narasi
     `text-justify`, line-height 20px. `html`/`body` memakai `overflow-x: hidden` supaya swipe
     carousel tidak menggeser halaman. Overlay teks memakai gradien putih 4 stop
-    (`0.85` → `0.62` 35% → `0.25` 65% → 0) dengan `pt-14`, tanpa plateau, supaya foto
-    tetap terlihat sementara teks di dasar tetap terbaca. Frame hero memakai fill putih +
-    border `line` (kiri, kanan, bawah) supaya state loading/error tetap terlihat sebagai kartu.
+    (`0.88` → `0.62` 35% → `0.25` 65% → 0) dari `utils/overlayFade.ts`, dipakai bersama
+    kartu populer Home, tanpa plateau, supaya foto tetap terlihat sementara teks di dasar
+    tetap terbaca. Gambar hero memakai `fill="bg-surface"` (putih) — sama dengan warna
+    gradien — sehingga saat loading/error tidak muncul pita abu; frame hero tetap
+    berborder `line` (kiri, kanan, bawah).
 12. **Loop carousel** — lompatan dari clone ke slide asli baru dilakukan 120 ms setelah
     scroll berhenti; `scroll-snap-type` dilepas sesaat (50 ms) agar snap tidak menarik balik
     posisi. Gestur tetap mulus, dot tidak berubah saat teleport.

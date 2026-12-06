@@ -20,6 +20,7 @@ import { kategoriName } from '../utils/kategori'
 import { siteName } from '../utils/siteName'
 import { progressPhases, recommendedFromOrdered, routeEstimate, topPopular } from '../utils/home'
 import { itineraryFromMatrix } from '../utils/routeMatrix'
+import { OVERLAY_FADE } from '../utils/overlayFade'
 
 type WalkMetric = { distanceM?: number; durationS?: number; estimate?: boolean }
 
@@ -606,14 +607,12 @@ export function HomePage() {
                     basename={poi.galeri_urls[0]}
                     variant="hero"
                     className="absolute inset-0"
+                    fill="bg-surface"
                     iconSize={28}
                   />
                   <div
                     className="absolute inset-x-0 bottom-0 flex flex-col gap-[5px] px-5 pb-5 pt-[40px]"
-                    style={{
-                      background:
-                        'linear-gradient(to top, rgba(245,247,246,0.88) 0%, rgba(245,247,246,0.62) 35%, rgba(245,247,246,0.25) 65%, rgba(245,247,246,0) 100%)',
-                    }}
+                    style={{ background: OVERLAY_FADE }}
                   >
                     <div className="flex items-center justify-between gap-[10px]">
                       <span className="font-heading text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</span>

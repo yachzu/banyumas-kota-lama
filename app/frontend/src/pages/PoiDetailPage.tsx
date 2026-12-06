@@ -34,6 +34,7 @@ import {
 import { kategoriName } from '../utils/kategori'
 import { siteName } from '../utils/siteName'
 import { recommendedFromOrdered } from '../utils/home'
+import { OVERLAY_FADE } from '../utils/overlayFade'
 import { getVisited } from '../utils/visits'
 
 type Tab = 'narration' | 'gallery' | 'other'
@@ -399,6 +400,7 @@ export function PoiDetailPage() {
                     identifier={poi.identifier}
                     variant="hero"
                     className="h-full w-full"
+                    fill="bg-surface"
                     iconSize={32}
                   />
                 ) : (
@@ -416,6 +418,7 @@ export function PoiDetailPage() {
                         ariaHidden={clone}
                         loading={index <= 1 ? 'eager' : 'lazy'}
                         fetchPriority={index === 1 || !looping ? 'high' : undefined}
+                        fill="bg-surface"
                         onError={() => setFailedUrls((current) => [...current, name])}
                         className="h-full w-full shrink-0 snap-center"
                       />
@@ -468,7 +471,7 @@ export function PoiDetailPage() {
                 </button>
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(255,255,255,0.85),rgba(255,255,255,0.62)_35%,rgba(255,255,255,0.25)_65%,rgba(255,255,255,0))]">
+              <div className="absolute inset-x-0 bottom-0" style={{ background: OVERLAY_FADE }}>
                 <div className="px-5 pb-5 pt-14">
                   <p className="text-sm font-medium text-ink">{kategoriName(poi.kategori.nama, t)}</p>
                   <h1 className="mt-[3px] line-clamp-2 font-heading text-lg font-medium leading-6 text-ink">{siteName(poi, t)}</h1>

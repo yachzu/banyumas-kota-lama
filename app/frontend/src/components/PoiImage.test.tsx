@@ -40,6 +40,13 @@ describe('PoiImage', () => {
     expect(outer.firstElementChild!.className).toContain('relative')
   })
 
+  it('memakai fill dari pemanggil untuk state rusak', () => {
+    const { container } = renderImage({ className: 'absolute inset-0', fill: 'bg-surface' })
+    const outer = wrapper(container)!
+    expect(outer.className).toContain('bg-surface')
+    expect(outer.className).not.toContain('bg-surface-raised')
+  })
+
   it('menampilkan placeholder rusak saat gambar gagal', () => {
     const onError = vi.fn()
     const { container } = renderImage({ onError })

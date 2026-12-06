@@ -16,6 +16,9 @@ type Props = {
   loading?: 'eager' | 'lazy'
   fetchPriority?: 'high' | 'auto' | 'low'
   iconSize?: number
+  /** Background under the image; white call sites pass bg-surface so the
+      broken-image state does not look like a hole in the page. */
+  fill?: string
   ariaHidden?: boolean
   onError?: () => void
 }
@@ -33,6 +36,7 @@ export function PoiImage({
   loading = 'lazy',
   fetchPriority,
   iconSize = 24,
+  fill = 'bg-surface-raised',
   ariaHidden,
   onError,
 }: Props) {
@@ -48,7 +52,7 @@ export function PoiImage({
       aria-hidden={ariaHidden || undefined}
       data-testid="poi-image"
       data-state={state}
-      className={`overflow-hidden bg-surface-raised ${className}`}
+      className={`overflow-hidden ${fill} ${className}`}
     >
       {/* The caller owns the outer positioning/sizing; this inner box is the
           containing block for the image and its placeholders. */}
