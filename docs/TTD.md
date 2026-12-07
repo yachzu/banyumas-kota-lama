@@ -61,7 +61,7 @@
 | Static Assets | Gambar, galeri, audio guide — dideploy **bersama** frontend | Bukan Object Storage terpisah; lazy loading & caching agar tidak membebani initial load |
 | Content Source | `content/<identifier>/narasi/*.md` | Sumber narasi untuk seed; tidak di-serve ke publik |
 | Backend | Go **`net/http`** standar (`ServeMux`) | Langsung jadi handler Vercel tanpa adaptor; read-only + like (CR-001), tanpa dependency framework |
-| Styling | **Tailwind v4** + CSS custom properties | Token FigCraft tetap sumber kebenaran; tema light/dark lewat `data-theme` |
+| Styling | **Tailwind v4** + CSS custom properties | Light memakai token FigCraft lama; dark memakai palet colorfor.ai yang dipetakan ke peran yang sama; tema lewat `data-theme` |
 | Data fetching | **TanStack Query** | Cache per bahasa, retry, refetch saat kembali ke halaman |
 | Database | **PostgreSQL** | Managed atau self-hosted, provider fleksibel — tidak terikat provider tertentu |
 | Migration | **goose** via `go run ./cmd/migrate up\|down\|status` | Sadar-env (`ACTIVE_DB` profile lokal/Neon); dijalankan manual/deploy step — BUKAN otomatis saat startup (hindari race antar instance serverless) |
@@ -70,7 +70,7 @@
 | Hosting Frontend | Vercel (static build + SPA fallback) | Free tier selama dalam batas kuota |
 | Hosting Backend | **Vercel** (fungsi Go serverless) | Jalur alternatif VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
 | Internationalization | i18n custom ringan (JSON + helper `t()`) | Mendukung 4 bahasa: id, en, cn, jp |
-| Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang/gelap, tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
+| Tema | CSS custom properties + atribut `data-theme` di `<html>` | Terang memakai token FigCraft, gelap memakai palet colorfor.ai; tersimpan di `localStorage`; nilai awal mengikuti `prefers-color-scheme` (FR-APP-006) |
 
 > **Catatan terkait routing:** host ORS yang dipakai adalah `api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson` (host lama sudah dihapus). Cadangannya adalah OSRM public demo — hanya profil `driving`, jadi geometry-nya dipakai tetapi durasinya dihitung ulang 4,5 km/jam. Jika keduanya gagal, backend mengembalikan garis lurus. Frontend memilih label dari `data.source`. Endpoint matrix memakai host yang sama dengan path `.../v2/matrix/foot-walking`; response memuat `pois` (origin→POI) dan `matrix` (POI→POI). Hasil ORS di-cache 24 jam (rute juga) dan hanya hasil ORS yang di-cache; fallback OSRM/garis lurus pada rute serta fallback matrix tidak di-cache agar permintaan berikutnya mencoba ORS lagi. Cache per proses dibatasi 1024 entri. Kunci cache membulatkan `origin` ke 3 desimal (~100 m) dan frontend memakai pembulatan yang sama, sehingga getaran GPS tidak memicu request ORS baru.
 

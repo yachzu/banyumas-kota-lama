@@ -4,9 +4,9 @@
 | Field | Detail |
 |---|---|
 | Versi | 1.0 (MVP) |
-| Tanggal | 6 Desember 2026 (terakhir disinkronkan dengan kode) |
+| Tanggal | 7 Desember 2026 (terakhir disinkronkan dengan kode) |
 | Tujuan | Konteks wajib dibaca AI agent sebelum membantu development |
-| Status | MVP + penyempurnaan UI/i18n sudah di-merge ke `development` (6 Des 2026); menunggu deploy produksi & konten final UNSOED |
+| Status | MVP + penyempurnaan UI/i18n + dark theme sudah di-merge ke `development` (7 Des 2026); menunggu deploy produksi & konten final UNSOED |
 
 ---
 
@@ -35,7 +35,7 @@
 | K-STACK-009 | Autentikasi | Tidak ada di MVP |
 | K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, cn, jp |
 | K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Rute dimulai dari `origin` (posisi pengguna) bila dikirim, jika tidak dari POI pertama. Metadata jarak/waktu per situs dan itinerary memakai ORS Matrix: satu request mengembalikan `origin → semua POI` plus matrix POI→POI (fallback haversine). Kartu kategori dan route bar memakai matrix yang sama; Home tidak memanggil `/rute`, dan `/rute` menyediakan geometry plus fallback metrik route bar. Nearest neighbor tetap client-side |
-| K-STACK-012 | Styling | Tailwind v4 dengan CSS custom properties sebagai token desain |
+| K-STACK-012 | Styling | Tailwind v4 dengan CSS custom properties sebagai token desain. Light memakai token FigCraft lama; dark memakai palet colorfor.ai yang dipetakan ke peran yang sama lewat `data-theme` |
 | K-STACK-013 | Data fetching | TanStack Query (cache per bahasa, retry, refetch) |
 
 ## 3. Keputusan Scope MVP
@@ -156,7 +156,9 @@ Contoh identifier: `kota-lama-banyumas`. Path audio runtime:
 Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui` dan
 `feat/image-lightbox` per 6 Desember 2026: Detail Situs sesuai FigCraft, i18n nama
 situs/kategori, skeleton + kartu error, panel state dev, lightbox galeri dengan swipe,
-zoom, dan animasi). `main` = baseline rilis `v1.0.0`, belum di-merge.
+zoom, dan animasi; plus `feat/dark-theme` per 7 Desember 2026: light tetap memakai
+token FigCraft lama, dark memakai palet colorfor.ai). `main` = baseline rilis `v1.0.0`,
+belum di-merge.
 Test: `go test ./...` dari `app/backend`; `npm test` (40 file / 320 test), `npm run lint`,
 `npm run build`, dan `npm run e2e` (Playwright, 1 smoke test) dari `app/frontend` — hijau.
 Konfigurasi deploy ada di `app/backend/vercel.json`, `app/frontend/vercel.json`, dan

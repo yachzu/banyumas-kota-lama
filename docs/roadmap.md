@@ -46,6 +46,7 @@
 | Frontend: Detail Situs disamakan dengan FigCraft (carousel loop + autoplay, metadata tabel, pill bahasa, audio card, skeleton, error) | ✅ Selesai 6 Des 2026 (`feat/detail-situs-ui`) |
 | Frontend: i18n lengkap — nama situs, kategori, judul aplikasi; test paritas key/placeholder | ✅ Selesai 6 Des 2026 |
 | Frontend: skeleton Map/Scan/Detail, kartu error global, prefetch chunk peta | ✅ Selesai 6 Des 2026 |
+| Frontend: dark theme dari palet colorfor.ai (light tetap token FigCraft) | ✅ Selesai 7 Des 2026 (`feat/dark-theme`) |
 | Frontend: panel state dev (`?state=` untuk loading/slow/empty/network/server/generic) + `docs/dev-states.md` | ✅ Selesai 6 Des 2026 |
 | Perbaikan: kunjungan hanya via geofence, rail Home bisa di-drag mouse, peringatan lokasi tanpa tombol ulang | ✅ Selesai 6 Des 2026 |
 | Aset foto POI: 206 WebP 4 varian (grid/cover/carousel/zoom) dari 1,9 GB crop mentah + pipeline `npm run images` + test budget | ✅ Selesai 6 Des 2026 |
