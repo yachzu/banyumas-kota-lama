@@ -1,6 +1,6 @@
 import type { POI } from '../api/types'
 
-// ponytail: the twelve MVP site names live in i18n keyed by identifier (same
+// ponytail: the twelve site names live in i18n keyed by identifier (same
 // pattern as kategori). A POI added without an entry keeps its stored name;
 // moving names into a translation table is a schema decision.
 export function siteName(

@@ -14,7 +14,7 @@ README, AGENTS, PRD, TTD, roadmap, OpenAPI, db-schema, branching, konten-swap, s
 
 ## Goals
 
-- Status konsisten: **MVP terimplementasi di branch `development`**, menunggu deployment produksi dan data final UNSOED.
+- Status konsisten: **Rilis 0.1.0 terimplementasi di branch `development`**, menunggu deployment produksi dan data final UNSOED.
 - API konsisten: 7 path / 8 operasi (`GET /health` + 5 GET + `PUT`/`DELETE like`) dan 4 tabel (`kategori`, `poi`, `narasi`, `poi_like`).
 - Contoh konsisten memakai `kota-lama-banyumas` dan path audio nyata; `galeri_urls` kosong di seed.
 - Route konsisten: `/home`, `/map`, `/scan`, `/spot`, `/about`, `/poi/:identifier`, `/onboarding`.

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Digital Toponymy Heritage Trail API — MVP
+  title: Digital Toponymy Heritage Trail API
   description: >
     API untuk Public Web Application Digital Toponymy Heritage Trail Kota Lama
     Banyumas. Bersifat read-only KECUALI like anonim (CR-001):
@@ -20,7 +20,7 @@ info:
     proxy tepercaya. Path/metode tak dikenal mengembalikan JSON
     `{"message": "..."}`, bukan teks biasa. Menyesuaikan domain institusi jika
     tersedia (DEPLOY-005).
-  version: "1.0.0-mvp"
+  version: "0.1.0"
 
 servers:
   - url: https://api.domain.id

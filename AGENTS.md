@@ -1,12 +1,12 @@
-# AI Agent Knowledge Base — MVP
+# AI Agent Knowledge Base
 ## Digital Toponymy Heritage Trail — Kota Lama Banyumas
 
 | Field | Detail |
 |---|---|
-| Versi | 1.0 (MVP) |
+| Versi | 0.1.0 |
 | Tanggal | 7 Desember 2026 (terakhir disinkronkan dengan kode) |
 | Tujuan | Konteks wajib dibaca AI agent sebelum membantu development |
-| Status | MVP + penyempurnaan UI/i18n + dark theme sudah di-merge ke `development` (7 Des 2026); menunggu deploy produksi & konten final UNSOED |
+| Status | Versi 0.1.0 (target rilis produksi) + penyempurnaan UI/i18n + dark theme sudah di-merge ke `development` (7 Des 2026); menunggu deploy produksi & konten final UNSOED |
 
 ---
 
@@ -16,7 +16,7 @@
 |---|---|
 | K-BIZ-001 | Public Web App (PWA) menampilkan info toponimi/sejarah Kota Lama Banyumas ke wisatawan, diakses via scan QR fisik |
 | K-BIZ-002 | Klien: Tim Peneliti Hibah Riset Toponimi, Universitas Jenderal Soedirman (UNSOED) |
-| K-BIZ-003 | Tahap **MVP** — banyak fitur "ideal" sengaja tidak dikerjakan (lihat Section 3) |
+| K-BIZ-003 | Tahap **rilis 0.1.0** — banyak fitur "ideal" sengaja tidak dikerjakan (lihat Section 3) |
 | K-BIZ-004 | Seluruh kode ditulis di repo ini mengikuti keputusan stack di Section 2 |
 | K-BIZ-005 | Tidak ada admin/CMS. Konten diintegrasikan developer langsung ke database |
 
@@ -32,17 +32,17 @@
 | K-STACK-006 | Static Assets | Dideploy bersama frontend — BUKAN object storage terpisah |
 | K-STACK-007 | Hosting Frontend | Vercel (build statis + SPA fallback), free tier — dua project Vercel terpisah dari backend |
 | K-STACK-008 | Hosting Backend | Vercel (fungsi Go serverless) — **hybrid**: jalur VPS + Nginx + Docker tersedia untuk migrasi/scale-up |
-| K-STACK-009 | Autentikasi | Tidak ada di MVP |
+| K-STACK-009 | Autentikasi | Tidak ada di rilis 0.1.0 |
 | K-STACK-010 | i18n | i18n custom ringan (JSON + helper `t()`) — id, en, cn, jp |
 | K-STACK-011 | Routing | OpenRouteService (`foot-walking`) via backend; cadangan OSRM public demo (durasi dihitung ulang 4,5 km/jam), terakhir garis lurus. Rute dimulai dari `origin` (posisi pengguna) bila dikirim, jika tidak dari POI pertama. Metadata jarak/waktu per situs dan itinerary memakai ORS Matrix: satu request mengembalikan `origin → semua POI` plus matrix POI→POI (fallback haversine). Kartu kategori dan route bar memakai matrix yang sama; Home tidak memanggil `/rute`, dan `/rute` menyediakan geometry plus fallback metrik route bar. Nearest neighbor tetap client-side |
 | K-STACK-012 | Styling | Tailwind v4 dengan CSS custom properties sebagai token desain. Light memakai token FigCraft lama; dark memakai palet colorfor.ai yang dipetakan ke peran yang sama lewat `data-theme` |
 | K-STACK-013 | Data fetching | TanStack Query (cache per bahasa, retry, refetch) |
 
-## 3. Keputusan Scope MVP
+## 3. Keputusan Scope 0.1.0
 
 | ID | Keputusan |
 |---|---|
-| K-DEC-001 | TIDAK ADA CMS Admin/Dashboard di MVP |
+| K-DEC-001 | TIDAK ADA CMS Admin/Dashboard di rilis 0.1.0 |
 | K-DEC-002 | TIDAK ADA Object Storage terpisah |
 | K-DEC-003 | TIDAK ADA QR Code Generator dalam sistem |
 | K-DEC-004 | TIDAK ADA Dashboard Analytics |
@@ -50,12 +50,12 @@
 | K-DEC-006 | 4 bahasa: id, en, cn, jp (kode negara untuk China/Jepang, sesuai pill di desain) |
 | K-DEC-007 | Backend read-only — dikecualikan oleh **CR-001** (disetujui 2026-11-30): `PUT`/`DELETE /api/v1/poi/:identifier/like` + field `like_count`/`liked_by_me`. Endpoint lain tetap GET saja |
 | K-DEC-008 | Docker opsional, bukan wajib |
-| K-DEC-009 | Fitur Rute Wisata (polyline + jarak realtime) adalah bagian scope MVP — urutan POI (nearest neighbor) dihitung client-side, geometry rute walking diambil backend dari OpenRouteService |
+| K-DEC-009 | Fitur Rute Wisata (polyline + jarak realtime) adalah bagian scope 0.1.0 — urutan POI (nearest neighbor) dihitung client-side, geometry rute walking diambil backend dari OpenRouteService |
 | K-DEC-010 | **CR-002** (disetujui 2026-12-03): endpoint read-only `GET /api/v1/rute/matrix?origin=lat,lng` menambah 1 path/1 operasi (total 8 path / 9 operasi) untuk metadata jarak/waktu per situs dari ORS Matrix. Tidak menambah tabel, auth, atau dependency |
 | K-DEC-011 | **CR-003** (disetujui 2026-12-04): response API-008 diperluas dengan matrix POI→POI (N×N), TTL cache matrix 24 jam, dan Home berhenti memanggil `/rute` untuk kartu kategori. `/rute` menyediakan geometry dan fallback metrik route bar bila matrix tidak tersedia. Tidak menambah path/operasi, tabel, auth, atau dependency |
 
 > **Ekspansi masa depan (belum dibangun):** CMS, auth, dan admin dashboard adalah
-> kemungkinan pengembangan setelah MVP — TIDAK ditolak permanen. Butuh Change
+> kemungkinan pengembangan setelah rilis 0.1.0 — TIDAK ditolak permanen. Butuh Change
 > Request & pendanaan tersendiri (lihat Section 7).
 
 ## 4. Skema Data Ringkas
@@ -103,7 +103,7 @@ Sumber kebenaran DDL: `app/backend/migrations/0001`–`0004`, pendamping `docs/d
 | `/api/v1/rute/matrix?origin=lat,lng` | GET | Tidak perlu |
 | `/api/v1/poi/:identifier/like` | PUT, DELETE | `X-Visitor-Id` wajib (CR-001) |
 
-8 path / 9 operasi. Tidak ada endpoint lain. Tidak ada header Authorization di MVP.
+8 path / 9 operasi. Tidak ada endpoint lain. Tidak ada header Authorization di rilis 0.1.0.
 Endpoint rute menerima 2–10 identifier POI, atau 1–10 bila parameter opsional
 `origin=lat,lng` (posisi pengguna) dikirim. Geometry diambil backend dari
 OpenRouteService dengan `ORS_API_KEY` (fallback OSRM → garis lurus). Endpoint
@@ -157,7 +157,7 @@ Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui` dan
 `feat/image-lightbox` per 6 Desember 2026: Detail Situs sesuai FigCraft, i18n nama
 situs/kategori, skeleton + kartu error, panel state dev, lightbox galeri dengan swipe,
 zoom, dan animasi; plus `feat/dark-theme` per 7 Desember 2026: light tetap memakai
-token FigCraft lama, dark memakai palet colorfor.ai). `main` = baseline rilis `v1.0.0`,
+token FigCraft lama, dark memakai palet colorfor.ai). `main` = baseline rilis `v0.1.0`,
 belum di-merge.
 Test: `go test ./...` dari `app/backend`; `npm test` (40 file / 320 test), `npm run lint`,
 `npm run build`, dan `npm run e2e` (Playwright, 1 smoke test) dari `app/frontend` — hijau.

@@ -2,7 +2,7 @@ import { readLocal, writeLocal } from './storage'
 
 const KEY = 'visitorId'
 
-// Anonymous identity: no login in MVP, but likes must be per-device stable.
+// Anonymous identity: no login, but likes must be per-device stable.
 // ponytail: crypto.randomUUID needs a secure context; fallback covers plain http.
 export function getVisitorId(): string {
   const saved = readLocal(KEY)

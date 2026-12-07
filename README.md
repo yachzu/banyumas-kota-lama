@@ -11,9 +11,9 @@ Tentang, serta skeleton + kartu error di setiap halaman data. Nama situs dan
 kategori mengikuti bahasa (kamus i18n), dan audio yang tidak tersedia ditandai
 di tombol putar.
 
-> **Status (6 Desember 2026):** MVP + penyempurnaan Detail Situs, i18n, dan
-> state loading/error sudah di-merge ke branch `development` (6 Des);
-> `main` masih baseline `v1.0.0`.
+> **Status (7 Desember 2026):** Rilis 0.1.0 + penyempurnaan Detail Situs, dark theme, i18n, dan
+> state loading/error sudah di-merge ke branch `development` (6–7 Des);
+> `main` masih baseline rilis `v0.1.0`.
 > Yang tertunda: deployment produksi (kredensial Vercel & Neon) dan
 > konten final UNSOED (narasi tervalidasi, audio narator, foto galeri). Acuan UI
 > adalah desain FigCraft yang sudah disesuaikan dengan konten final — frame

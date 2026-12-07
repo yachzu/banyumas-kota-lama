@@ -182,7 +182,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 
 **Sudah baik:**
 
-- Arsitektur mengikuti MVP: read-only API + like, tanpa CMS/auth/analytics.
+- Arsitektur mengikuti rilis 0.1.0: read-only API + like, tanpa CMS/auth/analytics.
 - SQL parameterized; `ORS_API_KEY` tidak pernah ke frontend; security headers + CORS + rate limit + panic recovery.
 - Fallback ORS → OSRM → garis lurus; matrix haversine; origin snap 100 m; cache query TanStack.
 - 4 bahasa lengkap dan paritas key terverifikasi; 12 POI, 48 narasi, 48 audio, boundary dan coordinate konsisten.
@@ -193,7 +193,7 @@ Home memanggil satu `/rute` per kategori (saat ini 4) ditambah satu `/rute/matri
 
 - `X-Visitor-Id` bisa dipalsukan/dirotasi; like dan kuota ORS bisa dimanipulasi — sudah dicatat di `docs/TTD.md`.
 - Kuota ORS free tier terbatas.
-- Tidak ada CMS, auth, analytics, object storage, atau QR generator — keputusan scope MVP.
+- Tidak ada CMS, auth, analytics, object storage, atau QR generator — keputusan scope rilis 0.1.0.
 - E2E/Playwright di luar scope saat ini.
 - Konfigurasi deploy (`vercel.json`, `wrangler`, `deploy/`) belum ada.
 

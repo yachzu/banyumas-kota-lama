@@ -48,7 +48,7 @@ skeleton. Animasi slide dimatikan oleh `prefers-reduced-motion: reduce`.
   gutter stage, dan letterbox di sekitar foto; tap tepat di foto tidak menutup.
 - Scroll `html` dan `body` dikunci selama dialog terbuka, lalu dikembalikan.
   `overflow: hidden` menutup mayoritas browser; Safari iOS lama masih bisa
-  memantulkan halaman di belakang overlay (batas yang diterima untuk MVP).
+  memantulkan halaman di belakang overlay (batas yang diterima untuk rilis 0.1.0).
 - Label i18n `common.close`, `common.previous`, `common.next`,
   `common.zoomIn`, `common.zoomOut` di empat bahasa.
 
@@ -76,7 +76,7 @@ skeleton. Animasi slide dimatikan oleh `prefers-reduced-motion: reduce`.
 - **Kenapa clamp memakai ukuran kotak:** `object-contain` membuat rect foto
   lebih kecil dari kotak pada foto portrait. Batas pan dihitung dari setengah
   kotak, jadi foto portrait yang di-zoom masih bisa menyisakan sedikit tepi
-  kosong. Cukup untuk MVP; ukur rect `img` bila suatu saat terasa.
+  kosong. Cukup untuk rilis 0.1.0; ukur rect `img` bila suatu saat terasa.
 - **Tidak ada hero trigger:** hero sudah 1200px dan menjadi bagian carousel;
   mengetuknya akan bentrok dengan swipe carousel.
 

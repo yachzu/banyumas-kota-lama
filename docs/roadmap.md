@@ -3,14 +3,14 @@
 
 | Field | Detail |
 |---|---|
-| Versi | 1.0 (MVP) |
+| Versi | 0.1.0 |
 | Tanggal | 16 Agustus 2026 (status disinkronkan 6 Desember 2026) |
-| Status | MVP + Detail Situs/i18n/lightbox sudah di `development` (merge 6 Des 2026) — konfigurasi deploy Vercel/Neon siap; menunggu kredensial, deployment, & konten final UNSOED |
+| Status | Rilis 0.1.0 + Detail Situs/i18n/lightbox/dark theme sudah di `development` (merge 6–7 Des 2026) — konfigurasi deploy Vercel/Neon siap; menunggu kredensial, deployment, & konten final UNSOED |
 | Referensi | `PRD.md`, `TTD.md`, `AGENTS.md` (semua di repo ini) |
 
 ---
 
-## Fase 1: MVP — status saat ini
+## Fase 1: Rilis 0.1.0 — status saat ini
 
 ### Scope (terimplementasi)
 
@@ -70,9 +70,9 @@ Test saat ini: `go test ./...` (backend), `npm test` (320 test / 40 file), `npm 
 
 ---
 
-## Fase 2: Pasca-MVP (belum terjadwal)
+## Fase 2: Setelah 0.1.0 (belum terjadwal)
 
-Fitur yang sengaja tidak masuk MVP dan akan dipertimbangkan berdasarkan kebutuhan & pendanaan (butuh Change Request tersendiri — lihat AGENTS.md K-ASK-001):
+Fitur yang sengaja tidak masuk rilis 0.1.0 dan akan dipertimbangkan berdasarkan kebutuhan & pendanaan (butuh Change Request tersendiri — lihat AGENTS.md K-ASK-001):
 
 | Item | Keterangan |
 |------|------------|
@@ -85,7 +85,7 @@ Fitur yang sengaja tidak masuk MVP dan akan dipertimbangkan berdasarkan kebutuha
 | Aplikasi native Android/iOS | React Native / Flutter |
 
 > Fitur-fitur Fase 2 bukan penolakan permanen — hanya butuh Change Request &
-> pendanaan di luar scope MVP (lihat AGENTS.md Section 3).
+> pendanaan di luar scope rilis 0.1.0 (lihat AGENTS.md Section 3).
 
 ---
 

@@ -4,7 +4,7 @@
 |---|---|
 | Berlaku untuk | Repo `banyumas-kota-tua` |
 | Sumber kebenaran | Satu repo. Environment dipisah lewat branch + platform, bukan repo terpisah |
-| Status terkini (6 Des 2026) | Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui`; `feat/detail-situs-ui` dihapus setelah merge). `main` = baseline `v1.0.0`, belum di-merge. Deploy produksi tertunda |
+| Status terkini (7 Des 2026) | Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui`, `feat/image-lightbox`, dan `feat/dark-theme`). `main` = baseline rilis `v0.1.0`, belum di-merge. Deploy produksi tertunda |
 
 ## 1. Prinsip
 
@@ -20,8 +20,8 @@
 
 | Branch | Umur | Fungsi |
 |---|---|---|
-| `main` | permanen | Baseline rilis (`v1.0.0`). Saat ini tertinggal dari `development`; belum di-merge. |
-| `development` | permanen | **Branch kerja aktif** — integrasi & staging. Memuat MVP + Detail Situs/i18n (merge `feat/detail-situs-ui`, 6 Des 2026). |
+| `main` | permanen | Baseline rilis (`v0.1.0`). Saat ini tertinggal dari `development`; belum di-merge. |
+| `development` | permanen | **Branch kerja aktif** — integrasi & staging. Memuat rilis 0.1.0 + Detail Situs/i18n/dark theme (merge 6–7 Des 2026). |
 | `feat/<ringkas>` | pendek | Satu fitur. PR ke `development`; hapus setelah merge. |
 | `fix/<ringkas>` | pendek | Satu perbaikan. PR ke `development`. |
 | `chore/<ringkas>` | pendek | Tooling, dependency, docs. PR ke `development`. |
@@ -82,7 +82,7 @@ bukti commit mana yang jalan di production.
 ## 6. Versi & Tag
 
 - Format `vMAJOR.MINOR.PATCH` (SemVer).
-- `v1.0.0` untuk rilis pertama.
+- `v0.1.0` untuk rilis publik pertama.
 - Tag diberi catatan rilis singkat: fitur, perubahan kontrak API, migration DB.
 
 ## 7. Database & Konfigurasi

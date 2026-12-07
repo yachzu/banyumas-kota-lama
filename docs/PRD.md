@@ -1,11 +1,11 @@
-# Product Requirements Document (PRD) — MVP
+# Product Requirements Document (PRD)
 ## Digital Toponymy Heritage Trail — Kota Lama Banyumas
 
 | Field | Detail |
 |---|---|
-| Versi | 1.0 (MVP) |
+| Versi | 0.1.0 |
 | Tanggal | 16 Agustus 2026 (disinkronkan 6 Desember 2026) |
-| Status | Implemented — MVP + penyempurnaan Detail Situs/i18n/lightbox sudah di `development` (merge 6 Des 2026); konfigurasi deploy Vercel/Neon siap, menunggu kredensial, deployment, & konten final UNSOED |
+| Status | Implemented — rilis 0.1.0 + penyempurnaan Detail Situs/i18n/lightbox/dark theme sudah di `development` (merge 6–7 Des 2026); konfigurasi deploy Vercel/Neon siap, menunggu kredensial, deployment, & konten final UNSOED |
 
 ---
 
@@ -23,7 +23,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | GOAL-04 | Menghadirkan pengalaman audio guide |
 | GOAL-05 | Menghubungkan lokasi fisik dengan informasi digital melalui kode QR |
 | GOAL-06 | Menyediakan rute wisata dengan polyline dan jarak realtime (single & multi POI) |
-| GOAL-07 | Menyediakan fondasi sistem yang dapat dikembangkan pada fase berikutnya (CMS, auth, admin dashboard — di luar scope MVP ini) |
+| GOAL-07 | Menyediakan fondasi sistem yang dapat dikembangkan pada fase berikutnya (CMS, auth, admin dashboard — di luar scope rilis 0.1.0 ini) |
 
 ## 3. Target Pengguna (Persona)
 
@@ -34,11 +34,11 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | P-03 Masyarakat Umum / Pelajar / Mahasiswa | Mengakses untuk edukasi, riset sejarah lokal |
 | P-04 Komunitas Sejarah & Budaya | Pengguna yang tertarik detail toponimi lebih dalam |
 
-> **Catatan:** Tidak ada persona "Admin CMS" pada MVP ini — pengelolaan konten dilakukan langsung oleh tim pengembang melalui proses integrasi teknis (lihat Section 6), bukan melalui dashboard.
+> **Catatan:** Tidak ada persona "Admin CMS" pada rilis 0.1.0 ini — pengelolaan konten dilakukan langsung oleh tim pengembang melalui proses integrasi teknis (lihat Section 6), bukan melalui dashboard.
 
 ## 4. Ruang Lingkup
 
-### 4.1 Termasuk dalam Scope MVP
+### 4.1 Termasuk dalam Scope 0.1.0
 - Public Web Application berbasis PWA (React + Vite + TypeScript)
 - Peta interaktif (Leaflet + OpenStreetMap) menampilkan marker POI dan posisi pengguna
 - Halaman detail POI: narasi, galeri gambar, audio guide
@@ -53,7 +53,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 - Like per POI dengan identitas anonim per perangkat (`X-Visitor-Id`), tanpa akun/login
 - Deployment: frontend dan backend ke Vercel (dua project), database Neon production (jalur VPS + Nginx + Docker sebagai opsi migrasi/scale-up)
 
-### 4.2 Eksplisit DI LUAR Scope MVP (Jangan Diimplementasikan Tanpa Change Request)
+### 4.2 Eksplisit DI LUAR Scope 0.1.0 (Jangan Diimplementasikan Tanpa Change Request)
 
 | ID | Item Di Luar Scope | Keterangan |
 |---|---|---|
@@ -61,16 +61,16 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | OOS-002 | Media Upload / Object Storage khusus | Static assets dideploy bersama frontend via static hosting/CDN |
 | OOS-003 | Translation Management System | Terjemahan disediakan UNSOED dalam bentuk file, diintegrasikan manual oleh developer |
 | OOS-004 | QR Code Generator / QR Code Management | QR dibuat, dicetak, dipasang oleh pihak UNSOED via layanan pihak ketiga |
-| OOS-005 | Dashboard Analytics / visitor analytics lanjutan | Tidak ada tracking/analytics pada MVP ini |
+| OOS-005 | Dashboard Analytics / visitor analytics lanjutan | Tidak ada tracking/analytics pada rilis 0.1.0 ini |
 | OOS-006 | Sistem akun pengguna / login wisatawan | Tidak ada autentikasi untuk wisatawan |
-| OOS-007 | Payment system | Tidak relevan untuk MVP |
+| OOS-007 | Payment system | Tidak relevan untuk rilis 0.1.0 |
 | OOS-008 | Aplikasi native Android/iOS | Tetap berbasis PWA/web |
-| OOS-009 | Offline mode penuh | Tidak ada requirement caching penuh di MVP ini |
+| OOS-009 | Offline mode penuh | Tidak ada requirement caching penuh di rilis 0.1.0 ini |
 
 > **Nota bene ekspansi masa depan:** CMS, sistem autentikasi, dan admin dashboard
 > bukanlah penolakan permanen — ketiganya adalah kemungkinan pengembangan setelah
-> MVP. Implementasi fitur tersebut memerlukan Change Request dan pendanaan
-> tersendiri, terpisah dari scope MVP ini (lihat juga Section 6, CONTENT-004).
+> Fitur di luar rilis 0.1.0. Implementasi tersebut memerlukan Change Request dan pendanaan
+> tersendiri, terpisah dari scope rilis 0.1.0 ini (lihat juga Section 6, CONTENT-004).
 
 ## 5. Functional Requirements (Atomic)
 
@@ -151,7 +151,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 | FR-API-003 | Backend HARUS menyediakan endpoint read-only untuk narasi POI per bahasa | Must Have |
 | FR-API-004 | Backend HARUS menyediakan endpoint read-only untuk daftar kategori | Should Have |
 | FR-API-005 | Kecuali like (CR-001), backend TIDAK memerlukan endpoint tulis (create/update/delete) publik — data konten dikelola langsung di database oleh developer | Must Have |
-| FR-API-006 | Backend TIDAK memerlukan sistem autentikasi/login pada MVP ini | - |
+| FR-API-006 | Backend TIDAK memerlukan sistem autentikasi/login pada rilis 0.1.0 ini | - |
 | FR-API-007 | Backend HARUS menyediakan endpoint read-only `GET /api/v1/rute?poi=...` (parameter opsional `origin=lat,lng` sebagai titik awal rute) untuk mengambil geometry rute walking dari OpenRouteService; API key tidak boleh dikirim ke frontend | Must Have |
 | FR-API-008 | Backend HARUS menyediakan endpoint read-only `GET /api/v1/rute/matrix?origin=lat,lng` yang mengembalikan jarak dan waktu jalan kaki ke setiap POI dari satu request ORS Matrix; bila ORS gagal, backend memakai haversine 4,5 km/jam dengan penanda sumber | Must Have |
 | FR-API-012 | Backend TIDAK menyediakan endpoint pencarian POI terdekat — nearest neighbor dihitung client-side | - |
@@ -169,7 +169,7 @@ Kota Lama Banyumas memiliki nilai sejarah dan toponimi yang perlu disajikan seca
 
 ## 6. Model Pengelolaan Konten
 
-Karena tidak ada CMS pada MVP ini, pengelolaan konten dilakukan dengan cara berikut:
+Karena tidak ada CMS pada rilis 0.1.0 ini, pengelolaan konten dilakukan dengan cara berikut:
 
 | ID | Ketentuan |
 |---|---|
@@ -186,7 +186,7 @@ Karena tidak ada CMS pada MVP ini, pengelolaan konten dilakukan dengan cara beri
 | NFR-002 | Database tidak boleh diekspos langsung ke publik (hanya diakses via backend) |
 | NFR-003 | Kredensial (database, dsb) disimpan sebagai environment variables, tidak hardcoded |
 | NFR-004 | Input pada API publik divalidasi untuk mencegah injection/abuse |
-| NFR-005 | Rate limiting diterapkan pada seluruh endpoint publik (terminologi global 60 req/menit; CR-001: like anonim dapat dimanipulasi dengan visitor baru — risiko diterima untuk MVP) |
+| NFR-005 | Rate limiting diterapkan pada seluruh endpoint publik (terminologi global 60 req/menit; CR-001: like anonim dapat dimanipulasi dengan visitor baru — risiko diterima untuk rilis 0.1.0) |
 | NFR-006 | Security headers standar diterapkan pada seluruh response HTTP |
 | NFR-007 | Dependency (library) diperbarui secara berkala untuk mitigasi kerentanan keamanan |
 | NFR-008 | Kontrak API aktual: 8 path / 9 operasi (`GET /health` + 6 GET + `PUT`/`DELETE like`), 4 tabel database — rujuk `docs/openapi.yaml` dan `docs/db-schema.sql` |
@@ -216,4 +216,4 @@ Karena tidak ada CMS pada MVP ini, pengelolaan konten dilakukan dengan cara beri
 - **i18n**: Internationalization, mekanisme mendukung banyak bahasa dalam satu aplikasi.
 - **OpenRouteService (ORS)**: layanan routing berbasis OpenStreetMap dari HeiGIT dengan profil `foot-walking`. Geometry diambil backend memakai `ORS_API_KEY`; urutan POI tetap dihitung client-side.
 - **Nearest neighbor**: Pendekatan penyusunan urutan POI pada rute multi-POI dengan selalu memilih POI terdekat yang belum dikunjungi.
-- **MVP**: Minimum Viable Product — versi awal sistem dengan fitur inti saja.
+- **Rilis 0.1.0**: versi publik pertama dengan fitur inti saja.
