@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { DesignOverlay } from './components/DesignOverlay'
 import { DevStatePanel } from './components/DevStatePanel'
 import { GeofenceToast } from './components/GeofenceToast'
@@ -25,34 +25,29 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/onboarding" replace />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
-        <Route path="/home" element={<HomePage />} />
-        <Route
-          path="/map"
-          element={
-            <Suspense fallback={<MapSkeleton />}>
-              <MapPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/scan"
-          element={
-            <Suspense fallback={<ScanSkeleton />}>
-              <ScanPage />
-            </Suspense>
-          }
-        />
-        <Route path="/spot" element={<SpotPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route
-          path="/poi/:identifier"
-          element={
-            <OnboardingGate>
-              <PoiDetailPage />
-            </OnboardingGate>
-          }
-        />
-        <Route path="*" element={<Navigate to="/home" replace />} />
+        <Route element={<OnboardingGate><Outlet /></OnboardingGate>}>
+          <Route path="/home" element={<HomePage />} />
+          <Route
+            path="/map"
+            element={
+              <Suspense fallback={<MapSkeleton />}>
+                <MapPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/scan"
+            element={
+              <Suspense fallback={<ScanSkeleton />}>
+                <ScanPage />
+              </Suspense>
+            }
+          />
+          <Route path="/spot" element={<SpotPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/poi/:identifier" element={<PoiDetailPage />} />
+          <Route path="*" element={<Navigate to="/home" replace />} />
+        </Route>
       </Routes>
     </div>
   )
