@@ -25,7 +25,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const headers = new Headers(init?.headers)
   headers.set('X-Visitor-Id', getVisitorId())
-  const response = await fetch(`${BASE}${path}`, { ...init, headers })
+  let response: Response
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      ...init,
+      headers,
+      signal: AbortSignal.timeout(10_000),
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new TypeError('request timeout', { cause: error })
+    }
+    throw error
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     const error = new Error(body.message || `HTTP ${response.status}`) as Error & {

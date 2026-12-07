@@ -3,6 +3,7 @@ import { api } from './client'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   localStorage.clear()
 })
 
@@ -35,6 +36,23 @@ describe('request errors', () => {
       message: 'gagal mengambil data POI',
       status: 500,
     })
+  })
+
+  it('mengubah timeout request menjadi error jaringan', async () => {
+    const controller = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
+    vi.stubGlobal('fetch', vi.fn((_: string, init?: RequestInit) =>
+      new Promise((_, reject) => {
+        init?.signal?.addEventListener('abort', () =>
+          reject(Object.assign(new Error('timeout'), { name: 'AbortError' })),
+        )
+      }),
+    ))
+
+    const pending = api.poi()
+    expect(vi.mocked(fetch).mock.calls[0][1]?.signal).toBe(controller.signal)
+    controller.abort()
+    await expect(pending).rejects.toBeInstanceOf(TypeError)
   })
 
   it('mengirim X-Visitor-Id pada semua request', async () => {
