@@ -77,10 +77,10 @@ function SectionHeader({ title, action }: { title: string; action?: string }) {
 function HomeSkeleton() {
   return (
     <div className="mt-5 flex flex-col gap-5" aria-hidden="true">
-      <div className="mx-[15px] h-[207px] rounded-card border border-line bg-white p-[15px]">
+      <div className="mx-[15px] h-[207px] rounded-card border border-line bg-surface p-[15px]">
         <div className="flex justify-between">
           <Sk className="h-[19px] w-[120px]" />
-          <Sk className="h-[23px] w-[50px] rounded-[50px] bg-[#E2E2DC]" />
+          <Sk className="h-[23px] w-[50px] rounded-[50px] bg-line" />
         </div>
         <div className="mt-[15px] flex gap-[5px]">
           <Sk className="h-[38px] w-5" />
@@ -101,7 +101,7 @@ function HomeSkeleton() {
       </div>
       <div className="flex flex-col gap-[12px] px-[15px]">
         {[0, 1, 2].map((card) => (
-          <div key={card} className="flex h-[100px] gap-[14px] rounded-card border border-line bg-white p-[10px]">
+          <div key={card} className="flex h-[100px] gap-[14px] rounded-card border border-line bg-surface p-[10px]">
             <Sk className="h-[75px] w-[75px] rounded-[14px]" />
             <div className="flex flex-1 flex-col gap-[10px] py-[5px]">
               <Sk className="h-[19px] w-[261px] max-w-full" />
@@ -111,33 +111,33 @@ function HomeSkeleton() {
           </div>
         ))}
       </div>
-      <div className="mx-[15px] h-[354px] rounded-card border border-line bg-white">
+      <div className="mx-[15px] h-[354px] rounded-card border border-line bg-surface">
         <div className="flex h-[85px] items-center justify-between bg-accent p-5">
-          <Sk className="h-[45px] w-[174px] bg-[#E8DCB0]" />
-          <Sk className="h-[34px] w-[97px] rounded-[50px] bg-[#E8DCB0]" />
+          <Sk className="h-[45px] w-[174px] bg-accent-soft" />
+          <Sk className="h-[34px] w-[97px] rounded-[50px] bg-accent-soft" />
         </div>
-        <div className="flex flex-col gap-[2px] bg-[#D8DFDC]/50 p-[10px]">
+        <div className="flex flex-col gap-[2px] bg-line/50 p-[10px]">
           {[0, 1, 2, 3, 4].map((row) => (
-            <div key={row} className="flex h-[44px] items-center gap-[10px] bg-white px-[10px]">
-              <Sk className="h-6 w-6 rounded-[100px] bg-[#E8DCB0]" />
+            <div key={row} className="flex h-[44px] items-center gap-[10px] bg-surface px-[10px]">
+              <Sk className="h-6 w-6 rounded-[100px] bg-accent-soft" />
               <Sk className="h-[24px] flex-1" />
               <Sk className="h-[14px] w-[47px]" />
             </div>
           ))}
-          <div className="flex h-[37px] items-center justify-between bg-white px-[10px]">
-            <Sk className="h-[17px] w-[103px] bg-[#E8DCB0]" />
+          <div className="flex h-[37px] items-center justify-between bg-surface px-[10px]">
+            <Sk className="h-[17px] w-[103px] bg-accent-soft" />
             <Sk className="h-[16px] w-[107px]" />
           </div>
         </div>
       </div>
-      <div className="mx-[15px] h-[409px] rounded-card border border-line bg-white p-[15px]">
+      <div className="mx-[15px] h-[409px] rounded-card border border-line bg-surface p-[15px]">
         <Sk className="h-[200px] w-full rounded-[14px]" />
         <Sk className="mt-[10px] h-[19px] w-full" />
         <Sk className="mt-[10px] h-[17px] w-[134px]" />
         <Sk className="mt-[10px] h-[56px] w-full" />
-        <Sk className="mt-[10px] h-[35px] w-[133px] rounded-[14px] bg-[#E8DCB0]" />
+        <Sk className="mt-[10px] h-[35px] w-[133px] rounded-[14px] bg-accent-soft" />
       </div>
-      <div className="mx-[15px] flex h-[248px] flex-col justify-end rounded-card bg-[#D8DFDC] p-5">
+      <div className="mx-[15px] flex h-[248px] flex-col justify-end rounded-card bg-line p-5">
         <Sk className="h-[17px] w-full" />
         <Sk className="mt-[10px] h-[48px] w-full" />
       </div>
@@ -164,7 +164,7 @@ function RecommendedCard({
   return (
     <article
       style={{ animationDelay: `${delayMs}ms` }}
-      className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 animate-hero-fade-up rounded-card border border-line bg-white p-[15px] ${snapClass}`}
+      className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 animate-hero-fade-up rounded-card border border-line bg-surface p-[15px] ${snapClass}`}
     >
       <PoiImage
         identifier={poi.identifier}
@@ -378,8 +378,8 @@ export function HomePage() {
             </div>
           </details>
           <div className="flex flex-col gap-[15px] animate-hero-fade-up">
-            <h1 className="font-heading text-[24px] font-bold text-ink">{t(`home.${greeting}`)}</h1>
-            <p className="font-heading text-sm font-medium leading-[17px] text-ink">
+            <h1 className="font-heading text-[24px] font-bold text-on-primary">{t(`home.${greeting}`)}</h1>
+            <p className="font-heading text-sm font-medium leading-[17px] text-on-primary">
               {t('home.heroSubtitle')}
             </p>
           </div>
@@ -393,10 +393,10 @@ export function HomePage() {
             </div>
           ) : (
           <div className="motion-safe:animate-[fade-in_200ms_ease-out]">
-        <section className="mx-[15px] mt-5 rounded-card border border-line bg-white p-[15px]">
+        <section className="mx-[15px] mt-5 rounded-card border border-line bg-surface p-[15px]">
           <div className="flex items-center justify-between">
             <p className="font-heading text-base font-medium text-ink">{t('home.visited')}</p>
-            <span className="inline-flex h-[23px] items-center justify-center rounded-[50px] border border-line bg-[#E2E2DC] px-[7.5px] font-heading text-sm font-medium leading-[17px] text-ink">
+            <span className="inline-flex h-[23px] items-center justify-center rounded-[50px] border border-line bg-line px-[7.5px] font-heading text-sm font-medium leading-[17px] text-ink">
               {total ? Math.round((visitedCount / total) * 100) : 0}%
             </span>
           </div>
@@ -419,7 +419,7 @@ export function HomePage() {
                         <span
                           key={dot}
                           className={`h-[14px] w-4 rounded-[100px] transition-colors duration-300 ${
-                            dot < phaseFilled[index] ? 'bg-accent' : 'bg-[#D8DFDC]'
+                            dot < phaseFilled[index] ? 'bg-accent' : 'bg-line'
                           }`}
                         />
                       ))}
@@ -488,14 +488,14 @@ export function HomePage() {
               return (
                 <div
                   key={kategori.id}
-                  className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 overflow-hidden rounded-card border border-line bg-white ${
+                  className={`min-w-[280px] w-full max-w-[min(500px,calc(100vw-60px))] shrink-0 overflow-hidden rounded-card border border-line bg-surface ${
                     index === 0 ? 'snap-start' : index === routes.length - 1 ? 'snap-end' : 'snap-center'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-[10px] bg-accent p-5">
                     <div className="min-w-0 flex-1">
-                      <p className="font-heading text-base font-medium text-ink">{kategoriName(kategori.nama, t)}</p>
-                      <div className="mt-[10px] flex flex-wrap items-center gap-x-[5px] gap-y-[3px] font-heading text-xs font-medium text-ink">
+                      <p className="font-heading text-base font-medium text-on-primary">{kategoriName(kategori.nama, t)}</p>
+                      <div className="mt-[10px] flex flex-wrap items-center gap-x-[5px] gap-y-[3px] font-heading text-xs font-medium text-on-primary">
                         <MetricValue metric={headerMetric} />
                       </div>
                     </div>
@@ -508,7 +508,7 @@ export function HomePage() {
                       {t('home.startRoute')}
                     </Link>
                   </div>
-                  <div className="flex flex-col gap-[2px] bg-[#D8DFDC]/50">
+                  <div className="flex flex-col gap-[2px] bg-line/50">
                     {shown.map((poi, index) => {
                       const stopDistance = itinerary?.stopDistancesM[index]
                       const estimateDistance = origin ? estimate.stopDistancesM[index] : undefined
@@ -522,7 +522,7 @@ export function HomePage() {
                         <Link
                           key={poi.identifier}
                           to={`/poi/${poi.identifier}`}
-                          className="flex h-[44px] items-center gap-[10px] bg-white px-[10px]"
+                          className="flex h-[44px] items-center gap-[10px] bg-surface px-[10px]"
                         >
                           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-accent-soft font-heading text-sm font-medium text-ink">
                             {index + 1}
@@ -538,7 +538,7 @@ export function HomePage() {
                         </Link>
                       )
                     })}
-                    <div className="flex min-h-[37px] items-center justify-between gap-[10px] bg-white px-[10px] py-[10px]">
+                    <div className="flex min-h-[37px] items-center justify-between gap-[10px] bg-surface px-[10px] py-[10px]">
                       {items.length > shown.length && (
                         <Link
                           to={`/spot?kategori=${kategori.id}`}
@@ -613,7 +613,7 @@ export function HomePage() {
                           basename={poi.galeri_urls[0]}
                           variant="hero"
                           className="absolute inset-0"
-                          fill={tone === 'photo' ? 'bg-[#121816]' : 'bg-surface'}
+                          fill={tone === 'photo' ? 'bg-photo-placeholder' : 'bg-surface'}
                           iconTone={tone === 'photo' ? 'text-white/70' : 'text-muted'}
                           iconSize={28}
                         />

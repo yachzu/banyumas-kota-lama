@@ -41,14 +41,14 @@ export function AudioButton({
             size={iconSize}
             fill="currentColor"
             aria-hidden="true"
-            className={unavailable ? 'text-muted' : 'text-ink'}
+            className={unavailable ? 'text-muted' : 'text-on-primary'}
           />
         ) : (
           <Play
             size={iconSize}
             fill="currentColor"
             aria-hidden="true"
-            className={`-ml-[2px] ${unavailable ? 'text-muted' : 'text-ink'}`}
+            className={`-ml-[2px] ${unavailable ? 'text-muted' : 'text-on-primary'}`}
           />
         )}
         {unavailable && (

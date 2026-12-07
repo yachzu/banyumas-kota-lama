@@ -9,7 +9,10 @@
   --color-line: var(--border);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-on-primary: var(--on-primary);
+  --color-on-primary-muted: var(--on-primary-muted);
   --color-danger: var(--danger);
+  --color-photo-placeholder: var(--photo-placeholder);
   --radius-sm: var(--radius-sm-value);
   --radius-control: var(--radius-control-value);
   --radius-card: var(--radius-card-value);
@@ -283,7 +286,7 @@ body {
 }
 
 .map-pin--muted {
-  --pin-color: #5c6b66;
+  --pin-color: var(--text-muted);
 }
 
 .map-pin--visited .map-pin__dot {
@@ -306,13 +309,18 @@ body {
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--ink);
+  background: var(--text);
   color: var(--surface);
   font-family: var(--font-display);
   font-size: 10px;
   font-weight: 600;
   line-height: 16px;
   text-align: center;
+}
+
+/* The badge span stays in the DOM for live numbering; hide it until it has text. */
+.map-pin__badge:empty {
+  display: none;
 }
 
 .user-marker {

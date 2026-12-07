@@ -49,7 +49,7 @@ export function AboutPage() {
     <div className="flex h-dvh flex-col overflow-hidden bg-surface-raised">
       <div className="relative mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
         <header className="absolute inset-x-0 top-0 z-20 flex h-[75px] items-center justify-between rounded-b-[32px] bg-accent px-5">
-          <h1 className="font-heading text-[20px] font-medium text-ink">{t('about.title')}</h1>
+          <h1 className="font-heading text-[20px] font-medium text-on-primary">{t('about.title')}</h1>
 
           <div className="flex items-center gap-[10px]">
             {/* ponytail: <details> handles the language menu without extra state. */}

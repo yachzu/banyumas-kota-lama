@@ -1,4 +1,5 @@
-/* Extracted from FigCraft — only variables and values actually in use. */
+/* Light theme: the original FigCraft-derived tokens.
+   Dark theme: the colorfor.ai dark palette mapped onto the same roles. */
 :root {
   color-scheme: light;
 
@@ -11,6 +12,11 @@
   --accent: #CDB26A;
   --accent-soft: #E8DCB0;
   --danger: #BB2222;
+
+  /* Text that sits on the gold accent in both themes. */
+  --on-primary: var(--text);
+  --on-primary-muted: var(--text-muted);
+  --photo-placeholder: #121816;
 
   --font-display: "Plus Jakarta Sans Variable", "Noto Sans SC", "Noto Sans CJK SC", "Noto Sans JP",
     "Noto Sans CJK JP", "PingFang SC", "Hiragino Sans", "Yu Gothic", "Microsoft YaHei", sans-serif;
@@ -29,6 +35,24 @@
   --space-5: 25px;
 }
 
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Role mapping from the palette's dark set. */
+  --surface: #252421;        /* surface-elevated */
+  --surface-raised: #0F0D09; /* background */
+  --text: #E3DECF;
+  --text-muted: #B3AEA0;
+  --border: #3A3831;
+
+  --accent: #CDB26A;   /* primary */
+  --accent-soft: #3D3420; /* derived: the palette has no soft variant */
+  --danger: #DC665B;   /* error */
+
+  --on-primary: #252117; /* primary-foreground */
+  --on-primary-muted: #252117;
+}
+
 /* CJK glyph variants: keep zh and ja from borrowing each other's forms. */
 html:lang(zh) {
   --font-display: "Plus Jakarta Sans Variable", "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC",
@@ -42,14 +66,4 @@ html:lang(ja) {
     "Yu Gothic", sans-serif;
   --font-body: "Inter Variable", "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic",
     system-ui, sans-serif;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark;
-  --surface: #121816;
-  --surface-raised: #1C2421;
-  --text: #F2F5F4;
-  --text-muted: #A8AD9F;
-  --border: #34403B;
-  /* accent and danger have no dark variant in the design. */
 }
