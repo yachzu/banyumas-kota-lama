@@ -129,7 +129,7 @@ export function MapPage() {
 
   const queryIds = Array.from(
     new Set((searchParams.get('poi') || '').split(',').filter(Boolean)),
-  )
+  ).slice(0, 10)
   const previewRoute =
     preview === 'route' || preview === 'route-list' || preview === 'route-done'
   const previewIds = useMemo(

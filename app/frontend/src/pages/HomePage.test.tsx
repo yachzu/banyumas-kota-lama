@@ -316,6 +316,34 @@ describe('HomePage jarak dari matriks', () => {
     expect(screen.getByRole('link', { name: '+2 situs lainnya' })).toBeInTheDocument()
     expect(screen.queryByText(/7 situs/)).not.toBeInTheDocument()
   })
+
+  it('membatasi rute kategori dari URL menjadi maksimal 10 situs', () => {
+    const categoryPois = Array.from({ length: 12 }, (_, index) => ({
+      ...poi,
+      id: `situs-${index}`,
+      identifier: `situs-${index}`,
+      latitude: -7.52 + index * 0.001,
+      longitude: 109.294,
+    }))
+    vi.mocked(usePOI).mockReturnValue({
+      data: { data: categoryPois },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    vi.mocked(useKategori).mockReturnValue({
+      data: { data: [{ id: 1, nama: 'Kawasan Bersejarah' }] },
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as never)
+    renderHome()
+    const href = screen.getByRole('link', { name: 'Mulai rute' }).getAttribute('href')!
+    const ids = new URL(href, 'http://localhost').searchParams.get('poi')!.split(',').filter(Boolean)
+    expect(ids).toHaveLength(10)
+  })
 })
 
 describe('HomePage error state', () => {

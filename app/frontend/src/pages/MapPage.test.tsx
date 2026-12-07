@@ -311,6 +311,12 @@ describe('MapPage bottom drawer', () => {
 describe('MapPage rute dan modal peringatan', () => {
   const openMarker = (index: number) => act(() => leaflet.markers[index].handler?.())
 
+  it('membatasi jumlah identifier rute dari URL menjadi 10', () => {
+    const ids = Array.from({ length: 12 }, (_, index) => `situs-${index}`)
+    renderPage(`/map?poi=${ids.join(',')}`)
+    expect(vi.mocked(useRute)).toHaveBeenLastCalledWith(ids.slice(0, 10), expect.anything())
+  })
+
   it('memulai rute dari posisi pengguna, menutup drawer, lalu memunculkan bar rute', async () => {
     renderPage()
     openMarker(1)

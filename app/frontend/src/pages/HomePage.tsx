@@ -500,7 +500,7 @@ export function HomePage() {
                       </div>
                     </div>
                     <Link
-                      to={`/map?poi=${estimate.identifiers.join(',')}${
+                      to={`/map?poi=${estimate.identifiers.slice(0, 10).join(',')}${
                         origin ? `&origin=${origin.lat},${origin.lng}` : ''
                       }`}
                       className="flex h-[34px] shrink-0 items-center whitespace-nowrap rounded-[50px] border border-line bg-accent-soft px-[15px] font-heading text-sm font-medium text-ink"
