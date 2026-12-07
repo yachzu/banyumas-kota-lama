@@ -45,7 +45,9 @@ h1, h2, h3 {
 body {
   margin: 0;
   overscroll-behavior-y: none;
-  overflow-x: hidden;
+  /* `clip` keeps the horizontal crop without turning body into a scroll
+     container; `hidden` made overflow-y auto and blocked page scroll chaining. */
+  overflow-x: clip;
 }
 
 @keyframes hero-fade-up {
