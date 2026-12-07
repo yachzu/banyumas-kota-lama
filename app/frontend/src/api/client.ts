@@ -33,7 +33,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       signal: AbortSignal.timeout(10_000),
     })
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
+    const name = (error as { name?: string } | null)?.name
+    if (name === 'AbortError' || name === 'TimeoutError') {
       throw new TypeError('request timeout', { cause: error })
     }
     throw error

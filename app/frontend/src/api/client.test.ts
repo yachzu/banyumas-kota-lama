@@ -55,6 +55,18 @@ describe('request errors', () => {
     await expect(pending).rejects.toBeInstanceOf(TypeError)
   })
 
+  it('memetakan TimeoutError dari AbortSignal.timeout menjadi error jaringan', async () => {
+    const nativeTimeout = AbortSignal.timeout.bind(AbortSignal)
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => nativeTimeout(1))
+    vi.stubGlobal('fetch', vi.fn((_: string, init?: RequestInit) =>
+      new Promise((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+      }),
+    ))
+
+    await expect(api.poi()).rejects.toBeInstanceOf(TypeError)
+  })
+
   it('mengirim X-Visitor-Id pada semua request', async () => {
     localStorage.setItem('visitorId', 'visitor-test-1234')
     const fetchMock = vi.fn().mockResolvedValue({
