@@ -40,6 +40,19 @@ Risiko yang sudah diterima sejak awal tidak berubah: tanpa auth, `X-Visitor-Id` 
 
 ## 3. Verifikasi
 
-`go test ./...` + `go vet ./...` (backend), `npm test` (41 file / 329 test), `npm run lint`,
+`go test ./...` + `go vet ./...` (backend), `npm test` (41 file / 330 test), `npm run lint`,
 `npm run build`, dan `npm run e2e` (Playwright smoke) dijalankan setelah perubahan dan hijau.
-Jumlah test naik dari 320 menjadi 329; paritas i18n tetap 165 key per bahasa.
+Jumlah test naik dari 320 menjadi 330; paritas i18n tetap 165 key per bahasa.
+
+## 4. Tindak lanjut review akhir
+
+Commit `8ebeadd` menambah pemetaan `TimeoutError` (selain `AbortError`) setelah reviewer
+fresh-eyes menemukan bahwa `AbortSignal.timeout()` menghasilkan `TimeoutError` DOMException.
+Test `api/client.test.ts` memakai `AbortSignal.timeout` asli yang dipercepat menjadi 1 ms.
+Dua catatan minor sengaja ditunda:
+
+- Status jeda carousel memakai satu boolean, jadi kombinasi hover+fokus bisa melanjutkan
+  autoplay lebih awal dari yang ideal (`PoiDetailPage.tsx:280–283, 400–403`).
+- `?state=slow` (delay 8 s di sebelum `fetch`) tetap lolos, tapi delay itu ditambah backend
+  yang lambat bisa melewati batas 10 s; tidak ada test untuk kombinasi tersebut
+  (`api/client.ts:17–20, 30–34`).
