@@ -296,6 +296,19 @@ describe('PoiDetailPage tab Lainnya', () => {
 })
 
 describe('PoiDetailPage bahasa', () => {
+  it('menampilkan bahasa narasi yang diputar, bukan bahasa UI saat fallback', () => {
+    localStorage.setItem('langPreference', 'en')
+    vi.mocked(useNarasi).mockReturnValue({
+      data: {
+        bahasa: 'id',
+        audio_url: '/assets/audio/sumur-mas/id.mp3',
+        teks_narasi: 'narasi',
+      },
+    } as never)
+    renderPage()
+    expect(within(screen.getByLabelText('Audio guide')).getByText('ID')).toBeInTheDocument()
+  })
+
   it('mengganti bahasa lewat dropdown audio', () => {
     vi.mocked(useNarasi).mockReturnValue({
       data: { audio_url: '/assets/audio/sumur-mas/id.mp3', teks_narasi: 'narasi' },

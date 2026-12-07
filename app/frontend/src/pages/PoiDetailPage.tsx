@@ -231,6 +231,7 @@ export function PoiDetailPage() {
   const { data: listQuery } = usePOI()
   const narasiQuery = useNarasi(identifier, lang)
   const narasi = narasiQuery.data
+  const audioLang = LANGUAGES.find((item) => item.code === narasi?.bahasa)?.code ?? lang
   const like = useLike()
   const geo = useGeolocation()
   const { routeApp } = useRoutePreference()
@@ -499,7 +500,7 @@ export function PoiDetailPage() {
               <AudioPlayer
                 key={narasi?.audio_url || ''}
                 src={narasi?.audio_url || ''}
-                lang={lang}
+                lang={audioLang}
                 onLangChange={setLang}
               />
             </div>
