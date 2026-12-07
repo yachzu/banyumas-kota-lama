@@ -3,7 +3,7 @@ export function Sk({ className }: { className: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`rounded-[6px] bg-[#D8DFDC] motion-safe:animate-pulse ${className}`}
+      className={`rounded-[6px] bg-line motion-safe:animate-pulse ${className}`}
     />
   )
 }

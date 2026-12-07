@@ -63,7 +63,7 @@ export function DetailSkeleton() {
       role="status"
       aria-label={t('common.loading')}
       data-testid="detail-skeleton"
-      className="flex h-dvh w-full flex-col overflow-hidden bg-[#F5F7F6]"
+      className="flex h-dvh w-full flex-col overflow-hidden bg-surface-raised"
     >
       <span className="sr-only">{t('common.loading')}</span>
       <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
@@ -99,7 +99,7 @@ export function DetailSkeleton() {
               <Sk className="h-[100px] w-full rounded-[32px]" />
             </div>
 
-            <div className="flex flex-1 flex-col overflow-hidden rounded-t-[32px] border-x border-t border-line bg-white">
+            <div className="flex flex-1 flex-col overflow-hidden rounded-t-[32px] border-x border-t border-line bg-surface">
               <div className="flex border-b border-line" style={{ height: 45 }}>
                 <div className="flex flex-1 items-center justify-center">
                   <Sk className="h-[24px] w-[24px]" />

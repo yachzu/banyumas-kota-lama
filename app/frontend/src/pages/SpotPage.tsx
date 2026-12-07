@@ -25,11 +25,11 @@ function SpotSkeleton() {
           key={n}
           className="flex h-[100px] gap-[14px] rounded-card border border-line bg-surface p-[10px]"
         >
-          <div className="h-[75px] w-[75px] shrink-0 rounded-[14px] bg-[#D8DFDC]" />
+          <div className="h-[75px] w-[75px] shrink-0 rounded-[14px] bg-line" />
           <div className="flex flex-1 flex-col justify-center gap-[10px] py-[5px]">
-            <div className="h-[19px] w-3/5 rounded-[6px] bg-[#D8DFDC]" />
-            <div className="h-[17px] w-[100px] rounded-[6px] bg-[#D8DFDC]" />
-            <div className="h-[16px] w-[109px] rounded-[6px] bg-[#D8DFDC]" />
+            <div className="h-[19px] w-3/5 rounded-[6px] bg-line" />
+            <div className="h-[17px] w-[100px] rounded-[6px] bg-line" />
+            <div className="h-[16px] w-[109px] rounded-[6px] bg-line" />
           </div>
         </div>
       ))}
@@ -139,8 +139,8 @@ export function SpotPage() {
               className="flex items-center gap-[10px] px-[5px]"
             >
               <span className="h-[29px] w-[69px] rounded-pill border border-line bg-accent-soft" />
-              <span className="h-[17px] w-[100px] rounded-[6px] bg-[#D8DFDC]" />
-              <span className="h-[17px] w-[100px] rounded-[6px] bg-[#D8DFDC]" />
+              <span className="h-[17px] w-[100px] rounded-[6px] bg-line" />
+              <span className="h-[17px] w-[100px] rounded-[6px] bg-line" />
             </div>
           ) : (
             <div className="relative">
@@ -156,7 +156,7 @@ export function SpotPage() {
                   className={`inline-flex h-[29px] shrink-0 items-center whitespace-nowrap rounded-pill font-heading px-[10px] text-[14px] font-medium leading-[17px] ${
                     !kategoriId
                       ? 'border border-line bg-accent-soft text-ink'
-                      : 'bg-surface/20 text-muted'
+                      : 'bg-surface/20 text-on-primary-muted'
                   }`}
                 >
                   {t('spot.all')}
@@ -170,7 +170,7 @@ export function SpotPage() {
                     className={`inline-flex h-[29px] shrink-0 items-center whitespace-nowrap rounded-pill font-heading px-[10px] text-[14px] font-medium leading-[17px] ${
                       kategoriId === kategori.id
                         ? 'border border-line bg-accent-soft text-ink'
-                        : 'bg-surface/20 text-muted'
+                        : 'bg-surface/20 text-on-primary-muted'
                     }`}
                   >
                     {kategoriName(kategori.nama, t)}

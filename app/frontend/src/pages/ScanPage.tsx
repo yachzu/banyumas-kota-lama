@@ -302,7 +302,7 @@ export function ScanPage() {
               type="button"
               disabled={phase === 'requesting'}
               onClick={requestCamera}
-              className="w-[300px] max-w-full rounded-control border border-line bg-accent py-[10px] font-heading text-base font-medium text-ink disabled:opacity-60"
+              className="w-[300px] max-w-full rounded-control border border-line bg-accent py-[10px] font-heading text-base font-medium text-on-primary disabled:opacity-60"
             >
               {phase === 'requesting' ? t('scan.waiting') : t('scan.continue')}
             </button>

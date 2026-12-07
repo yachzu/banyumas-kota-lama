@@ -108,7 +108,7 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
   }
 
   return (
-    <div className="h-[100px] w-full rounded-[32px] border border-line bg-white px-[10px] pb-[10px] pt-5">
+    <div className="h-[100px] w-full rounded-[32px] border border-line bg-surface px-[10px] pb-[10px] pt-5">
       <div className="flex h-[14px] items-center gap-[10px] px-[10px]">
         <span className="w-[29px] shrink-0 text-xs font-medium text-ink">{formatTime(current)}</span>
         <input
@@ -125,7 +125,7 @@ function AudioPlayer({ src, lang, onLangChange }: { src: string; lang: Lang; onL
           aria-label={t('detail.audioProgress')}
           disabled={unavailable}
           style={{
-            background: `linear-gradient(to right, #CDB26A ${percent}%, #D8DFDC ${percent}%)`,
+            background: `linear-gradient(to right, var(--accent) ${percent}%, var(--border) ${percent}%)`,
             height: 5,
             borderRadius: 99,
           }}
@@ -376,13 +376,13 @@ export function PoiDetailPage() {
   }
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#F5F7F6]">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-surface-raised">
       <div className="mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-none">
           <div className="flex min-h-full flex-col gap-5">
             {/* Carousel 402x300 */}
             <div
-              className="relative shrink-0 overflow-hidden border-b border-line bg-white"
+              className="relative shrink-0 overflow-hidden border-b border-line bg-surface"
               style={{ height: 300, borderRadius: '0 0 32px 32px' }}
             >
               <div
@@ -407,7 +407,7 @@ export function PoiDetailPage() {
                     identifier={poi.identifier}
                     variant="hero"
                     className="h-full w-full"
-                    fill={overlayTone === 'photo' ? 'bg-[#121816]' : 'bg-surface'}
+                    fill={overlayTone === 'photo' ? 'bg-photo-placeholder' : 'bg-surface'}
                     iconTone={overlayTone === 'photo' ? 'text-white/70' : 'text-muted'}
                     iconSize={32}
                   />
@@ -426,7 +426,7 @@ export function PoiDetailPage() {
                         ariaHidden={clone}
                         loading={index <= 1 ? 'eager' : 'lazy'}
                         fetchPriority={index === 1 || !looping ? 'high' : undefined}
-                        fill={overlayTone === 'photo' ? 'bg-[#121816]' : 'bg-surface'}
+                        fill={overlayTone === 'photo' ? 'bg-photo-placeholder' : 'bg-surface'}
                         iconTone={overlayTone === 'photo' ? 'text-white/70' : 'text-muted'}
                         onError={() => setFailedUrls((current) => [...current, name])}
                         className="h-full w-full shrink-0 snap-center"
@@ -456,7 +456,7 @@ export function PoiDetailPage() {
                         key={url}
                         data-testid="carousel-dot"
                         className={`h-[7px] w-[7px] rounded-full ${
-                          index === activeDot ? 'bg-white/75' : 'bg-[#D8DFDC]/50'
+                          index === activeDot ? 'bg-white/75' : 'bg-line/50'
                         }`}
                       />
                     ))}
@@ -505,7 +505,7 @@ export function PoiDetailPage() {
             </div>
 
             {/* Data situs */}
-            <div className="flex flex-1 flex-col overflow-hidden rounded-t-[32px] border-x border-t border-line bg-white">
+            <div className="flex flex-1 flex-col overflow-hidden rounded-t-[32px] border-x border-t border-line bg-surface">
               <div className="flex border-b border-line" style={{ height: 45 }}>
                 {tabs.map((item, index) => (
                   <button
@@ -557,7 +557,7 @@ export function PoiDetailPage() {
                 <table className="w-full border-separate border-spacing-y-[5px] bg-surface">
                   <tbody>
                     {metadataRows.map((row) => (
-                      <tr key={row.label} className="bg-white">
+                      <tr key={row.label} className="bg-surface">
                         <td className="w-[1%] whitespace-nowrap px-5 py-[15px] text-sm font-medium text-ink">
                           {row.label}
                         </td>
@@ -598,7 +598,7 @@ export function PoiDetailPage() {
                   <button
                     type="button"
                     onClick={openRoute}
-                    className="flex items-center justify-center gap-[7.5px] rounded-xl bg-accent text-base font-medium text-ink"
+                    className="flex items-center justify-center gap-[7.5px] rounded-xl bg-accent text-base font-medium text-on-primary"
                     style={{ width: 230, height: 42 }}
                   >
                     <Navigation size={20} aria-hidden="true" />

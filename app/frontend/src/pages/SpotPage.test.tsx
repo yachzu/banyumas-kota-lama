@@ -176,7 +176,7 @@ describe('SpotPage', () => {
     expect(semua.parentElement).toHaveClass('gap-[10px]', 'px-[5px]', 'scrollbar-none')
     expect(semua).toHaveClass('bg-accent-soft', 'rounded-pill', 'h-[29px]', 'items-center', 'px-[10px]', 'text-[14px]', 'leading-[17px]')
     expect(ibadah).toHaveAttribute('aria-pressed', 'false')
-    expect(ibadah).toHaveClass('bg-surface/20', 'text-muted', 'rounded-pill', 'h-[29px]', 'items-center', 'px-[10px]', 'text-[14px]', 'leading-[17px]')
+    expect(ibadah).toHaveClass('bg-surface/20', 'text-on-primary-muted', 'rounded-pill', 'h-[29px]', 'items-center', 'px-[10px]', 'text-[14px]', 'leading-[17px]')
     expect(ibadah).not.toHaveClass('min-w-[100px]')
     expect(ibadah).not.toHaveClass('bg-surface')
     expect(ibadah).not.toHaveClass('bg-accent-soft')
