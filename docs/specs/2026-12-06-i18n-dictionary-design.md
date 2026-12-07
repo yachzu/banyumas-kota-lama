@@ -60,7 +60,7 @@ dan perlu validasi UNSOED.
   ulang setiap render.
 - `src/i18n/i18n.test.ts` menjaga paritas key, nilai kosong, dan placeholder di 4 bahasa.
 
-## Batasan (diterima untuk MVP)
+## Batasan (diterima untuk rilis 0.1.0)
 
 - Mengubah nama situs/kategori = ubah DB **dan** i18n lalu deploy frontend. Tidak ada alur
   self-service; sesuai CONTENT-004 (perubahan konten lewat developer).

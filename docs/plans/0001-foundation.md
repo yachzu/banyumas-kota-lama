@@ -6,7 +6,7 @@
 
 | Field | Detail |
 |---|---|
-| Status | Selesai untuk scope MVP kode; tersisa deploy produksi & konten final UNSOED |
+| Status | Selesai untuk scope rilis 0.1.0 kode; tersisa deploy produksi & konten final UNSOED |
 | Acuan | `docs/specs/2026-11-28-routing-dan-stack-design.md`, `docs/TTD.md`, `docs/PRD.md` |
 | Definisi selesai | Semua task centang + `go test ./...`, `npm test`, `npm run lint`, `npm run build` hijau |
 
@@ -62,7 +62,7 @@
 ## Fase 5 — Penutup
 
 - [x] 5.1 PWA manifest + service worker via `vite-plugin-pwa` (aset diam).
-- [ ] 5.2 Deploy frontend Cloudflare + backend Vercel dari tag `v1.0.0` — tertunda (kredensial & konfigurasi belum ada).
+- [ ] 5.2 Deploy frontend Cloudflare + backend Vercel dari tag `v0.1.0` — tertunda (kredensial & konfigurasi belum ada).
 - [ ] 5.3 Migrasi DB produksi, smoke test 7 path + ORS fallback — tertunda bersama deploy.
 
 ## Catatan

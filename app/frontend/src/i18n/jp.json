@@ -128,7 +128,7 @@
     "step3Title": "地図とルートで探索",
     "step3Description": "地図と徒歩ルートを使って次の史跡へ進みます。",
     "attribution": "クレジット",
-    "credits": "コンテンツと研究：ジャンデラル・スーディルマン大学研究チーム。\n地図：OpenStreetMap。\nルート：OpenRouteService。\nバージョン 1.0。",
+    "credits": "コンテンツと研究：ジャンデラル・スーディルマン大学研究チーム。\n地図：OpenStreetMap。\nルート：OpenRouteService。\nバージョン 0.1.0。",
     "language": "言語",
     "theme": "テーマ",
     "light": "ライト",

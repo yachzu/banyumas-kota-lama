@@ -1,12 +1,12 @@
-# Technical Design Document (TTD) — MVP
+# Technical Design Document (TTD)
 ## Digital Toponymy Heritage Trail — Kota Lama Banyumas
 
 | Field | Detail |
 |---|---|
-| Versi | 1.0 (MVP) |
+| Versi | 0.1.0 |
 | Tanggal | 16 Agustus 2026 (disinkronkan 6 Desember 2026) |
-| Referensi | PRD.md v1.0, AGENTS.md v1.0 |
-| Status | Implemented — MVP + penyempurnaan Detail Situs/i18n/lightbox sudah di `development` (merge 6 Des 2026); konfigurasi deploy Vercel/Neon siap, menunggu kredensial, deployment, & konten final UNSOED |
+| Referensi | PRD.md v0.1.0, AGENTS.md v0.1.0 |
+| Status | Implemented — rilis 0.1.0 + penyempurnaan Detail Situs/i18n/lightbox/dark theme sudah di `development` (merge 6–7 Des 2026); konfigurasi deploy Vercel/Neon siap, menunggu kredensial, deployment, & konten final UNSOED |
 
 ---
 
@@ -182,7 +182,7 @@ poi_like
 > `{"message": "..."}` (400/404/405/429/500/503 — termasuk panic recovery &
 > NoRoute/NoMethod). Tidak ada `err.Error()` yang bocor ke client.
 
-> **Catatan tegas:** Tidak ada endpoint `POST/PUT/DELETE` publik maupun admin pada MVP ini (FR-API-005), **kecuali API-006/007 (CR-001)**. Endpoint rute bersifat read-only (FR-API-007); backend hanya mengambil geometry, tidak menentukan urutan POI. Tidak ada endpoint pencarian POI terdekat (FR-API-008) — nearest neighbor dihitung client-side. Perubahan data konten dilakukan langsung di database oleh developer. Tidak ada header Authorization di MVP ini.
+> **Catatan tegas:** Tidak ada endpoint `POST/PUT/DELETE` publik maupun admin pada rilis 0.1.0 ini (FR-API-005), **kecuali API-006/007 (CR-001)**. Endpoint rute bersifat read-only (FR-API-007); backend hanya mengambil geometry, tidak menentukan urutan POI. Tidak ada endpoint pencarian POI terdekat (FR-API-008) — nearest neighbor dihitung client-side. Perubahan data konten dilakukan langsung di database oleh developer. Tidak ada header Authorization di rilis 0.1.0 ini.
 
 > **Rate limit:** 60 request/menit per visitor (`X-Visitor-Id` valid) dan
 > 600 request/menit per alamat IP (10×) saat visitor valid; tanpa visitor valid
@@ -195,10 +195,10 @@ poi_like
 > dengan benar. Dapat diubah lewat env `RATE_LIMIT_PER_MIN`. Map bucket
 > dibatasi 4096 entri; sweep kedaluwarsa maksimal sekali per menit. Karena
 > `X-Visitor-Id` dibuat klien, limit ini bukan anti-abuse penuh: klien yang
-> merotasi id dari banyak IP tetap bisa memakai kuota ORS. Diterima untuk MVP;
+> merotasi id dari banyak IP tetap bisa memakai kuota ORS. Diterima untuk rilis 0.1.0;
 > penguatan butuh identitas terverifikasi atau limit tambahan di edge.
 
-> **Risiko yang diterima (CR-001):** identitas like bersifat anonim (`X-Visitor-Id` dari perangkat), jadi pengguna dapat membuat visitor baru untuk menaikkan `like_count`, atau memakai id seed yang diketahui untuk menurunkannya. Rate limit per `X-Visitor-Id` hanya membatasi satu identitas dan **bukan anti-manipulasi**: klien dapat merotasi id untuk menambah like atau memakai kuota ORS. Ini diterima untuk MVP karena tidak ada akun dan tidak ada analytics; proteksi berbasis akun/tanda tangan visitor perlu Change Request tersendiri bila peringkat popularitas harus anti-manipulasi.
+> **Risiko yang diterima (CR-001):** identitas like bersifat anonim (`X-Visitor-Id` dari perangkat), jadi pengguna dapat membuat visitor baru untuk menaikkan `like_count`, atau memakai id seed yang diketahui untuk menurunkannya. Rate limit per `X-Visitor-Id` hanya membatasi satu identitas dan **bukan anti-manipulasi**: klien dapat merotasi id untuk menambah like atau memakai kuota ORS. Ini diterima untuk rilis 0.1.0 karena tidak ada akun dan tidak ada analytics; proteksi berbasis akun/tanda tangan visitor perlu Change Request tersendiri bila peringkat popularitas harus anti-manipulasi.
 
 ### Contoh Response — `GET /api/v1/poi/pendopo-si-panji`
 ```json
@@ -264,8 +264,8 @@ poi_like
 | CMS Admin / Dashboard | Konten dikelola langsung via database oleh developer |
 | Object Storage terpisah (S3/Cloudinary/dst) | Static assets dideploy bersama frontend |
 | QR Code Generator | QR dibuat pihak UNSOED secara eksternal; sistem hanya menyediakan URL/identifier |
-| Dashboard Analytics | Tidak ada tracking pengunjung pada MVP ini |
-| Sistem login/autentikasi | Tidak ada kebutuhan akun untuk wisatawan maupun admin pada MVP |
+| Dashboard Analytics | Tidak ada tracking pengunjung pada rilis 0.1.0 ini |
+| Sistem login/autentikasi | Tidak ada kebutuhan akun untuk wisatawan maupun admin pada rilis 0.1.0 |
 | Docker/containerization wajib | Opsional — hanya dipakai di jalur migrasi VPS |
 | Tabel `rute` pada database | Rute wisata dihitung dinamis client-side dari data POI |
 | Endpoint pencarian POI terdekat | Nearest neighbor dihitung client-side; endpoint rute hanya mengambil geometry |

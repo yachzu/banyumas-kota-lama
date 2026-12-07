@@ -63,7 +63,7 @@ describe('AboutPage', () => {
 
     expect(screen.getByText('Atribusi')).toBeInTheDocument()
     expect(screen.getByText(/Konten & riset: Tim Riset Universitas Jenderal Soedirman\./)).toBeInTheDocument()
-    expect(screen.getByText(/Versi 1\.0\./)).toBeInTheDocument()
+    expect(screen.getByText(/Versi 0\.1\.0\./)).toBeInTheDocument()
     expect(screen.getByText(/Aplikasi ini tidak meminta akun\./)).toBeInTheDocument()
   })
 

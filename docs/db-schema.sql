@@ -1,7 +1,7 @@
 -- ============================================================
--- Database Schema: Digital Toponymy Heritage Trail — MVP
+-- Database Schema: Digital Toponymy Heritage Trail
 -- Kota Lama Banyumas
--- Versi: 1.0 (MVP)
+-- Versi: 0.1.0
 -- Database: PostgreSQL
 -- Referensi: TTD.md Section 3 (Skema Data)
 -- Status: Implemented — 4 tabel (kategori, poi, narasi, poi_like; CR-001).

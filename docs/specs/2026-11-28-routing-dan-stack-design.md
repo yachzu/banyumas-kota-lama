@@ -28,7 +28,7 @@ waktunya salah secara sistematis.
 
 - Rute benar-benar mengikuti jalur pejalan kaki.
 - API key tidak terekspos di browser.
-- Kuota gratis cukup untuk MVP tanpa biaya bulanan.
+- Kuota gratis cukup untuk rilis 0.1.0 tanpa biaya bulanan.
 - Perilaku UI tidak berubah bagi wisatawan (polyline, jarak, durasi, catatan fallback).
 
 ## 3. Non-goal

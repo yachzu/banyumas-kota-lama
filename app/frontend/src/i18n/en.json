@@ -128,7 +128,7 @@
     "step3Title": "Explore map and routes",
     "step3Description": "Continue to the next site using the map and walking routes.",
     "attribution": "Attribution",
-    "credits": "Content & research: Research Team, Jenderal Soedirman University.\nMap: OpenStreetMap.\nRouting: OpenRouteService.\nVersion 1.0.",
+    "credits": "Content & research: Research Team, Jenderal Soedirman University.\nMap: OpenStreetMap.\nRouting: OpenRouteService.\nVersion 0.1.0.",
     "language": "Language",
     "theme": "Theme",
     "light": "Light",
