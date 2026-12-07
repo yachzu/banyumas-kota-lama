@@ -45,6 +45,12 @@ karena Vercel membangun ulang di server. Workflow juga meneruskannya lewat
 `--build-env` sebagai jaring pengaman. Tanpa nilai ini bundle memakai
 `/api/v1` (same-origin) dan request akan jatuh ke SPA frontend.
 
+Header keamanan (CSP, `Referrer-Policy`, `Permissions-Policy`, `nosniff`, `X-Frame-Options`)
+ditetapkan di `app/frontend/vercel.json` untuk semua path. CSP mengizinkan tile
+OpenStreetMap (`https://*.tile.openstreetmap.org`) dan `connect-src https:` untuk domain
+backend; `Permissions-Policy` mengizinkan kamera dan geolokasi same-origin untuk scan QR dan
+rute. Tidak ada header Authorization di rilis 0.1.0.
+
 ## 4. Neon
 
 - Production memakai branch **`production`** (`br-autumn-forest-bid48j7v`).

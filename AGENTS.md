@@ -159,7 +159,7 @@ situs/kategori, skeleton + kartu error, panel state dev, lightbox galeri dengan 
 zoom, dan animasi; plus `feat/dark-theme` per 7 Desember 2026: light tetap memakai
 token FigCraft lama, dark memakai palet colorfor.ai). `main` = baseline rilis `v0.1.0`,
 belum di-merge.
-Test: `go test ./...` dari `app/backend`; `npm test` (40 file / 320 test), `npm run lint`,
+Test: `go test ./...` dari `app/backend`; `npm test` (41 file / 329 test), `npm run lint`,
 `npm run build`, dan `npm run e2e` (Playwright, 1 smoke test) dari `app/frontend` — hijau.
 Konfigurasi deploy ada di `app/backend/vercel.json`, `app/frontend/vercel.json`, dan
 `.github/workflows/deploy.yml`; folder `deploy/` dan `wrangler.*` tetap tidak ada.
