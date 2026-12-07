@@ -5,7 +5,7 @@ const enabledByUrl = () =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('design') === '1'
 
 export function DesignOverlay() {
-  if (!enabledByUrl()) return null
+  if (!import.meta.env.DEV || !enabledByUrl()) return null
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[999] mx-auto flex justify-center opacity-40 mix-blend-multiply">
