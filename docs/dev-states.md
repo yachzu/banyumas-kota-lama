@@ -57,5 +57,4 @@ namanya tidak pernah bertabrakan. Parameter lain (`poi`, `origin`, `view`,
 
 ## Lainnya
 
-- `?design=1` → overlay referensi FigCraft (`DesignOverlay`).
 - `?origin=lat,lng` dan `?poi=a,b,c` → memaksa posisi/daftar situs di Map.

@@ -281,7 +281,7 @@ poi_like
 | TEST-002 | Integration Testing | Alur frontend → backend → database; mock 3 skenario rute: ORS sukses, ORS gagal→OSRM sukses (durasi dihitung ulang), keduanya gagal→garis lurus; matrix: ORS sukses dan fallback haversine |
 | TEST-003 | Responsive Testing | Tampilan di berbagai ukuran layar mobile |
 | TEST-004 | Production Deployment Check | Smoke test setelah deploy: domain, HTTPS, 8 path aktif, ORS directions & matrix dapat dijangkau dari backend |
-| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test` (41 file / 330 test), `npm run lint`, `npm run build`, `npm run e2e` (Playwright smoke) dari `app/frontend` — hijau di `development`. Cakupan frontend termasuk paritas i18n, detail (carousel, audio *unavailable*, metadata, error), skeleton, drag rail Home, lightbox, dan state dev. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`), job frontend, dan job E2E Chromium |
+| TEST-005 | Otomatis (saat ini) | `go test ./...` dari `app/backend`; `npm test` (40 file / 328 test), `npm run lint`, `npm run build`, `npm run e2e` (2 test Playwright) dari `app/frontend` — hijau di `development`. Cakupan frontend termasuk paritas i18n, detail (carousel, audio *unavailable*, metadata, error), skeleton, drag rail Home, lightbox, dan state dev. GitHub Actions menjalankan backend dengan service Postgres + migrasi (`go test -count=1`, `-race`), job frontend, dan job E2E Chromium |
 
 > Playwright smoke E2E ada di `app/frontend/e2e/` dan berjalan di CI. TEST-003 masih
 > manual dan TEST-004 (smoke produksi) dijalankan setelah deploy lewat workflow.

@@ -66,7 +66,7 @@
 | Deployment production (Vercel + Neon) | 🟡 Konfigurasi siap; menunggu kredensial & deployment |
 | E2E/Playwright | ✅ Smoke test di `app/frontend/e2e/`, jalan di CI |
 
-Test saat ini: `go test ./...` (backend), `npm test` (330 test / 41 file), `npm run lint`, `npm run build`, `npm run e2e` (frontend) — hijau di `development`.
+Test saat ini: `go test ./...` (backend), `npm test` (328 test / 40 file), `npm run lint`, `npm run build`, `npm run e2e` (frontend) — hijau di `development`.
 
 ---
 

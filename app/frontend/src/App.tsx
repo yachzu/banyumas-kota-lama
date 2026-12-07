@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
-import { DesignOverlay } from './components/DesignOverlay'
 import { DevStatePanel } from './components/DevStatePanel'
 import { GeofenceToast } from './components/GeofenceToast'
 import { OnboardingGate } from './components/OnboardingGate'
@@ -19,7 +18,6 @@ const ScanPage = lazy(() => import('./pages/ScanPage').then((m) => ({ default: m
 export default function App() {
   return (
     <div className="min-h-dvh w-full bg-surface">
-      <DesignOverlay />
       <DevStatePanel />
       <GeofenceToast />
       <Routes>
