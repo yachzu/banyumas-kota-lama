@@ -34,6 +34,8 @@ jobs:
           cache-dependency-path: app/backend/go.sum
       - name: Migrate production
         run: go run ./cmd/migrate up
+      - name: Grant poi_like write to runtime role
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'GRANT INSERT, DELETE ON poi_like TO app_runtime;'
       - name: Deploy backend
         run: npx --yes vercel@68.6.0 deploy --prod --yes
         env:

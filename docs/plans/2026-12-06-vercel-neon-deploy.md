@@ -32,12 +32,24 @@
 
 **Files:** none (ops).
 
-- [ ] Create role `AI_Agent` on branch `br-autumn-forest-bid48j7v` (production): `access: read_only`, `database_name: neondb`, `schemas: ["public"]`.
-- [ ] Verify with `list_postgres_roles`, `describe_branch`, and read-only SQL:
-  `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`
-  `SELECT version FROM goose_db_version ORDER BY version`
-  `SELECT count(*) FROM poi`, `kategori`, `narasi`, `poi_like`.
-- [ ] Record the result in the ledger. Do not run DDL or data changes beyond the role creation.
+- [x] Create role `AI_Agent` on branch `br-autumn-forest-bid48j7v` (production): `access: read_only`, `database_name: neondb`, `schemas: ["public"]`.
+  - Dibuat manual via SQL editor Neon (7 Des 2026, 04:03 UTC). MCP tidak bisa
+    membuatnya: koneksi di-pin sebagai `AI_Agent`, sedangkan role least-privilege
+    butuh SQL sebagai owner.
+- [x] Verify with `list_postgres_roles`, `describe_branch`, and read-only SQL:
+  - Role produksi: `neondb_owner`, `AI_Agent`, `app_runtime` (04:13 UTC).
+  - `pg_default_acl`: `neondb_owner` memberi `r` ke `AI_Agent` dan `app_runtime`
+    untuk tabel future.
+  - `describe_branch` produksi: hanya schema `public`, **0 tabel** —
+    `goose_db_version` belum ada, jadi migrasi 1–5 belum jalan di produksi.
+  - Staging `br-lively-fire-bilf3yql`: `version_id` 1–5 applied, 12 `poi`,
+    4 `kategori`, 48 `narasi`, 649 `poi_like`.
+  - `compare_database_schema` staging vs produksi: seluruh objek ada di staging,
+    tidak ada di produksi.
+- [x] Record the result in the ledger. Do not run DDL or data changes beyond the role creation.
+  - `GRANT INSERT, DELETE ON poi_like` ditunda sampai tabel ada; dijalankan
+    `.github/workflows/deploy.yml` setelah `go run ./cmd/migrate up`.
+  - Detail di `docs/deployment.md` Section 4. Tidak ada DDL/data change via MCP.
 
 ### Task 2: Vercel configuration
 

@@ -56,6 +56,16 @@ karena Vercel membangun ulang di server. Workflow juga meneruskannya lewat
 - Role `AI_Agent` (bila dibuat) hanya untuk audit MCP: `SELECT` di schema
   `public`. Jangan memakainya sebagai `DATABASE_URL` runtime.
 
+Per 7 Desember 2026, branch produksi masih kosong (belum ada tabel); schema
+diisi oleh `go run ./cmd/migrate up` pada deploy pertama. Role `AI_Agent`
+(read-only) dan `app_runtime` dibuat manual di konsol Neon pada branch
+produksi, dengan `ALTER DEFAULT PRIVILEGES ... GRANT SELECT` agar tabel hasil
+migrasi otomatis terbaca. Karena `poi_like` belum ada saat role dibuat,
+`GRANT INSERT, DELETE ON poi_like` dijalankan workflow setelah langkah migrasi
+(lihat `.github/workflows/deploy.yml`). Host pooler produksi yang dilaporkan
+Neon: `ep-wandering-band-bivmd3v2-pooler.c-5.ap-southeast-1.aws.neon.tech`
+(endpoint `ep-wandering-band-bivmd3v2`); password tidak disimpan di repo.
+
 Grant minimum role runtime:
 
 ```sql
