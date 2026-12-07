@@ -205,6 +205,34 @@ describe('PoiDetailPage carousel', () => {
     expect(screen.getAllByTestId('carousel-dot')[1].className).toContain('bg-white/75')
   })
 
+  it('menjeda autoplay saat halaman tidak terlihat', () => {
+    vi.useFakeTimers()
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    renderPage()
+    fireEvent(document, new Event('visibilitychange'))
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getAllByTestId('carousel-dot')[0].className).toContain('bg-white/75')
+    hidden.mockRestore()
+  })
+
+  it('menjeda autoplay saat carousel di-hover lalu melanjutkannya', () => {
+    vi.useFakeTimers()
+    renderPage()
+    const track = screen.getByTestId('carousel-track')
+    fireEvent.mouseEnter(track)
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getAllByTestId('carousel-dot')[0].className).toContain('bg-white/75')
+    fireEvent.mouseLeave(track)
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getAllByTestId('carousel-dot')[1].className).toContain('bg-white/75')
+  })
+
   it('melompat dari clone kanan ke slide pertama', () => {
     renderPage()
     const track = screen.getByTestId('carousel-track')

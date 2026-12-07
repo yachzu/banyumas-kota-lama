@@ -222,6 +222,7 @@ export function PoiDetailPage() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [failedUrls, setFailedUrls] = useState<string[]>([])
   const [slide, setSlide] = useState(1)
+  const [carouselPaused, setCarouselPaused] = useState(false)
   const track = useRef<HTMLDivElement>(null)
   const settle = useRef<number | undefined>(undefined)
   // Frozen at mount so the Rec label does not flip if the geofence records a
@@ -276,10 +277,16 @@ export function PoiDetailPage() {
     }, 50)
   }
 
+  useEffect(() => {
+    const onVisibility = () => setCarouselPaused(document.hidden)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
+
   // Autoplay: advance every 5 s. A manual swipe resets the timer because the
   // effect re-runs on every slide change.
   useEffect(() => {
-    if (!looping) return
+    if (!looping || carouselPaused) return
     const timer = setInterval(() => {
       const element = track.current
       const width = element?.clientWidth || 1
@@ -288,7 +295,7 @@ export function PoiDetailPage() {
       setSlide(next)
     }, 5000)
     return () => clearInterval(timer)
-  }, [looping, count, slide])
+  }, [looping, count, slide, carouselPaused])
   const walkHit = (walkQuery.data?.data.pois || []).find(
     (entry) => entry.identifier === poi?.identifier,
   )
@@ -390,6 +397,10 @@ export function PoiDetailPage() {
                 ref={track}
                 data-testid="carousel-track"
                 className="scrollbar-none flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+                onMouseEnter={() => setCarouselPaused(true)}
+                onMouseLeave={() => setCarouselPaused(false)}
+                onFocus={() => setCarouselPaused(true)}
+                onBlur={() => setCarouselPaused(false)}
                 onScroll={(event) => {
                   const element = event.currentTarget
                   const width = element.clientWidth || 1
