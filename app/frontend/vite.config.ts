@@ -23,6 +23,7 @@ export default defineConfig({
         theme_color: '#1F6F54',
         background_color: '#ffffff',
         display: 'standalone',
+        lang: 'id',
         start_url: '/',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
