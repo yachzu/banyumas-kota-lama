@@ -58,9 +58,16 @@ jobs:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
       - name: CORS smoke
         run: |
-          header=$(curl -sS -D - -o /dev/null -H "Origin: $FRONTEND_URL" \
-            "$BACKEND_URL/api/v1/kategori" | tr -d '\r' | grep -i '^access-control-allow-origin:' | tr '[:upper:]' '[:lower:]')
-          test "$header" = "access-control-allow-origin: $FRONTEND_URL"
+          for i in $(seq 1 10); do
+            header=$(curl -sS -D - -o /dev/null -H "Origin: $FRONTEND_URL" \
+              "$BACKEND_URL/api/v1/kategori" | tr -d '\r' | grep -i '^access-control-allow-origin:' | tr '[:upper:]' '[:lower:]' || true)
+            if [ "$header" = "access-control-allow-origin: $FRONTEND_URL" ]; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "CORS smoke failed; header: $header"
+          exit 1
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
           FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
