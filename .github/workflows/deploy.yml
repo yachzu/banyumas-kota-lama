@@ -37,6 +37,7 @@ jobs:
       - name: Grant poi_like write to runtime role
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'GRANT INSERT, DELETE ON poi_like TO app_runtime;'
       - name: Deploy backend
+        working-directory: .
         run: npx --yes vercel@68.6.0 deploy --prod --yes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -83,6 +84,7 @@ jobs:
         env:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
       - name: Deploy frontend
+        working-directory: .
         run: npx --yes vercel@68.6.0 deploy --prod --yes --build-env VITE_API_BASE_URL="$VITE_API_BASE_URL"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
