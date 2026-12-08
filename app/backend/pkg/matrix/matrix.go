@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xos/banyumas-kota-tua/internal/models"
-	"github.com/xos/banyumas-kota-tua/internal/repositories"
-	"github.com/xos/banyumas-kota-tua/internal/route"
-	"github.com/xos/banyumas-kota-tua/internal/singleflight"
+	"github.com/xos/banyumas-kota-lama/pkg/models"
+	"github.com/xos/banyumas-kota-lama/pkg/repositories"
+	"github.com/xos/banyumas-kota-lama/pkg/route"
+	"github.com/xos/banyumas-kota-lama/pkg/singleflight"
 )
 
 const cacheTTL = 24 * time.Hour

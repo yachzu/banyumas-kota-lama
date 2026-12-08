@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xos/banyumas-kota-tua/internal/repositories"
+	"github.com/xos/banyumas-kota-lama/pkg/repositories"
 )
 
 type bucket struct {

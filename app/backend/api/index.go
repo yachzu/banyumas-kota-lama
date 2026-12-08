@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"net/http"
 
-	"github.com/xos/banyumas-kota-tua/internal/db"
-	"github.com/xos/banyumas-kota-tua/internal/server"
+	"github.com/xos/banyumas-kota-lama/pkg/db"
+	"github.com/xos/banyumas-kota-lama/pkg/server"
 )
 
 var handler = server.NewLazy(func() (*sql.DB, error) {

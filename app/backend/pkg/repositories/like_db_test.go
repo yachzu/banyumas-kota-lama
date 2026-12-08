@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"testing"
 
-	"github.com/xos/banyumas-kota-tua/internal/db"
+	"github.com/xos/banyumas-kota-lama/pkg/db"
 )
 
 func TestLikeDBSiklus(t *testing.T) {

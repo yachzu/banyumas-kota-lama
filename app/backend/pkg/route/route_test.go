@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xos/banyumas-kota-tua/internal/models"
+	"github.com/xos/banyumas-kota-lama/pkg/models"
 )
 
 func resetRouteCache() {

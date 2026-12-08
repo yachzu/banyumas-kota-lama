@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xos/banyumas-kota-tua/internal/models"
-	"github.com/xos/banyumas-kota-tua/internal/repositories"
-	"github.com/xos/banyumas-kota-tua/internal/singleflight"
+	"github.com/xos/banyumas-kota-lama/pkg/models"
+	"github.com/xos/banyumas-kota-lama/pkg/repositories"
+	"github.com/xos/banyumas-kota-lama/pkg/singleflight"
 )
 
 const orsURL = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson"

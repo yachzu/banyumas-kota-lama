@@ -5,8 +5,8 @@ import (
 	"os"
 
 	"github.com/pressly/goose/v3"
-	"github.com/xos/banyumas-kota-tua/internal/db"
-	"github.com/xos/banyumas-kota-tua/migrations"
+	"github.com/xos/banyumas-kota-lama/pkg/db"
+	"github.com/xos/banyumas-kota-lama/migrations"
 )
 
 func main() {

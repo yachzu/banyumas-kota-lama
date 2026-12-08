@@ -8,7 +8,7 @@ import (
 	"regexp"
 
 	"github.com/lib/pq"
-	"github.com/xos/banyumas-kota-tua/internal/models"
+	"github.com/xos/banyumas-kota-lama/pkg/models"
 )
 
 var (

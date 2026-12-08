@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/xos/banyumas-kota-tua/internal/db"
+	"github.com/xos/banyumas-kota-lama/pkg/db"
 )
 
 func TestParseRouteIDs(t *testing.T) {

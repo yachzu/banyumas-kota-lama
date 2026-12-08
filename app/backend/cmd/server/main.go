@@ -11,8 +11,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/xos/banyumas-kota-tua/internal/db"
-	"github.com/xos/banyumas-kota-tua/internal/server"
+	"github.com/xos/banyumas-kota-lama/pkg/db"
+	"github.com/xos/banyumas-kota-lama/pkg/server"
 )
 
 func main() {

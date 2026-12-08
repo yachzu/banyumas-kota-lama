@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/xos/banyumas-kota-tua/internal/route"
+	"github.com/xos/banyumas-kota-lama/pkg/route"
 )
 
 // parseOrigin reads the optional `origin=lat,lng` query value. It returns

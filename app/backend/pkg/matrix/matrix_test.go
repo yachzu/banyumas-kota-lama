@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xos/banyumas-kota-tua/internal/models"
-	"github.com/xos/banyumas-kota-tua/internal/route"
+	"github.com/xos/banyumas-kota-lama/pkg/models"
+	"github.com/xos/banyumas-kota-lama/pkg/route"
 )
 
 func resetMatrixCache() {

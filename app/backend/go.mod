@@ -1,4 +1,4 @@
-module github.com/xos/banyumas-kota-tua
+module github.com/xos/banyumas-kota-lama
 
 go 1.26.10
 

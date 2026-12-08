@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/xos/banyumas-kota-tua/internal/db"
+	"github.com/xos/banyumas-kota-lama/pkg/db"
 )
 
 func TestListPOIWithoutCategory(t *testing.T) {

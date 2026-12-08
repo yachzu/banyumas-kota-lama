@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/xos/banyumas-kota-tua/internal/handlers"
-	"github.com/xos/banyumas-kota-tua/internal/middleware"
+	"github.com/xos/banyumas-kota-lama/pkg/handlers"
+	"github.com/xos/banyumas-kota-lama/pkg/middleware"
 )
 
 // New builds the root HTTP handler. A nil db enables health-only mode.
