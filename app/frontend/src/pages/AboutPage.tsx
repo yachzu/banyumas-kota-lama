@@ -45,6 +45,8 @@ export function AboutPage() {
     description: t(`about.step${n}Description`),
   }))
 
+  const [appTextBefore, appTextAfter] = t('about.appText').split('{title}')
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-surface-raised">
       <div className="relative mx-auto flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
@@ -137,7 +139,9 @@ export function AboutPage() {
               <p className="font-heading text-base font-semibold text-ink">{t('about.appTitle')}</p>
               <p className="font-heading text-sm font-medium text-ink">{t('about.appSubtitle')}</p>
               <p className="text-justify font-heading text-xs font-medium leading-5 text-muted">
-                {t('about.appText')}
+                {appTextBefore}
+                <strong className="font-semibold text-ink">{t('about.researchTitle')}</strong>
+                {appTextAfter}
               </p>
             </div>
           </section>
