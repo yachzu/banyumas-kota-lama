@@ -4,8 +4,8 @@
 | Field | Detail |
 |---|---|
 | Versi | 0.1.0 |
-| Tanggal | 16 Agustus 2026 (status disinkronkan 6 Desember 2026) |
-| Status | Rilis 0.1.0 + Detail Situs/i18n/lightbox/dark theme sudah di `development` (merge 6–7 Des 2026) — konfigurasi deploy Vercel/Neon siap; menunggu kredensial, deployment, & konten final UNSOED |
+| Tanggal | 16 Agustus 2026 (status disinkronkan 10 Desember 2026) |
+| Status | Kode rilis `v0.1.1` sudah di `main` (domain `banyumaskotalama.com`); kandidat `v0.1.2` (teks Tentang/atribusi FIB) di `fix/about-app-text`; `development` disinkronkan ke `main` sebelum PR integrasi; konten final UNSOED masih menunggu |
 | Referensi | `PRD.md`, `TTD.md`, `AGENTS.md` (semua di repo ini) |
 
 ---

@@ -4,9 +4,9 @@
 | Field | Detail |
 |---|---|
 | Versi | 0.1.0 |
-| Tanggal | 7 Desember 2026 (terakhir disinkronkan dengan kode) |
+| Tanggal | 10 Desember 2026 (terakhir disinkronkan dengan kode) |
 | Tujuan | Konteks wajib dibaca AI agent sebelum membantu development |
-| Status | Versi 0.1.0 (target rilis produksi) + penyempurnaan UI/i18n + dark theme sudah di-merge ke `development` (7 Des 2026); menunggu deploy produksi & konten final UNSOED |
+| Status | Kode rilis `v0.1.1` sudah di `main` (domain `banyumaskotalama.com`); kandidat `v0.1.2` (teks Tentang/atribusi FIB) di branch `fix/about-app-text`; `development` tertinggal 3 commit dari `main` dan di-fast-forward sebelum merge; konten final UNSOED masih menunggu |
 
 ---
 
@@ -157,8 +157,8 @@ Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui` dan
 `feat/image-lightbox` per 6 Desember 2026: Detail Situs sesuai FigCraft, i18n nama
 situs/kategori, skeleton + kartu error, panel state dev, lightbox galeri dengan swipe,
 zoom, dan animasi; plus `feat/dark-theme` per 7 Desember 2026: light tetap memakai
-token FigCraft lama, dark memakai palet colorfor.ai). `main` = baseline rilis `v0.1.0`,
-belum di-merge.
+token FigCraft lama, dark memakai palet colorfor.ai). `main` memuat rilis `v0.1.0` dan
+`v0.1.1` (3 commit di atas `development` per 10 Desember 2026).
 Test: `go test ./...` dari `app/backend`; `npm test` (40 file / 328 test), `npm run lint`,
 `npm run build`, dan `npm run e2e` (Playwright, 2 test) dari `app/frontend` — hijau.
 Konfigurasi deploy ada di `app/backend/vercel.json`, `app/frontend/vercel.json`, dan

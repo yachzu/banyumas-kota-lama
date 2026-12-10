@@ -4,7 +4,7 @@
 |---|---|
 | Berlaku untuk | Repo `banyumas-kota-tua` |
 | Sumber kebenaran | Satu repo. Environment dipisah lewat branch + platform, bukan repo terpisah |
-| Status terkini (7 Des 2026) | Branch kerja aktif: `development` (sudah memuat merge `feat/detail-situs-ui`, `feat/image-lightbox`, dan `feat/dark-theme`). `main` = baseline rilis `v0.1.0`, belum di-merge. Deploy produksi tertunda |
+| Status terkini (10 Des 2026) | Branch kerja aktif: `development` (integrasi). `main` memuat rilis `v0.1.0` dan `v0.1.1`; per 10 Des 2026 `main` 3 commit di atas `development`, jadi `development` di-fast-forward ke `main` sebelum PR integrasi berikutnya. Kandidat `v0.1.2` (teks Tentang/atribusi FIB) di `fix/about-app-text` |
 
 ## 1. Prinsip
 
@@ -20,8 +20,8 @@
 
 | Branch | Umur | Fungsi |
 |---|---|---|
-| `main` | permanen | Baseline rilis (`v0.1.0`). Saat ini tertinggal dari `development`; belum di-merge. |
-| `development` | permanen | **Branch kerja aktif** — integrasi & staging. Memuat rilis 0.1.0 + Detail Situs/i18n/dark theme (merge 6–7 Des 2026). |
+| `main` | permanen | Rilis produksi saat ini (`v0.1.1`); production-ready, hanya lewat PR + tag `v*`. |
+| `development` | permanen | **Branch kerja aktif** — integrasi & staging. Memuat rilis 0.1.0 + Detail Situs/i18n/dark theme (merge 6–7 Des 2026). Per 10 Des 2026 tertinggal 3 commit dari `main`; fast-forward ke `main` sebelum PR berikutnya. |
 | `feat/<ringkas>` | pendek | Satu fitur. PR ke `development`; hapus setelah merge. |
 | `fix/<ringkas>` | pendek | Satu perbaikan. PR ke `development`. |
 | `chore/<ringkas>` | pendek | Tooling, dependency, docs. PR ke `development`. |
