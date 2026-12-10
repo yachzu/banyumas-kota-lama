@@ -30,8 +30,9 @@ describe('AboutPage', () => {
     expect(screen.getByText('Banyumas Kota Lama')).toBeInTheDocument()
     expect(screen.getByText('Toponimi Digital & Jalur Warisan Budaya')).toBeInTheDocument()
     expect(
-      screen.getByText(/Aplikasi ini bagian dari penelitian toponimi digital/),
+      screen.getByText(/Aplikasi ini merupakan bagian dari penelitian bertema/),
     ).toBeInTheDocument()
+    expect(screen.getByText(/Revitalisasi Narasi Lokal/).tagName).toBe('STRONG')
   })
 
   it('memakai nama aplikasi sesuai bahasa aktif', () => {
@@ -62,7 +63,7 @@ describe('AboutPage', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
 
     expect(screen.getByText('Atribusi')).toBeInTheDocument()
-    expect(screen.getByText(/Konten & riset: Tim Riset Universitas Jenderal Soedirman\./)).toBeInTheDocument()
+    expect(screen.getByText(/Konten & riset: Tim Riset Fakultas Ilmu Budaya \(FIB\), Universitas Jenderal Soedirman\./)).toBeInTheDocument()
     expect(screen.getByText(/Versi 0\.1\.1\./)).toBeInTheDocument()
     expect(screen.getByText(/Aplikasi ini tidak meminta akun\./)).toBeInTheDocument()
   })
